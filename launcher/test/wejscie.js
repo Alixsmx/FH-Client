@@ -6,12 +6,17 @@ const v = n => { const b = []; do { b.push(n > 127 ? n & 127 | 128 : n); n >>>= 
 const zaloguj = (port, protokol) => new Promise(r => {
   const g = net.connect(port, '127.0.0.1', () => g.write(Buffer.concat([pak(Buffer.concat([v(0), v(protokol), tekst('localhost'), Buffer.from([port >> 8, port & 255]), v(2)])), pak(Buffer.concat([v(0), tekst('FHproba'), Buffer.alloc(16, 7)]))])));
   let b = Buffer.alloc(0); const koniec = x => { g.destroy(); r(x); }; g.setTimeout(20000, () => koniec('cisza')); g.on('error', e => koniec('błąd ' + e.message)); g.on('close', () => r('zamknięte'));
-  g.on('data', d => { b = Buffer.concat([b, d]); let i = 0; while (b[i] & 128) i++; if (b.length < i + 2) return; koniec(b[i + 1] === 1 ? 'SZYFROWANIE' : 'ROZŁĄCZENIE ' + b.subarray(i + 2).toString().slice(0, 300)); });
+  g.on('data', d => { b = Buffer.concat([b, d]); let i = 0; while (b[i] & 128) i++; if (b.length < i + 2) return; koniec(b[i + 1] === 1 ? 'SZYFROWANIE' : b[i + 1] === 3 || b[i + 1] === 2 ? 'WPUSZCZONY' : 'ROZŁĄCZENIE ' + b.subarray(i + 2).toString().slice(0, 300)); });
 });
 (async () => {
   const mc = process.argv[2], d = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-')), R = rdzen({ dom: d, minecraft: d, mody: d }), S = silnik({ dom: d, wersja: '0', postep: () => {} }), l = [];
   const Z = serwery({ dom: d, S, mod: R.modDo, mody: R.MODY, na: (k, x) => { if (k === 'log') l.push(x.t); } }), s = await Z.utworz({ nazwa: 'Próba', mc, regulamin: true });
   console.log('mody:', fs.readdirSync(path.join(d, 'serwery', s.id, 'mods')).join(' ')); await Z.start(s.id); for (let i = 0; i < 180 && Z.lista()[0].stan !== 'dziala'; i++) await new Promise(r => setTimeout(r, 1000));
   const port = +/^server-port=(\d+)/m.exec(fs.readFileSync(path.join(d, 'serwery', s.id, 'server.properties'), 'utf8'))[1], w = await zaloguj(port, PROTOKOL[mc]); await new Promise(r => setTimeout(r, 1500)); await Z.stopWszystkie();
+  // To samo bez sprawdzania konta: serwer ma wpuścić gracza dalej (pakiet 3 lub 2), a stary, zepsuty serwer ma się sam naprawić.
+  if (w === 'SZYFROWANIE') {
+    const f = path.join(d, 'serwery', s.id), p = path.join(f, 'server.properties'); fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('online-mode=true', 'online-mode=false')); await R.modDo('krypton', mc, path.join(f, 'mods')); await Z.start(s.id); for (let i = 0; i < 180 && Z.lista()[0].stan !== 'dziala'; i++) await new Promise(r => setTimeout(r, 1000));
+    const x = await zaloguj(+/^server-port=(\d+)/m.exec(fs.readFileSync(p, 'utf8'))[1], PROTOKOL[mc]); await Z.stopWszystkie(); console.log('WEJSCIE bez konta, po naprawie', mc, x); if (x !== 'WPUSZCZONY' || fs.readdirSync(path.join(f, 'mods')).some(n => /^krypton/.test(n))) process.exit(1);
+  }
   console.log('WEJSCIE', mc, w); if (w !== 'SZYFROWANIE') console.log(l.filter(t => /mixin|Exception|Caused|ERROR|from mod/i.test(t)).slice(0, 40).join('\n').slice(0, 6000)); process.exit(w === 'SZYFROWANIE' ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });

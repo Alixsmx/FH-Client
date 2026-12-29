@@ -1,7 +1,8 @@
 // Serwery na własnym komputerze: pobiera serwer z Mojang albo Fabric, pilnuje go i pokazuje konsolę.
 const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto'), net = require('net'), { spawn } = require('child_process'), { linie } = require('./gra'), { opis } = require('./zgodnosc'), { slug, adres: pelny } = require('./nazwy');
-// SkinsRestorer pokazuje skiny wszystkim graczom i pozwala je zmieniać komendą /skin.
-const MODY = ['fabric-api', 'lithium', 'ferrite-core', 'krypton', 'skinsrestorer'], FABRIC = 'https://meta.fabricmc.net/v2/versions';
+// Bez Kryptona: gryzie się z e4mc i nikt nie może wejść. SkinsRestorer (komenda /skin) tylko tam, gdzie serwer z nim działa;
+// skiny i tak widać wszędzie, bo serwer sprawdza konta premium. Pilnuje tego test/wejscie.js.
+const MODY = ['fabric-api', 'lithium', 'ferrite-core'], ZE_SKINAMI = new Set(['1.21.11']), modyDla = mc => ZE_SKINAMI.has(mc) ? [...MODY, 'skinsrestorer'] : MODY, FABRIC = 'https://meta.fabricmc.net/v2/versions';
 const czytaj = (p, b) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return b; } };
 
 function serwery({ dom, S, mod, mody: M, nazwy: N, na = () => {}, postep = () => {} }) {
@@ -46,7 +47,7 @@ function serwery({ dom, S, mod, mody: M, nazwy: N, na = () => {}, postep = () =>
       postep({ tekst: 'Pobieram serwer', ile: .1 }); const v = (await S.manifest()).versions.find(v => v.id === mc); if (!v) throw new Error('Nie ma takiej wersji'); const o = await S.json(v.url); if (!o.downloads?.server) throw new Error(`Minecraft ${mc} nie ma serwera do pobrania`);
       const f = await S.json(`${FABRIC}/loader/${encodeURIComponent(mc)}`).catch(() => []), l = (f.find?.(x => x.loader.stable) ?? f[0])?.loader.version; let fabric = false;
       if (l) { const i = (await S.json(`${FABRIC}/installer`)).find(x => x.stable).version; await S.sciagnij(`${FABRIC}/loader/${encodeURIComponent(mc)}/${l}/${i}/server/jar`, path.join(d, 'serwer.jar')); await S.sciagnij(o.downloads.server.url, path.join(d, 'server.jar'), o.downloads.server.sha1); fabric = true; } else await S.sciagnij(o.downloads.server.url, path.join(d, 'serwer.jar'), o.downloads.server.sha1);
-      if (fabric) for (const [n, s] of [...MODY, ...(znajomi ? ['e4mc'] : [])].entries()) { postep({ tekst: 'Mody serwera: ' + s, ile: .4 + n * .1 }); await mod(s, mc, path.join(d, 'mods')).catch(() => {}); }
+      if (fabric) for (const [n, s] of [...modyDla(mc), ...(znajomi ? ['e4mc'] : [])].entries()) { postep({ tekst: 'Mody serwera: ' + s, ile: .4 + n * .1 }); await mod(s, mc, path.join(d, 'mods')).catch(() => {}); }
       fs.writeFileSync(path.join(d, 'eula.txt'), 'eula=true\n'); wlasciwosci(id, { motd: nazwa, 'max-players': Math.min(100, Math.max(1, +graczy || 10)), gamemode: ['survival', 'creative', 'adventure'].includes(tryb) ? tryb : 'survival', 'online-mode': true, 'view-distance': 10, 'simulation-distance': 6 });
       const s = { ...nowy, id, nazwa, mc, ram, fabric, znajomi: znajomi && fabric, java: o.javaVersion?.component }; zapisz([...lista(), s]); return s;
     } catch (e) { await fsp.rm(d, { recursive: true, force: true }); throw e; } finally { postep(null); }
@@ -55,7 +56,11 @@ function serwery({ dom, S, mod, mody: M, nazwy: N, na = () => {}, postep = () =>
   async function start(id) {
     const s = znajdz(id); if (dziala.has(id)) return; const w = { stan: 'startuje', gracze: new Set(), adres: null }; dziala.set(id, w);
     try {
-      if (s.fabric && !fs.readdirSync(path.join(gdzie(id), 'mods')).some(n => /^skinsrestorer/i.test(n))) await mod('skinsrestorer', s.mc, path.join(gdzie(id), 'mods')).catch(() => {}); // serwery sprzed 1.4.0
+      if (s.fabric) { // naprawia serwery utworzone przez starsze wersje FH Client
+        const f = path.join(gdzie(id), 'mods'), l = fs.readdirSync(f), e4mc = l.some(n => /^e4mc/i.test(n));
+        for (const n of l) if ((e4mc && /^krypton/i.test(n)) || (!ZE_SKINAMI.has(s.mc) && /^skinsrestorer/i.test(n))) { await fsp.rm(path.join(f, n), { force: true }); zapiszMody(id, listaModow(id).filter(m => m.plik !== n)); na('log', { id, t: `[FH Client/WARN]: Usunąłem ${n}, bo psuł wchodzenie na serwer` }); }
+        if (ZE_SKINAMI.has(s.mc) && !l.some(n => /^skinsrestorer/i.test(n))) await mod('skinsrestorer', s.mc, f).catch(() => {});
+      }
       const port = await wolny(25565); wlasciwosci(id, { 'server-port': port }); w.port = port; let java = await S.java(s.java); if (process.platform === 'win32') java = java.replace(/javaw\.exe$/, 'java.exe'); postep(null);
       const p = w.p = spawn(java, [`-Xmx${s.ram}M`, `-Xms${Math.min(1024, s.ram)}M`, '-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=100', '-jar', 'serwer.jar', 'nogui'], { cwd: gdzie(id), windowsHide: true });
       const l = t => { na('log', { id, t }); let m; if (/]: Done \(/.test(t)) { w.stan = 'dziala'; w.adres ??= `localhost:${port}`; na('stan'); } if ((m = adresZ(t)) && m !== w.adres) { w.adres = m; na('stan'); if (N) oglos(id, w); } if (m = /]: (\w{2,16}) joined the game/.exec(t)) { w.gracze.add(m[1]); na('stan'); } if (m = /]: (\w{2,16}) left the game/.exec(t)) { w.gracze.delete(m[1]); na('stan'); } };

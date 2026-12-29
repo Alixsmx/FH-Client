@@ -1,3 +1,11 @@
+## 1.5.1
+
+- naprawione wchodzenie na własne serwery: mod Krypton gryzł się z modem od adresu i każdego wyrzucało z błędem „Mixin transformation of class_3248 failed”
+- serwery na 1.21.8 i 1.21.10 znowu się włączają
+- serwery, które już masz, naprawią się same przy następnym włączeniu, świat zostaje
+
+Pobierz **FHClient-Setup-1.5.1.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 1.5.0
 
 - HUD rysuje się jedną paczką zamiast kilkudziesięciu kawałków, więc zabiera grze dużo mniej FPS
