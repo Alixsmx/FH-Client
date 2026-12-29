@@ -11,7 +11,7 @@ button,input,select{font:inherit;color:inherit}button{background:none;border:0;p
 :focus-visible{outline:2px solid #fff;outline-offset:2px}#tresc:focus{outline:0}
 .ik{font:normal 20px/1 Ikony;flex:none;display:inline-block}
 ::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-thumb{background:#ffffff2e;border:3px solid transparent;background-clip:content-box}
-h1,h2,h3,.numer{font-size:clamp(130px,15.5vw,236px);font-weight:700;line-height:.78;margin:4px 0 26px -4px;white-space:nowrap;text-shadow:0 7px 0 #0000005c}
+h1,h2,h3,.numer{font-family:Piksel,system-ui,sans-serif;text-wrap:balance}
 h1{font-size:58px;font-weight:700;line-height:1.05}h2{font-size:31px;font-weight:700;line-height:1.2}h3{font-size:25px;font-weight:700;}
 .cichy{color:var(--cichy)}.rosnie{flex:1;min-width:0}.rzad{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
@@ -43,7 +43,7 @@ main{position:absolute;inset:0 0 0 var(--bok);overflow:hidden auto}body:not([dat
 .hero{position:relative;height:calc(max(500px,70vh) - 44px);padding:0 32px}
 .hero .lewo{position:absolute;left:34px;bottom:calc(var(--grunt,140px) - 62px);z-index:2}
 .nazwa{font-size:30px;text-shadow:0 2px 10px #000a}
-.numer{font-size:clamp(130px,15.5vw,236px);font-weight:700;line-height:.78;margin:4px 0 26px -4px;white-space:nowrap;text-shadow:0 7px 0 #0000005c}
+.numer{font-size:clamp(150px,17.5vw,270px);font-weight:700;line-height:.78;margin:4px 0 26px -4px;white-space:nowrap;text-shadow:0 7px 0 #0000005c}
 .graj{height:66px;min-width:220px;padding:0 32px;background:var(--akcent);color:#000;font:40px/1 Piksel;display:inline-flex;align-items:center;justify-content:center;gap:12px;margin:3px;box-shadow:0 -3px 0 #000,0 3px 0 #000,-3px 0 0 #000,3px 0 0 #000,inset 0 4px 0 #ffffff66,inset 4px 0 0 #ffffff3d,inset 0 -7px 0 #00000047,inset -4px 0 0 #00000026,0 14px 30px #0009}.graj .ik{font-size:26px}
 .graj:hover:enabled{background:color-mix(in srgb,var(--akcent) 82%,#fff)}.graj:active:enabled{box-shadow:0 -3px 0 #fff,0 3px 0 #fff,-3px 0 0 #fff,3px 0 0 #fff,inset 0 7px 0 #0000003d}.graj:hover:enabled{box-shadow:0 -3px 0 #fff,0 3px 0 #fff,-3px 0 0 #fff,3px 0 0 #fff,inset 0 4px 0 #ffffff66,inset 4px 0 0 #ffffff3d,inset 0 -7px 0 #00000047,inset -4px 0 0 #00000026}
 .hero .info{font-weight:550;text-shadow:0 1px 8px #000;margin-left:10px;max-width:300px}
@@ -107,6 +107,7 @@ dialog form{display:grid;gap:20px}.wersje{height:184px;overflow:auto;background:
 .wybor{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wybor label{cursor:pointer;background:var(--pole);padding:14px;font-weight:650;margin:2px}.wybor small{display:block;font-weight:450;color:var(--cichy)}.wybor input{position:absolute;opacity:0}.wybor label:has(:checked){--rama:var(--akcent)}.wybor label:has(:focus-visible){outline:2px solid #fff;outline-offset:2px}
 .koniec{display:flex;justify-content:flex-end;gap:10px}
 
+h1,h2,h3,.numer,.guzik,aside button,.wybierak,.nazwa,#gracz,.graj,.swieto,.profil b,#start p,#konsolka .rzad{font-weight:400!important;font-synthesis:none}
 /* Skiny */
 .skiny{display:grid;grid-template-columns:360px minmax(0,1fr);gap:22px;margin-top:20px;align-items:start}.podest{position:relative;height:min(560px,calc(100vh - 190px));background:linear-gradient(#24242b,#151518);overflow:hidden}.podest canvas{width:100%;height:100%;cursor:grab}.podest .rzad{position:absolute;inset:auto 12px 12px;justify-content:center}
 .szafa{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px;margin:18px 2px}.szafa button{background:var(--karta);padding:12px 10px;display:grid;justify-items:center;gap:9px;--rama:#34343b;font-weight:600;overflow:hidden}.szafa canvas{width:64px;height:128px;image-rendering:pixelated}.szafa [aria-pressed=true]{--rama:var(--akcent);--p:3px}.szafa span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

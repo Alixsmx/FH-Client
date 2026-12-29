@@ -28,7 +28,7 @@ function serwery({ dom, S, mod, na = () => {}, postep = () => {} }) {
     try {
       const port = await wolny(25565); wlasciwosci(id, { 'server-port': port }); w.port = port; let java = await S.java(s.java); if (process.platform === 'win32') java = java.replace(/javaw\.exe$/, 'java.exe'); postep(null);
       const p = w.p = spawn(java, [`-Xmx${s.ram}M`, `-Xms${Math.min(1024, s.ram)}M`, '-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=100', '-jar', 'serwer.jar', 'nogui'], { cwd: gdzie(id), windowsHide: true });
-      const l = t => { na('log', { id, t }); let m; if (/]: Done \(/.test(t)) { w.stan = 'dziala'; w.adres ??= `localhost:${port}`; na('stan'); } if (m = /\b([\w-]+(?:\.[\w-]+)*\.e4mc\.link)\b/.exec(t)) { w.adres = m[1]; na('stan'); } if (m = /]: (\w{2,16}) joined the game/.exec(t)) { w.gracze.add(m[1]); na('stan'); } if (m = /]: (\w{2,16}) left the game/.exec(t)) { w.gracze.delete(m[1]); na('stan'); } };
+      const l = t => { na('log', { id, t }); let m; if (/]: Done \(/.test(t)) { w.stan = 'dziala'; w.adres ??= `localhost:${port}`; na('stan'); } if (m = adresZ(t)) { w.adres = m; na('stan'); } if (m = /]: (\w{2,16}) joined the game/.exec(t)) { w.gracze.add(m[1]); na('stan'); } if (m = /]: (\w{2,16}) left the game/.exec(t)) { w.gracze.delete(m[1]); na('stan'); } };
       linie(p.stdout, l); linie(p.stderr, l); p.on('error', e => { na('log', { id, t: '[ERROR] ' + e.message }); dziala.delete(id); na('stan'); }); p.on('exit', k => { dziala.delete(id); na('log', { id, t: k ? `[ERROR] Serwer zatrzymał się z błędem ${k}` : 'Serwer wyłączony' }); na('stan'); }); na('stan');
     } catch (e) { dziala.delete(id); throw e; }
   }
@@ -39,4 +39,6 @@ function serwery({ dom, S, mod, na = () => {}, postep = () => {} }) {
   const usun = async id => { znajdz(id); if (dziala.has(id)) throw new Error('Najpierw zatrzymaj serwer'); await fsp.rm(gdzie(id), { recursive: true, force: true }); zapisz(lista().filter(s => s.id !== id)); };
   return { lista: stan, utworz, start, stop, stopWszystkie, polecenie, zmien, usun, folder: id => (znajdz(id), gdzie(id)) };
 }
+// Adres gracza to nazwa.region.e4mc.link; natives.e4mc.link i adresy po https to serwery samego moda.
+const adresZ = t => (/Domain assigned: ([\w.-]+\w)/.exec(t) ?? /(?<![\w./-])([\w-]+\.[\w-]+\.e4mc\.link)\b/.exec(t))?.[1] ?? null;
 module.exports = { serwery };
