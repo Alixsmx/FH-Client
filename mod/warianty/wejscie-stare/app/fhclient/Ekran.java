@@ -14,11 +14,13 @@ abstract class Ekran extends Screen {
 	void ciagnij(double x, double y) { }
 	void pusc() { }
 	boolean klawisz(int kod) { return false; }
+	boolean znak(int c) { return false; }
 
 	@Override public boolean mouseClicked(double x, double y, int guzik) { klik(x, y, guzik); return true; }
 	@Override public boolean mouseDragged(double x, double y, int guzik, double dx, double dy) { ciagnij(x, y); return true; }
 	@Override public boolean mouseReleased(double x, double y, int guzik) { pusc(); return true; }
 	@Override public boolean keyPressed(int kod, int skan, int mod) { return klawisz(kod) || super.keyPressed(kod, skan, mod); }
+	@Override public boolean charTyped(char c, int mod) { return znak(c); }
 	@Override public void renderBackground(GuiGraphics g, int x, int y, float d) { }
 	@Override public boolean isPauseScreen() { return false; }
 

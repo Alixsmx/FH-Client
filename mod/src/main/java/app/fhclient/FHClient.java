@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 
 public final class FHClient implements ClientModInitializer {
 	static final Logger LOG = LoggerFactory.getLogger("FH Client");
-	private static KeyMapping menu, zoom;
+	private static KeyMapping menu, zoom, edytor;
 	private static int fovPrzed = -1;
 
 	@Override
@@ -32,6 +32,7 @@ public final class FHClient implements ClientModInitializer {
 		Ustawienia.wczytaj();
 		menu = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.menu", GLFW.GLFW_KEY_RIGHT_SHIFT));
 		zoom = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zoom", GLFW.GLFW_KEY_C));
+		edytor = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.hud", GLFW.GLFW_KEY_H));
 
 		ClientTickEvents.END_CLIENT_TICK.register(FHClient::tick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Ustawienia.zapisz(); });
@@ -59,6 +60,8 @@ public final class FHClient implements ClientModInitializer {
 
 	private static void tick(Minecraft mc) {
 		Staty.tick(mc);
+		Ustawienia.odswiez();
+		while (edytor.consumeClick()) if (mc.screen == null) mc.setScreen(new EdytorHud(null));
 		while (menu.consumeClick()) if (mc.screen == null) mc.setScreen(new Menu(null));
 		if (mc.player != null && Ustawienia.u.sprint && mc.screen == null) mc.options.keySprint.setDown(true);
 		if (mc.player != null && Ustawienia.u.skradanie && mc.screen == null) mc.options.keyShift.setDown(true);

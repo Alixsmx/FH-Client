@@ -3,18 +3,18 @@ package app.fhclient;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 
 /** Jeden element na ekranie. Tekst liczymy 5 razy na sekundę, nie co klatkę, żeby HUD nie zjadał FPS-ów. */
 class Modul {
-	final String id, pl, en; final boolean pvp;
+	final String id, ikona, pl, en; final boolean pvp;
 	private final float x0, y0; private final boolean wl0;
 	private final Function<Minecraft, List<String>> tekst;
 	List<String> linie = List.of(); int w = 40, h = 13; private long kiedy;
 
-	Modul(String id, String pl, String en, boolean pvp, boolean wl, float x, float y, Function<Minecraft, List<String>> tekst) {
-		this.id = id; this.pl = pl; this.en = en; this.pvp = pvp; wl0 = wl; x0 = x; y0 = y; this.tekst = tekst;
+	Modul(String id, String ikona, String pl, String en, boolean pvp, boolean wl, float x, float y, Function<Minecraft, List<String>> tekst) {
+		this.id = id; this.ikona = ikona; this.pl = pl; this.en = en; this.pvp = pvp; wl0 = wl; x0 = x; y0 = y; this.tekst = tekst;
 	}
 
 	Ustawienia.Hud u() {
@@ -40,14 +40,31 @@ class Modul {
 	void odswiez(Minecraft mc, boolean podglad) {
 		linie = tekst.apply(mc);
 		if (linie.isEmpty() && podglad) linie = List.of(nazwa());
-		w = 0; for (String s : linie) w = Math.max(w, mc.font.width(s) + 8);
-		h = linie.size() * 10 + 4;
+		w = 0; for (String s : linie) w = Math.max(w, szer(mc, s) + 10);
+		h = linie.size() * 11 + 4;
 	}
 	void maluj(GuiGraphics g, Minecraft mc) {
 		tlo(g, 0, 0, w, h);
-		for (int i = 0; i < linie.size(); i++) napis(g, mc.font, linie.get(i), 4, 3 + i * 10, Ustawienia.napis());
+		for (int i = 0; i < linie.size(); i++) napis(g, mc, linie.get(i), 5, 4 + i * 11, kolor());
 	}
 
-	static void tlo(GuiGraphics g, int x, int y, int w, int h) { int a = Ustawienia.u.tlo * 255 / 100; if (a > 0) g.fill(x, y, x + w, y + h, a << 24); }
-	static void napis(GuiGraphics g, Font f, String s, int x, int y, int kolor) { g.drawString(f, s, x, y, kolor, Ustawienia.u.cien); }
+	int kolor() { int k = u().kolor; return k < 0 ? Ustawienia.napis() : Ustawienia.kolor(k); }
+	void tlo(GuiGraphics g, int x, int y, int w, int h) {
+		int a = u().bezTla ? 0 : Ustawienia.u.tlo * 255 / 100; if (a <= 0) return; a <<= 24;
+		g.fill(x + 1, y, x + w - 1, y + 1, a); g.fill(x, y + 1, x + w, y + h - 1, a); g.fill(x + 1, y + h - 1, x + w - 1, y + h, a);
+	}
+
+	/** Czcionka dobrana do wielkości elementu, żeby litery trafiały w piksele ekranu. */
+	private Component t(Minecraft mc, String s) { return Rys.t(s, "gruby", Math.max(1, Math.min(6, Math.round((float) mc.getWindow().getGuiScale() * skala())))); }
+	int szer(Minecraft mc, String s) {
+		int i = s.indexOf('\t'); if (i >= 0) return szer(mc, s.substring(0, i)) + 3 + szer(mc, s.substring(i + 1));
+		return Ustawienia.u.gladka ? mc.font.width(t(mc, s)) : mc.font.width(s);
+	}
+	/** Tabulator oddziela wartość od jednostki, jednostka jest przygaszona. */
+	void napis(GuiGraphics g, Minecraft mc, String s, int x, int y, int k) {
+		int i = s.indexOf('\t');
+		if (i >= 0) { napis(g, mc, s.substring(0, i), x, y, k); napis(g, mc, s.substring(i + 1), x + szer(mc, s.substring(0, i)) + 3, y, k & 0xFFFFFF | 0xA0000000); }
+		else if (Ustawienia.u.gladka) g.drawString(mc.font, t(mc, s), x, y, k, Ustawienia.u.cien);
+		else g.drawString(mc.font, s, x, y, k, Ustawienia.u.cien);
+	}
 }

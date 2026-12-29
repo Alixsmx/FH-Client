@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 
 /** Wszystko, co zapamiętujemy: config/fhclient.json. */
 public final class Ustawienia {
-	static final class Hud { boolean wl; float x, y, s = 1; }
+	static final class Hud { boolean wl; float x, y, s = 1; int kolor = -1; boolean bezTla; }
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Path PLIK = FabricLoader.getInstance().getConfigDir().resolve("fhclient.json");
@@ -21,17 +21,27 @@ public final class Ustawienia {
 
 	Map<String, Hud> hud = new HashMap<>();
 	int kolor = 1, kolorHud = 0, tlo = 45, wielkosc = 100;
-	boolean cien = true, angielski = false, tecza = false;
+	boolean gladka = true, cien = true, angielski = false, tecza = false;
 	public int celownik = 0;
 	int celownikWielkosc = 5, celownikPrzerwa = 2;
 	boolean znacznik = true, niskieHp = false, sprint = false, skradanie = false;
 
 	static int akcent() { return 0xFF000000 | KOLORY[Math.floorMod(u.kolor, KOLORY.length)]; }
+	static int kolor(int i) { return 0xFF000000 | KOLORY[Math.floorMod(i, KOLORY.length)]; }
 	/** Kolor napisów na ekranie, opcjonalnie płynnie zmieniający się przez tęczę. */
 	static int napis() { return u.tecza ? 0xFF000000 | Mth.hsvToRgb(System.currentTimeMillis() % 6000 / 6000f, .55f, 1) : 0xFF000000 | KOLORY[Math.floorMod(u.kolorHud, KOLORY.length)]; }
 	static String t(String pl, String en) { return u.angielski ? en : pl; }
 
+	private static long zmiana, sprawdzono;
+	private static long data() { try { return Files.getLastModifiedTime(PLIK).toMillis(); } catch (Exception e) { return 0; } }
+	/** Układ HUD-u można zmieniać w launcherze przy włączonej grze: raz na sekundę patrzymy, czy plik się zmienił. */
+	static void odswiez() {
+		long t = System.currentTimeMillis(); if (t - sprawdzono < 1000) return; sprawdzono = t;
+		if (data() != zmiana) wczytaj();
+	}
+
 	static void wczytaj() {
+		zmiana = data();
 		try {
 			if (!Files.exists(PLIK)) return;
 			Ustawienia z = GSON.fromJson(Files.readString(PLIK), Ustawienia.class);
@@ -44,7 +54,7 @@ public final class Ustawienia {
 			Path t = PLIK.resolveSibling("fhclient.json.tmp");
 			Files.createDirectories(PLIK.getParent());
 			Files.writeString(t, GSON.toJson(u));
-			Files.move(t, PLIK, StandardCopyOption.REPLACE_EXISTING);
+			Files.move(t, PLIK, StandardCopyOption.REPLACE_EXISTING); zmiana = data();
 		} catch (Exception e) { FHClient.LOG.warn("Nie zapisano ustawień", e); }
 	}
 }

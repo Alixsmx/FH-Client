@@ -42,7 +42,7 @@ if (project.hasProperty('proba')) {
 	tasks.register('proba', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 		useXVFB = true
 		jvmArgs.add('-Dfhclient.proba=true')
-		programArgs.addAll('--width', '1280', '--height', '720')
+		programArgs.addAll('--width', '1920', '--height', '1080')
 		javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 	}
 }

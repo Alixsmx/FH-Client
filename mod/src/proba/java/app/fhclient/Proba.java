@@ -26,17 +26,17 @@ final class Proba {
 		if (t == 20) mc.getSingleplayerServer().execute(() -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0); p.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD)); p.getInventory().setItem(1, new ItemStack(Items.TOTEM_OF_UNDYING)); p.getInventory().setItem(2, new ItemStack(Items.ENDER_PEARL, 16)); });
 		Staty.combo = 5; Staty.ostatnie = System.currentTimeMillis();
 		if (t == 160) zrzut("1-hud");
-		if (t == 240) mc.setScreen(new Menu(null));
-		if (t == 280) zrzut("2-menu");
-		if (t == 340) mc.screen.mouseScrolled(0, 0, 0, -20);
-		if (t == 360) { Menu m = (Menu) mc.screen; int x = (m.width - Math.min(430, m.width - 16)) / 2, y = (m.height - Math.min(238, m.height - 16)) / 2; m.klik(x + 20, y + 36 + 2 * 22 + 5, 0); }
-		if (t == 380) zrzut("3-celownik");
-		if (t == 400) { Menu m = (Menu) mc.screen; int x = (m.width - Math.min(430, m.width - 16)) / 2, y = (m.height - Math.min(238, m.height - 16)) / 2; m.klik(x + 20, y + 36 + 4 * 22 + 5, 0); }
-		if (t == 420) zrzut("3-wydajnosc");
-		if (t == 440) mc.setScreen(new EdytorHud(new Menu(null)));
-		if (t == 460) zrzut("4-edytor");
-		if (t == 520) mc.setScreen(new PauseScreen(true));
-		if (t == 540) zrzut("5-pauza");
-		if (t == 600) { System.out.println("FH-PROBA-OK"); mc.stop(); }
+		if (t == 200) { Moduly.WSZYSTKIE.forEach(Modul::domyslnie); mc.setScreen(new Menu(null)); }
+		if (t >= 240 && t < 240 + 7 * 30 && (t - 240) % 30 == 0) ((Menu) mc.screen).pokaz((t - 240) / 30, null);
+		if (t >= 262 && t < 262 + 7 * 30 && (t - 262) % 30 == 0) zrzut("menu");
+		if (t == 460) ((Menu) mc.screen).pokaz(0, Moduly.WSZYSTKIE.get(0));
+		if (t == 480) zrzut("modul");
+		if (t == 500) { EdytorHud e = new EdytorHud(null); mc.setScreen(e); e.pokaz(Moduly.WSZYSTKIE.get(1), false); }
+		if (t == 520) zrzut("edytor");
+		if (t == 530) ((EdytorHud) mc.screen).pokaz(null, true);
+		if (t == 550) zrzut("lista");
+		if (t == 580) mc.setScreen(new PauseScreen(true));
+		if (t == 600) zrzut("pauza");
+		if (t == 640) { System.out.println("FH-PROBA-OK"); mc.stop(); }
 	}
 }

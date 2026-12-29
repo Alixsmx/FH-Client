@@ -9,88 +9,92 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import org.lwjgl.glfw.GLFW;
 
-/** Menu FH Client: zakładki po lewej, opcje po prawej. */
+/** Menu FH Client: zakładki po lewej, karty i opcje po prawej, a w rogu Twoja postać. */
 final class Menu extends Ekran {
-	private static final int CICHY = 0xFFA4A4AB, KARTA = 0xFF1B1B1E, NAD = 0xFF26262A, WYS = 24, BOK = 92;
-	private static int zakladka; private static float przewin;
-	private final Screen wroc; private final long start = System.currentTimeMillis();
-	private final List<Wiersz> wiersze = new ArrayList<>(); private Wiersz suwak; private int x, y, w, h;
+	private static final int CICHY = 0xFFA4A4AB, BIALY = 0xFFFFFFFF, CZARNY = 0xFF000000, PANEL = 0xFA0E0E10, KARTA = 0xFF1A1A1D, NAD = 0xFF242428, POLE = 0xFF313137, BOK = 190, ODST = 8;
+	private static final String[] IKONY = {Ikony.SQUARES_FOUR, Ikony.SWORD, Ikony.CROSSHAIR, Ikony.GAME_CONTROLLER, Ikony.ROCKET_LAUNCH, Ikony.BARBELL, Ikony.PALETTE};
+	private static int zakladka; private static float przewin, cel; private static String szukaj = "";
+	private final Screen wroc; private final long start = System.currentTimeMillis(); private long ostatnio = start;
+	private final List<Pole> pola = new ArrayList<>(); private Pole suwak; private Modul modul; private int x, y, w, h, wys; private float krok;
 
 	Menu(Screen wroc) { this.wroc = wroc; }
 
-	/** Jedna opcja. wartosc: tekst po prawej; wl: przełącznik; ile: suwak 0-1. */
-	private static final class Wiersz {
-		String nazwa; Supplier<String> wartosc; BooleanSupplier wl; DoubleSupplier ile; DoubleConsumer ustaw; Consumer<Boolean> klik; float anim = -1; int x, y, w;
+	/** Jedna opcja na ekranie. rodzaj decyduje o wyglądzie, wymiary liczy ukladaj(). */
+	private static final class Pole {
+		String rodzaj, nazwa, ikona; Modul modul; Supplier<String> wartosc; BooleanSupplier wl; DoubleSupplier ile; DoubleConsumer ustaw; IntSupplier nr; IntConsumer wybierz; Runnable klik; float anim = -1, nad; int x, y, w, h, kol = 2;
+		boolean ma(double a, double b) { return a >= x && b >= y && a < x + w && b < y + h; }
 	}
-	private Wiersz nowy(String n) { Wiersz r = new Wiersz(); r.nazwa = n; wiersze.add(r); return r; }
-	private void wl(String n, BooleanSupplier g, Consumer<Boolean> s) { Wiersz r = nowy(n); r.wl = g; r.klik = b -> s.accept(!g.getAsBoolean()); }
-	private void wybor(String n, Supplier<String> g, Consumer<Integer> s) { Wiersz r = nowy(n); r.wartosc = g; r.klik = b -> s.accept(b ? 1 : -1); }
-	private void suwak(String n, int a, int b, String j, Supplier<Integer> g, Consumer<Integer> s) { Wiersz r = nowy(n); r.wartosc = () -> g.get() + j; r.ile = () -> (g.get() - a) / (double) (b - a); r.ustaw = v -> s.accept((int) Math.round(a + v * (b - a))); }
-	private void akcja(String n, Runnable s) { nowy(n).klik = b -> s.run(); }
-	private void info(String n, Supplier<String> g) { nowy(n).wartosc = g; }
+	private Pole nowe(String rodzaj, String n, int kol, int h) { Pole p = new Pole(); p.rodzaj = rodzaj; p.nazwa = n; p.kol = kol; p.h = h; pola.add(p); return p; }
+	private void wl(String n, BooleanSupplier g, Consumer<Boolean> s) { Pole p = nowe("wl", n, 2, 40); p.wl = g; p.klik = () -> s.accept(!g.getAsBoolean()); }
+	private void wybor(String n, Supplier<String> g, IntConsumer s) { Pole p = nowe("wybor", n, 2, 40); p.wartosc = g; p.wybierz = s; }
+	private void suwak(String n, int a, int b, String j, Supplier<Integer> g, Consumer<Integer> s) { Pole p = nowe("suwak", n, 2, 50); p.wartosc = () -> g.get() + j; p.ile = () -> (g.get() - a) / (double) (b - a); p.ustaw = v -> s.accept((int) Math.round(a + v * (b - a))); }
+	private void akcja(String ikona, String n, int kol, Runnable s) { Pole p = nowe("akcja", n, kol, 40); p.ikona = ikona; p.klik = s; }
+	private void info(String n, Supplier<String> g) { nowe("info", n, 2, 40).wartosc = g; }
+	private void liczba(String n, Supplier<String> g) { nowe("liczba", n, 3, 74).wartosc = g; }
+	private void kolory(String n, IntSupplier g, IntConsumer s) { Pole p = nowe("kolory", n, 1, 44); p.nr = g; p.wybierz = s; }
 
 	private static String[] zakladki() { return new String[]{"HUD", "PvP", t("Celownik", "Crosshair"), t("Rozgrywka", "Gameplay"), t("Wydajność", "Performance"), t("Trener", "Trainer"), t("Wygląd", "Appearance")}; }
 
 	private void zbuduj() {
-		wiersze.clear(); suwak = null; Ustawienia u = Ustawienia.u; var o = minecraft.options;
+		pola.clear(); suwak = null; Ustawienia u = Ustawienia.u; var o = minecraft.options;
+		if (modul != null) {
+			Ustawienia.Hud m = modul.u(); wl(t("Pokazuj na ekranie", "Show on screen"), () -> modul.u().wl, b -> modul.u().wl = b); wl(t("Tło pod elementem", "Background"), () -> !m.bezTla, b -> m.bezTla = !b);
+			suwak(t("Wielkość", "Size"), 5, 30, "0%", () -> Math.round(m.s * 10), v -> m.s = v / 10f); akcja(Ikony.ARROWS_OUT_CARDINAL, t("Przesuń na ekranie", "Move on screen"), 2, () -> { modul.u().wl = true; EdytorHud e = new EdytorHud(this); e.pokaz(modul, false); minecraft.setScreen(e); });
+			kolory(t("Kolor", "Color"), () -> m.kolor, k -> m.kolor = m.kolor == k ? -1 : k); akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Przywróć domyślne", "Reset"), 2, () -> { modul.domyslnie(); zbuduj(); }); return;
+		}
+		String q = szukaj.toLowerCase(Locale.ROOT);
+		if (!q.isEmpty()) { for (Modul m : Moduly.WSZYSTKIE) if (m.nazwa().toLowerCase(Locale.ROOT).contains(q)) karta(m); return; }
 		switch (zakladka) {
-			case 0, 1 -> {
-				akcja(t("Ułóż na ekranie", "Arrange on screen"), () -> { if (minecraft.player != null) minecraft.setScreen(new EdytorHud(this)); });
-				akcja(t("Przywróć domyślne", "Reset to default"), () -> { Moduly.WSZYSTKIE.forEach(Modul::domyslnie); zbuduj(); });
-				for (Modul m : Moduly.WSZYSTKIE) if (m.pvp == (zakladka == 1)) wl(m.nazwa(), () -> m.u().wl, b -> m.u().wl = b);
-			}
+			case 0, 1 -> { if (zakladka == 0) nowe("edytor", t("Ułóż HUD po swojemu", "Arrange your HUD"), 1, 64).klik = () -> minecraft.setScreen(new EdytorHud(this)); for (Modul m : Moduly.WSZYSTKIE) if (m.pvp == (zakladka == 1)) karta(m); }
 			case 2 -> {
-				String[] typy = {t("Zwykły", "Vanilla"), t("Krzyżyk z kropką", "Cross with dot"), t("Krzyżyk", "Cross"), t("Kropka", "Dot"), t("Kółko", "Circle")};
-				wybor(t("Kształt", "Shape"), () -> typy[Math.floorMod(u.celownik, 5)], k -> u.celownik = Math.floorMod(u.celownik + k, 5));
+				Pole p = nowe("celownik", "", 1, 84); p.nr = () -> u.celownik; p.wybierz = k -> u.celownik = k;
+				suwak(t("Wielkość", "Size"), 1, 12, "", () -> u.celownikWielkosc, v -> u.celownikWielkosc = v); suwak(t("Przerwa", "Gap"), 0, 8, "", () -> u.celownikPrzerwa, v -> u.celownikPrzerwa = v);
 				wl(t("Znacznik trafienia", "Hit marker"), () -> u.znacznik, b -> u.znacznik = b);
-				suwak(t("Wielkość", "Size"), 1, 12, "", () -> u.celownikWielkosc, v -> u.celownikWielkosc = v);
-				suwak(t("Przerwa", "Gap"), 0, 8, "", () -> u.celownikPrzerwa, v -> u.celownikPrzerwa = v);
 			}
 			case 3 -> {
 				wl(t("Automatyczny sprint", "Auto sprint"), () -> u.sprint, b -> { u.sprint = b; if (!b) o.keySprint.setDown(false); });
-				wl(t("Bez trzęsienia po ciosie", "No hurt shake"), () -> o.damageTiltStrength().get() == 0, b -> { o.damageTiltStrength().set(b ? 0.0 : 1.0); o.save(); });
-				wl(t("Bez bujania kamery", "No view bobbing"), () -> !o.bobView().get(), b -> { o.bobView().set(!b); o.save(); });
 				wl(t("Ciągłe skradanie", "Always sneak"), () -> u.skradanie, b -> { u.skradanie = b; if (!b) o.keyShift.setDown(false); });
-				wl(t("Pełna jasność w opcjach", "Max brightness"), () -> o.gamma().get() >= 1, b -> zmien(o.gamma(), b ? 1.0 : .5));
+				wl(t("Bez trzęsienia po ciosie", "No hurt shake"), () -> o.damageTiltStrength().get() == 0, b -> zmien(o.damageTiltStrength(), b ? 0.0 : 1.0));
+				wl(t("Bez bujania kamery", "No view bobbing"), () -> !o.bobView().get(), b -> zmien(o.bobView(), !b));
+				wl(t("Pełna jasność", "Max brightness"), () -> o.gamma().get() >= 1, b -> zmien(o.gamma(), b ? 1.0 : .5));
 				wl(t("Stałe FOV przy biegu", "Static FOV"), () -> o.fovEffectScale().get() == 0, b -> zmien(o.fovEffectScale(), b ? 0.0 : 1.0));
 				wl(t("Ramka przy niskim HP", "Low health border"), () -> u.niskieHp, b -> u.niskieHp = b);
-				info(t("Przybliżenie", "Zoom"), () -> t("przytrzymaj ", "hold ") + "C");
-				info(t("Zmiana klawiszy", "Change keys"), () -> t("Opcje > Sterowanie", "Options > Controls"));
+				info(t("Menu", "Menu"), () -> t("prawy Shift", "right Shift")); info(t("Układanie HUD-u", "Arrange HUD"), () -> "H"); info(t("Przybliżenie", "Zoom"), () -> "C");
 			}
 			case 4 -> {
-				akcja(t("Najwięcej FPS", "Most FPS"), () -> tryb(8, 5, .5, 2, 0, false, 0)); akcja(t("Zrównoważony", "Balanced"), () -> tryb(12, 6, 1, 1, 1, false, 1));
-				akcja(t("Najładniejszy", "Best looking"), () -> tryb(32, 10, 1.5, 0, 2, true, 3)); info("FPS", () -> "" + minecraft.getFps());
+				akcja(Ikony.ROCKET_LAUNCH, t("Najwięcej FPS", "Most FPS"), 3, () -> tryb(8, 5, .5, 2, 0, false, 0)); akcja(Ikony.SLIDERS_HORIZONTAL, t("Zrównoważony", "Balanced"), 3, () -> tryb(12, 6, 1, 1, 1, false, 1)); akcja(Ikony.SPARKLE, t("Najładniejszy", "Best looking"), 3, () -> tryb(32, 10, 1.5, 0, 2, true, 3));
 				suwak(t("Zasięg renderowania", "Render distance"), 2, 32, "", () -> o.renderDistance().get(), v -> zmien(o.renderDistance(), v));
 				suwak(t("Zasięg symulacji", "Simulation distance"), 5, 32, "", () -> o.simulationDistance().get(), v -> zmien(o.simulationDistance(), v));
 				suwak(t("Zasięg bytów", "Entity distance"), 50, 500, "%", () -> (int) Math.round(o.entityDistanceScaling().get() * 100), v -> zmien(o.entityDistanceScaling(), Math.round(v / 25.0) * .25));
 				suwak(t("Limit FPS", "FPS limit"), 3, 26, "0", () -> o.framerateLimit().get() / 10, v -> zmien(o.framerateLimit(), v * 10));
 				wl(t("Cienie bytów", "Entity shadows"), () -> o.entityShadows().get(), b -> zmien(o.entityShadows(), b)); wl("V-Sync", () -> o.enableVsync().get(), b -> zmien(o.enableVsync(), b));
 				wybor(t("Cząsteczki", "Particles"), () -> new String[]{t("Wszystkie", "All"), t("Mniej", "Decreased"), t("Minimum", "Minimal")}[o.particles().get().ordinal()], k -> zmien(o.particles(), kolejny(o.particles().get(), k)));
-				wybor(t("Chmury", "Clouds"), () -> new String[]{t("Wyłączone", "Off"), t("Szybkie", "Fast"), t("Ładne", "Fancy")}[o.cloudStatus().get().ordinal()], k -> zmien(o.cloudStatus(), kolejny(o.cloudStatus().get(), k)));
+				wybor(t("Chmury", "Clouds"), () -> new String[]{t("Brak", "Off"), t("Szybkie", "Fast"), t("Ładne", "Fancy")}[o.cloudStatus().get().ordinal()], k -> zmien(o.cloudStatus(), kolejny(o.cloudStatus().get(), k)));
 			}
 			case 5 -> {
-				info(t("Trafienia", "Hits"), () -> "" + Staty.trafienia); info(t("Celność", "Accuracy"), () -> Staty.celnosc() + "%");
-				info(t("Najlepsze combo", "Best combo"), () -> "" + Staty.najCombo); info(t("Średni zasięg", "Average reach"), () -> String.format(Locale.ROOT, "%.2f m", Staty.sredniZasieg()));
-				info(t("Najwyższe CPS", "Highest CPS"), () -> "" + Staty.najCps); akcja(t("Zacznij od nowa", "Start over"), Staty::zeruj);
+				liczba(t("Trafienia", "Hits"), () -> "" + Staty.trafienia); liczba(t("Celność", "Accuracy"), () -> Staty.celnosc() + "%"); liczba(t("Najlepsze combo", "Best combo"), () -> "" + Staty.najCombo);
+				liczba(t("Średni zasięg", "Average reach"), () -> String.format(Locale.ROOT, "%.2f m", Staty.sredniZasieg())); liczba(t("Najwyższe CPS", "Highest CPS"), () -> "" + Staty.najCps); liczba(t("Ciosy bez trafienia", "Missed swings"), () -> "" + Staty.pudla);
+				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Zacznij od nowa", "Start over"), 2, Staty::zeruj);
 			}
 			default -> {
-				String[] nazwy = {t("Biały", "White"), t("Pomarańczowy", "Orange"), t("Żółty", "Yellow"), t("Zielony", "Green"), t("Niebieski", "Blue"), t("Fioletowy", "Purple"), t("Różowy", "Pink"), t("Czerwony", "Red")};
-				wybor(t("Kolor menu", "Menu color"), () -> nazwy[Math.floorMod(u.kolor, nazwy.length)], k -> u.kolor = Math.floorMod(u.kolor + k, nazwy.length));
-				wybor(t("Kolor napisów", "Text color"), () -> nazwy[Math.floorMod(u.kolorHud, nazwy.length)], k -> u.kolorHud = Math.floorMod(u.kolorHud + k, nazwy.length));
-				wl(t("Tęczowe napisy", "Rainbow text"), () -> u.tecza, b -> u.tecza = b);
-				wybor(t("Język", "Language"), () -> t("Polski", "English"), k -> { u.angielski = !u.angielski; zbuduj(); });
-				suwak(t("Tło elementów", "HUD background"), 0, 100, "%", () -> u.tlo, v -> u.tlo = v);
-				suwak(t("Wielkość HUD-u", "HUD size"), 50, 200, "%", () -> u.wielkosc, v -> u.wielkosc = v);
-				wl(t("Cień tekstu", "Text shadow"), () -> u.cien, b -> u.cien = b);
+				kolory(t("Kolor menu", "Menu color"), () -> u.kolor, k -> u.kolor = k); kolory(t("Kolor napisów", "Text color"), () -> u.tecza ? -1 : u.kolorHud, k -> { u.kolorHud = k; u.tecza = false; });
+				wl(t("Tęczowe napisy", "Rainbow text"), () -> u.tecza, b -> u.tecza = b); wl(t("Gładka czcionka", "Smooth font"), () -> u.gladka, b -> u.gladka = b);
+				wl(t("Cień napisów", "Text shadow"), () -> u.cien, b -> u.cien = b); wybor(t("Język", "Language"), () -> t("Polski", "English"), k -> { u.angielski = !u.angielski; zbuduj(); });
+				suwak(t("Tło elementów", "HUD background"), 0, 100, "%", () -> u.tlo, v -> u.tlo = v); suwak(t("Wielkość HUD-u", "HUD size"), 50, 200, "%", () -> u.wielkosc, v -> u.wielkosc = v);
+				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Domyślny HUD", "Default HUD"), 2, () -> Moduly.WSZYSTKIE.forEach(Modul::domyslnie));
 			}
 		}
 	}
+	private void karta(Modul m) { Pole p = nowe("modul", m.nazwa(), 3, 58); p.modul = m; p.ikona = m.ikona; p.wl = () -> m.u().wl; p.klik = () -> m.u().wl = !m.u().wl; }
 
 	private static <T> void zmien(OptionInstance<T> o, T v) { if (!o.get().equals(v)) o.set(v); }
 	private static <E extends Enum<E>> E kolejny(E e, int k) { E[] w = e.getDeclaringClass().getEnumConstants(); return w[Math.floorMod(e.ordinal() + k, w.length)]; }
@@ -101,56 +105,124 @@ final class Menu extends Ekran {
 		zmien(o.entityShadows(), cienie); zmien(o.biomeBlendRadius(), biomy); zmien(o.enableVsync(), false); zmien(o.framerateLimit(), 260); o.save();
 	}
 
-	@Override protected void init() { w = Math.min(430, width - 16); h = Math.min(238, height - 16); x = (width - w) / 2; y = (height - h) / 2; zbuduj(); }
+	/** Liczy miejsca pól: kolejne pola o tej samej liczbie kolumn stają obok siebie. */
+	private void ukladaj(int gx, int gy, int sz) {
+		int py = gy, k = 0, kol = 0, rz = 0;
+		for (Pole p : pola) {
+			if (k > 0 && (p.kol != kol || k == kol || p.h != rz)) { py += rz + ODST; k = 0; }
+			kol = p.kol; rz = p.h; int kw = (sz - (kol - 1) * ODST) / kol; p.x = gx + k * (kw + ODST); p.w = kw; p.y = py; k++;
+		}
+		wys = pola.isEmpty() ? 0 : py + rz - gy;
+	}
 
-	private int maks() { return Math.max(0, (wiersze.size() + 1) / 2 * (WYS + 4) - 4 - (h - 44)); }
-	private static boolean w(double mx, double my, int x, int y, int w, int h) { return mx >= x && my >= y && mx < x + w && my < y + h; }
+	@Override protected void init() { zbuduj(); }
 
 	@Override void klik(double mx, double my, int guzik) {
-		String[] z = zakladki();
-		for (int i = 0; i < z.length; i++) if (w(mx, my, x + 6, y + 36 + i * 22, BOK - 12, 20)) { zakladka = i; przewin = 0; zbuduj(); return; }
-		if (!w(mx, my, x + BOK, y + 34, w - BOK, h - 44)) return;
-		for (Wiersz r : wiersze) if (w(mx, my, r.x, r.y, r.w, WYS)) { if (r.ustaw != null) { suwak = r; ciagnij(mx, my); } else if (r.klik != null) r.klik.accept(guzik != 1); return; }
+		double a = Rys.mysz(minecraft, mx), b = Rys.mysz(minecraft, my); String[] z = zakladki();
+		if (a < x || b < y || a > x + w || b > y + h) return;
+		if (a < x + BOK) { int i = (int) Math.floor((b - y - 62) / 32); if (i >= 0 && i < z.length) { zakladka = i; przewin = cel = 0; szukaj = ""; modul = null; zbuduj(); } return; }
+		if (b < y + 62) { if (modul != null) { modul = null; przewin = cel = 0; zbuduj(); } return; }
+		for (Pole p : pola) if (p.ma(a, b)) {
+			if (p.modul != null && (guzik == 1 || a > p.x + p.w - 26 && b < p.y + 26)) { modul = p.modul; przewin = cel = 0; zbuduj(); return; }
+			switch (p.rodzaj) {
+				case "suwak" -> { suwak = p; ciagnij(mx, my); }
+				case "wybor" -> p.wybierz.accept(guzik == 1 ? -1 : 1);
+				case "kolory" -> { int i = (int) ((a - (p.x + p.w - 12 - Ustawienia.KOLORY.length * 26)) / 26); if (i >= 0 && i < Ustawienia.KOLORY.length) p.wybierz.accept(i); }
+				case "celownik" -> p.wybierz.accept(Math.max(0, Math.min(4, (int) ((a - p.x) * 5 / p.w))));
+				default -> { if (p.klik != null) p.klik.run(); }
+			}
+			return;
+		}
 	}
-	@Override void ciagnij(double mx, double my) { if (suwak != null) suwak.ustaw.accept(Math.max(0, Math.min(1, (mx - suwak.x - 6) / (suwak.w - 12)))); }
+	@Override void ciagnij(double mx, double my) { if (suwak != null) suwak.ustaw.accept(Math.max(0, Math.min(1, (Rys.mysz(minecraft, mx) - suwak.x - 16) / (suwak.w - 32)))); }
 	@Override void pusc() { suwak = null; }
-	@Override boolean klawisz(int kod) { if (kod == GLFW.GLFW_KEY_RIGHT_SHIFT) { onClose(); return true; } return false; }
-	@Override public boolean mouseScrolled(double a, double b, double c, double d) { przewin = (float) Math.max(0, Math.min(maks(), przewin - d * 18)); return true; }
+	@Override boolean klawisz(int kod) {
+		if (kod == GLFW.GLFW_KEY_ESCAPE && (modul != null || !szukaj.isEmpty())) { modul = null; szukaj = ""; zbuduj(); return true; }
+		if (kod == GLFW.GLFW_KEY_BACKSPACE && !szukaj.isEmpty()) { szukaj = szukaj.substring(0, szukaj.length() - 1); przewin = cel = 0; zbuduj(); return true; }
+		if (kod == GLFW.GLFW_KEY_RIGHT_SHIFT) { onClose(); return true; } return false;
+	}
+	/** Szukanie działa od razu po wpisaniu litery, bez klikania w pole. */
+	@Override boolean znak(int c) { if (c < 32 || szukaj.length() > 20 || c == 32 && szukaj.isEmpty()) return false; modul = null; szukaj += Character.toString(c); przewin = cel = 0; zbuduj(); return true; }
+	@Override public boolean mouseScrolled(double a, double b, double c, double d) { cel = (float) Math.max(0, Math.min(maks(), cel - d * 48)); return true; }
+	private int maks() { return Math.max(0, wys - (h - 74)); }
 
 	@Override public void render(GuiGraphics g, int mx, int my, float d) {
-		float wejscie = Math.min(1, (System.currentTimeMillis() - start) / 140f); int kolor = Ustawienia.akcent();
-		g.fill(0, 0, width, height, (int) (wejscie * 0x88) << 24);
-		int y = this.y + Math.round((1 - wejscie) * (1 - wejscie) * 10), dy = y - this.y;
-		ramka(g, x, y, w, h, 0xF2101012); g.fill(x + BOK - 1, y + 8, x + BOK, y + h - 8, 0xFF26262A);
-		Poza.start(g, x + 12, y + 11, 1.4f); g.drawString(font, "FH", 0, 0, kolor, false); g.drawString(font, "Client", 15, 0, 0xFFFFFFFF, false); Poza.koniec(g);
+		long teraz = System.currentTimeMillis(); krok = Math.min(1, (teraz - ostatnio) / 70f); ostatnio = teraz; int kolor = Ustawienia.akcent();
+		float we = Math.min(1, (teraz - start) / 180f); we = 1 - (1 - we) * (1 - we) * (1 - we);
+		g.fill(0, 0, width, height, minecraft.player == null ? 0xFF161619 : (int) (we * 0x8C) << 24);
+		Rys r = Rys.start(g, minecraft); double a = Rys.mysz(minecraft, mx), b = Rys.mysz(minecraft, my);
+		w = Math.min(800, r.w - 24); h = Math.min(456, r.h - 24); x = (r.w - w) / 2; y = (r.h - h) / 2 + Math.round((1 - we) * 14);
+		r.prost(x, y, w, h, 18, PANEL); bok(r, a, b, kolor, mx, my);
+		int gx = x + BOK + 18, gw = w - BOK - 36, gy = y + 62, gh = h - 74;
+		String tyt = modul != null ? modul.nazwa() : !szukaj.isEmpty() ? szukaj : zakladki()[zakladka]; int tx = gx;
+		if (modul != null) { r.ikona(Ikony.CARET_LEFT, gx + 6, y + 31, kolor); tx += 20; } r.tytul(r.utnij(tyt, 200, true), tx, y + 31, BIALY);
+		r.prost(x + w - 18 - 170, y + 18, 170, 28, 9, KARTA); r.ikona(Ikony.MAGNIFYING_GLASS, x + w - 172, y + 32, CICHY); r.tekst(szukaj.isEmpty() ? t("Pisz, żeby szukać", "Type to search") : r.utnij(szukaj, 130, false) + (teraz / 500 % 2 == 0 ? "|" : ""), x + w - 158, y + 32, szukaj.isEmpty() ? CICHY : BIALY);
+		cel = Math.min(cel, maks()); przewin += (cel - przewin) * krok * .6f; if (Math.abs(cel - przewin) < .5f) przewin = cel; ukladaj(gx, gy - Math.round(przewin), gw);
+		r.wytnij(gx, gy, gw + 6, gh);
+		for (Pole p : pola) {
+			if (p.y + p.h < gy || p.y > gy + gh) continue;
+			boolean n = p.ma(a, b) && b >= gy && b < gy + gh; p.nad += ((n ? 1 : 0) - p.nad) * krok; pole(r, p, a, b, kolor);
+		}
+		if (pola.isEmpty()) r.tekst(t("Nie ma takiej opcji", "Nothing found"), gx, gy + 12, CICHY);
+		r.koniecWycinka();
+		int m = maks(); if (m > 0) { int s = Math.max(24, gh * gh / (gh + m)); r.prost(x + w - 10, gy + Math.round((gh - s) * przewin / m), 4, s, 2, 0xFF4A4A52); }
+		r.koniec();
+	}
+
+	private void pole(Rys r, Pole p, double a, double b, int kolor) {
+		boolean zywe = p.klik != null || p.wybierz != null || p.ustaw != null; int sy = p.y + p.h / 2, pr = p.x + p.w - 14; boolean on = p.wl != null && p.wl.getAsBoolean();
+		if (p.wl != null) { float c = on ? 1 : 0; p.anim = p.anim < 0 ? c : p.anim + (c - p.anim) * krok; }
+		if (p.rodzaj.equals("edytor")) {
+			r.prost(p.x, p.y, p.w, p.h, 12, Rys.miks(kolor, BIALY, p.nad * .18f)); r.prost(p.x + 14, p.y + 14, 36, 36, 10, CZARNY); r.ikona(Ikony.ARROWS_OUT_CARDINAL, p.x + 32, p.y + 32, kolor);
+			r.gruby(p.nazwa, p.x + 62, p.y + 25, CZARNY); r.tekst(r.utnij(t("Przeciągnij każdy element tam, gdzie ma być. W grze: klawisz H", "Drag every element to where you want it. In game: H key"), p.w - 80, false), p.x + 62, p.y + 40, 0xCC000000); return;
+		}
+		if (p.rodzaj.equals("celownik")) { celowniki(r, p, a, b, kolor); return; }
+		r.prost(p.x, p.y, p.w, p.h, 10, zywe ? Rys.miks(KARTA, NAD, p.nad) : KARTA);
+		switch (p.rodzaj) {
+			case "modul" -> {
+				r.prost(p.x + 11, sy - 17, 34, 34, 10, Rys.miks(POLE, kolor, p.anim)); r.ikona(p.ikona, p.x + 28, sy, Rys.miks(CICHY, CZARNY, p.anim)); int max = p.w - 72;
+				String s = p.nazwa; int c = Rys.miks(0xFFC9C9CF, BIALY, p.anim); int i = r.szerG(s) > max ? s.lastIndexOf(' ', s.length() - 2) : -1; while (i > 0 && r.szerG(s.substring(0, i)) > max) i = s.lastIndexOf(' ', i - 1);
+				if (i > 0) { r.gruby(s.substring(0, i), p.x + 54, sy - 6, c); r.gruby(r.utnij(s.substring(i + 1), max, true), p.x + 54, sy + 6, c); } else r.gruby(r.utnij(s, max, true), p.x + 54, sy, c);
+				if (p.nad > .05f) r.ikona(Ikony.GEAR_SIX, p.x + p.w - 14, p.y + 14, a > p.x + p.w - 26 && b < p.y + 26 ? BIALY : 0xFF8A8A92);
+			}
+			case "wl" -> { r.tekst(r.utnij(p.nazwa, p.w - 66, false), p.x + 14, sy, BIALY); int k = pr - 30; r.prost(k, sy - 8, 30, 16, 8, Rys.miks(POLE, kolor, p.anim)); r.kolo(k + 8 + Math.round(p.anim * 14), sy, 6, Rys.miks(0xFFD6D6DB, CZARNY, p.anim)); }
+			case "wybor", "info" -> { String s = p.wartosc.get(); int sz = r.szerG(s); if (p.wybierz != null) { r.ikona(Ikony.CARET_RIGHT, pr - 4, sy, CICHY); pr -= 14; } r.gruby(s, pr - sz, sy, p.wybierz != null ? kolor : BIALY); r.tekst(r.utnij(p.nazwa, pr - sz - p.x - 22, false), p.x + 14, sy, BIALY); }
+			case "suwak" -> { String s = p.wartosc.get(); r.tekst(p.nazwa, p.x + 14, p.y + 17, BIALY); r.gruby(s, pr - r.szerG(s), p.y + 17, kolor); int t0 = p.x + 16, sz = p.w - 32, q = (int) Math.round(sz * p.ile.getAsDouble()); r.prost(t0, p.y + 33, sz, 4, 2, POLE); if (q > 4) r.prost(t0, p.y + 33, q, 4, 2, kolor); r.kolo(t0 + q, p.y + 35, p == suwak ? 7 : 6, BIALY); }
+			case "akcja" -> { r.ikona(p.ikona, p.x + 21, sy, kolor); r.gruby(r.utnij(p.nazwa, p.w - 48, true), p.x + 36, sy, BIALY); }
+			case "liczba" -> { r.tytul(p.wartosc.get(), p.x + 14, p.y + 32, kolor); r.tekst(r.utnij(p.nazwa, p.w - 28, false), p.x + 14, p.y + 56, CICHY); }
+			case "kolory" -> { r.tekst(p.nazwa, p.x + 14, sy, BIALY); int n = Ustawienia.KOLORY.length, k = p.x + p.w - 12 - n * 26; for (int i = 0; i < n; i++) { int cx = k + i * 26 + 13; if (p.nr.getAsInt() == i) { r.kolo(cx, sy, 11, BIALY); r.kolo(cx, sy, 9, KARTA); } r.kolo(cx, sy, p.nr.getAsInt() == i ? 7 : 8, Ustawienia.kolor(i)); } }
+			default -> { }
+		}
+	}
+
+	private void celowniki(Rys r, Pole p, double a, double b, int kolor) {
+		String[] n = {t("Zwykły", "Vanilla"), t("Z kropką", "With dot"), t("Krzyżyk", "Cross"), t("Kropka", "Dot"), t("Kółko", "Circle")}; int kw = (p.w - 4 * ODST) / 5;
+		for (int i = 0; i < 5; i++) {
+			int kx = p.x + i * (kw + ODST); boolean w = p.nr.getAsInt() == i, nad = p.ma(a, b) && a >= kx && a < kx + kw; r.prost(kx, p.y, kw, p.h, 12, w ? kolor : nad ? NAD : KARTA); r.prost(kx + 2, p.y + 2, kw - 4, p.h - 4, 10, w ? 0xFF151517 : nad ? NAD : KARTA);
+			int cx = kx + kw / 2, cy = p.y + 34; if (i == 0) { r.g.fill(cx - 7, cy - 1, cx + 7, cy + 1, BIALY); r.g.fill(cx - 1, cy - 7, cx + 1, cy + 7, BIALY); } else FHClient.celownik(r.g, cx, cy, i); r.srodek(n[i], cx, p.y + p.h - 15, w ? BIALY : CICHY);
+		}
+	}
+
+	/** Lewa strona: logo, zakładki i krajobraz z bloków, na którym stoi postać gracza. */
+	private void bok(Rys r, double a, double b, int kolor, int mx, int my) {
+		int sx = x + 6, sy = y + 6, sw = BOK - 12, sh = h - 12, dol = sy + sh, wn = Math.max(0, sh - 62 - 7 * 32 - 4), gora = dol - wn;
+		r.prost(sx, sy, sw, sh, 13, 0xFF161619); GuiGraphics g = r.g;
+		if (wn > 60) {
+			int ciemny = Rys.miks(0xFF161619, kolor, .55f); g.fillGradient(sx, gora, sx + sw, dol - 34, 0xFF161619, ciemny); int[] odl = {52, 40}; float[] m = {.36f, .2f};
+			for (int i = 0; i < 2; i++) for (int k = 0; k * 8 < sw; k++) { int wy = odl[i] + (int) (Math.sin(k * .7 + i * 2) * 7 + Math.sin(k * 1.9 + i) * 4) / 4 * 4; g.fill(sx + k * 8, dol - wy, Math.min(sx + sw, sx + k * 8 + 8), dol - 26, Rys.miks(0xFF0C0C0E, kolor, m[i])); }
+			int ziemia = Rys.miks(0xFF0C0C0E, kolor, .1f); g.fill(sx, dol - 28, sx + sw, dol - 13, ziemia); r.prost(sx, dol - 27, sw, 27, 13, ziemia); g.fill(sx, dol - 28, sx + sw, dol - 24, kolor);
+			for (int k = 0; k < sw / 12; k++) { int o = (k * 7 + 3) % 5; g.fill(sx + k * 12 + o, dol - 24, sx + k * 12 + o + 4, dol - 22, kolor); if (k % 3 == 1) g.fill(sx + k * 12, dol - 17 + o, sx + k * 12 + 4, dol - 13 + o, 0x22FFFFFF); }
+			if (minecraft.player != null) { int cx = sx + sw / 2; r.wGrze(() -> InventoryScreen.renderEntityInInventoryFollowsMouse(g, r.gra(cx - 60), r.gra(gora), r.gra(cx + 60), r.gra(dol - 26), Math.max(4, r.gra(Math.round((wn - 34) / 2.25f))), .0625f, mx, my, minecraft.player)); }
+		}
+		r.tytul("FH", sx + 16, sy + 29, kolor); r.tytul("Client", sx + 16 + r.f.width(Rys.t("FH ", "tytul", r.p)), sy + 29, BIALY);
 		String[] z = zakladki();
 		for (int i = 0; i < z.length; i++) {
-			int by = y + 36 + i * 22; boolean n = w(mx, my, x + 6, by, BOK - 12, 20);
-			if (i == zakladka) ramka(g, x + 6, by, BOK - 12, 20, kolor);
-			g.drawString(font, z[i], x + 13, by + 6, i == zakladka ? 0xFF000000 : n ? 0xFFFFFFFF : CICHY, false);
+			int by = y + 62 + i * 32; boolean w = i == zakladka && szukaj.isEmpty(), n = a >= sx && a < sx + sw && b >= by && b < by + 32; if (w) r.prost(sx + 8, by, sw - 16, 28, 9, kolor); else if (n) r.prost(sx + 8, by, sw - 16, 28, 9, 0xFF222226);
+			int k = w ? CZARNY : n ? BIALY : CICHY; r.ikona(IKONY[i], sx + 25, by + 14, k); r.gruby(z[i], sx + 42, by + 14, k);
 		}
-		g.drawString(font, z[zakladka], x + BOK + 10, y + 14, 0xFFFFFFFF, false);
-		int gx = x + BOK + 10, gy = y + 34, kw = (w - BOK - 24) / 2; przewin = Math.min(przewin, maks());
-		g.enableScissor(gx, gy, x + w - 8, y + h - 10);
-		for (int i = 0; i < wiersze.size(); i++) {
-			Wiersz r = wiersze.get(i); r.x = gx + (i % 2) * (kw + 4); r.w = kw; r.y = gy + i / 2 * (WYS + 4) - Math.round(przewin) - dy;
-			int ry = r.y + dy; if (ry + WYS < gy || ry > y + h) continue;
-			boolean n = (r.klik != null || r.ustaw != null) && w(mx, my, r.x, ry, r.w, WYS) && w(mx, my, gx, gy, w, h - 44);
-			ramka(g, r.x, ry, r.w, WYS, n ? NAD : KARTA); int prawo = r.x + r.w - 7;
-			if (r.wl != null) {
-				float cel = r.wl.getAsBoolean() ? 1 : 0; r.anim = r.anim < 0 ? cel : r.anim + (cel - r.anim) * Math.min(1, d * .5f); prawo -= 20;
-				ramka(g, prawo, ry + 7, 20, 10, cel > 0 ? kolor : 0xFF3A3A40); int k = prawo + 1 + Math.round(r.anim * 10); ramka(g, k, ry + 8, 8, 8, cel > 0 ? 0xFF101012 : 0xFFFFFFFF);
-			} else if (r.wartosc != null) { String s = r.wartosc.get(); prawo -= font.width(s); g.drawString(font, s, prawo, ry + (r.ile != null ? 5 : 8), r.klik != null || r.ile != null ? kolor : 0xFFFFFFFF, false); }
-			if (r.ile != null) { int a = r.x + 6, b = r.x + r.w - 6; g.fill(a, ry + 18, b, ry + 20, 0xFF3A3A40); g.fill(a, ry + 18, a + (int) ((b - a) * r.ile.getAsDouble()), ry + 20, kolor); }
-			String s = r.nazwa; int max = prawo - r.x - 12; if (font.width(s) > max) s = font.plainSubstrByWidth(s, max - 6) + "...";
-			g.drawString(font, s, r.x + 7, ry + (r.ile != null ? 5 : 8), 0xFFFFFFFF, false);
-		}
-		g.disableScissor();
-		if (zakladka == 2) FHClient.celownik(g, x + w - 24, y + 17, Ustawienia.u.celownik);
-		int m = maks(); if (m > 0) { int dl = h - 44, s = Math.max(16, dl * dl / (dl + m)); g.fill(x + w - 5, gy + Math.round((dl - s) * przewin / m), x + w - 3, gy + Math.round((dl - s) * przewin / m) + s, 0xFF55555C); }
 	}
-	/** Prostokąt ze ściętymi rogami o jeden piksel. */
-	private static void ramka(GuiGraphics g, int x, int y, int w, int h, int k) { g.fill(x + 1, y, x + w - 1, y + 1, k); g.fill(x, y + 1, x + w, y + h - 1, k); g.fill(x + 1, y + h - 1, x + w - 1, y + h, k); }
 
+	/** Dla testu w grze: przechodzi do zakładki albo ustawień elementu. */
+	void pokaz(int nr, Modul m) { zakladka = nr; modul = m; przewin = cel = 0; zbuduj(); }
 	@Override public void onClose() { Ustawienia.zapisz(); minecraft.options.save(); minecraft.setScreen(wroc); }
 }
