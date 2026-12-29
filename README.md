@@ -5,10 +5,11 @@ Klient Minecrafta z paczką modów na FPS-y, wbudowanym Modrinthem i własnym me
 **[Pobierz najnowszą wersję](https://github.com/Alixsmx/FH-Client/releases/latest)**
 
 ![Launcher](docs/launcher.png)
+![Układanie HUD-u](docs/hud.png)
 ![Menu w grze](docs/menu.png)
 
 - Profile na każdą wersję gry. Mody FPS dobierają się same i nie wykluczają się nawzajem.
-- Menu w grze na 1.21 - 1.21.11: prawy Shift albo przycisk pod Escape. Zoom: C.
+- Menu w grze na 1.21 - 1.21.11: prawy Shift albo przycisk pod Escape. Układanie HUD-u: H. Zoom: C.
 - Wymaga konta premium i oficjalnego launchera Minecrafta, przez który się logujesz.
 - Przy każdym starcie sam pobiera nową wersję.
 
