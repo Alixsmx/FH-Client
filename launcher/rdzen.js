@@ -107,6 +107,10 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     const s = Object.values(spis(id)), jest = PACZKA_FPS.filter(x => x.split('|').some(n => s.some(m => m.slug === n))), { maks } = profil(id), iris = jest.includes('iris');
     for (const [i, x] of jest.entries()) { const n = x.split('|').find(n => s.some(m => m.slug === n)); if (n === 'sodium' && iris) continue; /* wersję Sodium wybiera Iris */ postep({ tekst: 'Naprawiam: ' + n, ile: i / jest.length }); await instaluj(id, n, 'mod').catch(() => {}); }
     const po = spis(id); for (const m of zawartosc(id)) if (!m.wlaczony && m.typ === 'mod' && jest.some(x => x.split('|').includes(po[m.projekt]?.slug)) && !(maks && MAKS_BEZ.test(m.plik))) await przelacz(id, 'mod', m.plik, true);
+    if (maks) { // świeżo pobrany Iris ma zostać wyłączony, dopóki działa MAX FPS
+      for (const m of wlaczoneMody(id)) if (MAKS_BEZ.test(m.plik)) await przelacz(id, 'mod', m.plik, false);
+      const f = path.join(gdzie(id), 'fh-przed-maks.json'), k = czytaj(f, { pliki: {} }); zapisz(f, { ...k, mody: zawartosc(id).filter(m => !m.wlaczony && MAKS_BEZ.test(m.plik)).map(m => m.plik) });
+    }
     return pogodz(id);
   }
 
