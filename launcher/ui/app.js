@@ -3,7 +3,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const ik = n => `<span class="ik" aria-hidden="true">${IKONY[n]}</span>`;
 const TYPY = { mod: 'Mody', resourcepack: 'Paczki zasobów', shader: 'Shadery' };
 const liczba = n => new Intl.NumberFormat('pl', { notation: 'compact' }).format(n), gb = r => String(r / 1024).replace('.', ',');
-const obraz = u => /^https:\/\/cdn\.modrinth\.com\//.test(u ?? '') ? `<img class="ob" src="${esc(u)}" alt="" loading="lazy">` : `<span class="ob">${ik('puzzle-piece')}</span>`;
+const obraz = (u, t = '') => /^https:\/\/cdn\.modrinth\.com\//.test(u ?? '') ? `<img class="ob" title="${esc(t)}" src="${esc(u)}" alt="${esc(t)}" loading="lazy">` : `<span class="ob" title="${esc(t)}">${ik('puzzle-piece')}</span>`;
 const ust = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, zapamietaj = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
 let S = { profile: [], ram: 8192 }, W = { co: 'graj', id: null, typ: 'mod', skad: 'moje' }, Q = { co: '', sort: 'downloads', kategoria: '', od: 0 }, wersje, bieg = 0, gracz = null, ktore = '';
 
@@ -37,7 +37,7 @@ async function graj() {
     <div class="pary"><section class="panel"><div class="rzad"><h2 id="ilemod">Mody</h2><button class="guzik" data-w="mody">Zarządzaj</button><button class="guzik" data-a="dodaj">${ik('plus')}Dodaj</button></div><div class="ikony"></div></section><section class="panel" id="nowe"></section></div></div>`;
   zmiejsc(); postac($('#ludzik'), gracz, ust('poza', 'luz')); $$('.profil[data-id] canvas').forEach((c, i) => swiat.mini(c, S.profile[i]));
   const [l, menu, n] = await Promise.all([api('zawartosc', p.id).catch(() => []), p.fabric && api('menu', p.mc).catch(() => false), api('nowosci').catch(() => ({ lista: [] }))]); if (nr !== bieg) return;
-  const m = l.filter(x => x.typ === 'mod'); $('#ilemod').textContent = m.length ? `${m.filter(x => x.wlaczony).length} modów włączonych` : 'Bez modów'; $('.ikony').innerHTML = m.map(x => obraz(x.ikona).replace('alt=""', `alt="${esc(x.tytul)}" title="${esc(x.tytul)}"`)).join('') || '<p class="cichy">Dodaj mody z Modrintha jednym kliknięciem.</p>';
+  const m = l.filter(x => x.typ === 'mod'); $('#ilemod').textContent = m.length ? `${m.filter(x => x.wlaczony).length} modów włączonych` : 'Bez modów'; $('.ikony').innerHTML = m.map(x => obraz(x.ikona, x.tytul)).join('') || '<p class="cichy">Dodaj mody z Modrintha jednym kliknięciem.</p>';
   if (p.fabric) $('#info').textContent += menu ? '. Menu FH w grze: prawy Shift' : '. Na tej wersji menu FH w grze nie działa'; $('#nowe').innerHTML = `<h2>Nowości w ${esc(n.wersja ?? S.wersja)}</h2><ul class="nowosci">${n.lista.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 }
 

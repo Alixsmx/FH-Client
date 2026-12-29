@@ -11,7 +11,7 @@ const ok = (n, x, i = '') => { console.log(x ? 'OK ' : 'ŹLE', n, i); if (!x) pr
     await o.click('main [data-a=nowy]'); await o.click(`[data-mc="${v}"]`, { timeout: 30000 }); await o.fill('dialog [name=nazwa]', 'Test ' + v); if (v === '1.21.11') await zrzut('2'); await o.click('dialog >> text=Utwórz');
     await o.waitForFunction(v => document.querySelector('.numer')?.textContent === v && document.querySelector('.ikony .ob'), v, { timeout: 180000 }); const l = await o.locator('.ikony .ob').evaluateAll(l => l.map(x => x.title)); ok('paczka FPS ' + v, l.includes('Sodium') && l.includes('Fabric API'), l.join(', '));
   }
-  await o.locator('.profil', { hasText: 'Test 1.21.11' }).click(); await o.waitForFunction(() => document.querySelector('.numer')?.textContent === '1.21.11'); await o.waitForTimeout(4500); await zrzut('3');
+  await o.locator('.profil').filter({ has: o.getByText('1.21.11', { exact: true }) }).click(); await o.waitForFunction(() => document.querySelector('.numer')?.textContent === '1.21.11'); await o.waitForTimeout(4500); await zrzut('3');
   await o.click('header [data-w=mody]'); await o.waitForSelector('.mod'); await zrzut('4'); await o.click('[data-skad=nowe]'); await o.fill('#szukaj [name=co]', 'mod menu'); await o.waitForSelector('.kafel >> text=Mod Menu', { timeout: 30000 }); await zrzut('5');
   await o.locator('.kafel', { hasText: 'Mod Menu' }).first().locator('[data-a=instaluj]').click(); await o.waitForSelector('.kafel >> text=Dodane', { timeout: 60000 }); ok('instalacja z Modrintha', true);
   const id = await o.evaluate(() => W.id), hud = () => JSON.parse(fs.readFileSync(path.join(d, 'profile', id, 'config', 'fhclient.json'))).hud;
