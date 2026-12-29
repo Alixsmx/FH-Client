@@ -1,0 +1,15 @@
+# Na każdej wersji stawia nasz serwer i próbuje się na niego zalogować.
+name: Serwery
+on:
+  workflow_dispatch:
+  push: { branches: [test, main], paths: ["launcher/serwer.js", "launcher/test/wejscie.js", ".github/workflows/serwery.yml"] }
+jobs:
+  wejscie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11"] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: node launcher/test/wejscie.js ${{ matrix.mc }}
