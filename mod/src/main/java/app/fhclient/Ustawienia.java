@@ -20,8 +20,8 @@ public final class Ustawienia {
 	public static Ustawienia u = new Ustawienia();
 
 	Map<String, Hud> hud = new HashMap<>();
-	int kolor = 1, kolorHud = 0, tlo = 45, wielkosc = 100;
-	boolean gladka = true, cien = true, angielski = false, tecza = false;
+	int kolor = 1, kolorHud = 0, kolorRamki = 0, tlo = 70, wielkosc = 100;
+	boolean gladka = false, cien = true, ramka = true, naszeMenu = true, znaczek = true, angielski = false, tecza = false;
 	public int celownik = 0;
 	int celownikWielkosc = 5, celownikPrzerwa = 2;
 	boolean znacznik = true, niskieHp = false, sprint = false, skradanie = false;

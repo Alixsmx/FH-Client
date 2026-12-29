@@ -1,1 +1,1 @@
-{"providers": [{"type": "ttf", "file": "fhclient:tytul.ttf", "size": 20.0, "oversample": 1}, {"type": "reference", "id": "minecraft:default"}]}
+{"providers": [{"type": "ttf", "file": "fhclient:tytul.ttf", "size": 22.0, "oversample": 1}, {"type": "reference", "id": "minecraft:default"}]}

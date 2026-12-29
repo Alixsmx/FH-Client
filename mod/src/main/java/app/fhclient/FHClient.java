@@ -43,7 +43,8 @@ public final class FHClient implements ClientModInitializer {
 		});
 		ScreenEvents.AFTER_INIT.register((mc, ekran, w, h) -> {
 			if (ekran instanceof PauseScreen && Screens.getButtons(ekran).size() > 1) dodajPrzycisk(mc, ekran);
-			else if (ekran instanceof TitleScreen) Screens.getButtons(ekran).add(przycisk(mc, ekran, w - 84, 4, 80));
+			else if (ekran instanceof TitleScreen) { if (Ustawienia.u.naszeMenu) mc.execute(() -> { if (mc.screen == ekran) mc.setScreen(new Glowny()); }); else Screens.getButtons(ekran).add(przycisk(mc, ekran, w - 84, 4, 80)); }
+			if (Ustawienia.u.naszeMenu && ekran.getClass().getName().startsWith("net.minecraft.") && !(ekran instanceof TitleScreen) && (mc.level == null || ekran instanceof PauseScreen)) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> Glowny.naklejka(g, mc, e));
 		});
 		if (Boolean.getBoolean("fhclient.proba")) try { Class.forName("app.fhclient.Proba").getDeclaredMethod("start").invoke(null); } catch (ReflectiveOperationException e) { LOG.info("Bez próby"); }
 	}

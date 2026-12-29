@@ -13,13 +13,13 @@ final class EdytorHud extends Ekran {
 
 	/** Gotowe układy: id, x, y. Reszta elementów się chowa. */
 	private static final Object[][][] UKLADY = {
-		{{"fps", .005f, .01f}, {"ping", .005f, .065f}, {"cps", .005f, .12f}, {"klawisze", .005f, .98f}, {"zbroja", .995f, .98f}, {"efekty", .995f, .5f}, {"combo", .5f, .62f}, {"zasieg", .5f, .68f}, {"cios", .5f, .56f}, {"zapasy", .16f, .98f}},
-		{{"fps", .995f, .01f}, {"ping", .995f, .065f}, {"zbroja", .995f, .98f}},
-		{{"fps", .005f, .01f}, {"ping", .005f, .065f}, {"xyz", .005f, .12f}, {"biom", .005f, .175f}, {"kompas", .5f, .01f}, {"dzien", .995f, .065f}, {"zegar", .995f, .01f}, {"swiatlo", .995f, .12f}, {"miejsce", .995f, .175f}, {"efekty", .995f, .5f}, {"zbroja", .995f, .98f}, {"zapasy", .005f, .98f}},
+		{{"fps", .005f, .01f}, {"ping", .005f, .07f}, {"cps", .005f, .13f}, {"klawisze", .005f, .98f}, {"zbroja", .995f, .98f}, {"efekty", .995f, .5f}, {"combo", .5f, .62f}, {"zasieg", .5f, .68f}, {"cios", .5f, .56f}, {"zapasy", .16f, .98f}},
+		{{"fps", .995f, .01f}, {"ping", .995f, .07f}, {"zbroja", .995f, .98f}},
+		{{"fps", .005f, .01f}, {"ping", .005f, .07f}, {"xyz", .005f, .13f}, {"biom", .005f, .19f}, {"kompas", .5f, .01f}, {"dzien", .995f, .07f}, {"zegar", .995f, .01f}, {"swiatlo", .995f, .13f}, {"miejsce", .995f, .19f}, {"efekty", .995f, .5f}, {"zbroja", .995f, .98f}, {"zapasy", .005f, .98f}},
 	};
-	private final Menu wroc; private Modul trzymany, wybrany; private double dx, dy; private boolean lista; private Float pion, poziom;
+	private final net.minecraft.client.gui.screens.Screen wroc; private Modul trzymany, wybrany; private double dx, dy; private boolean lista; private Float pion, poziom;
 	private final List<Guzik> guziki = new ArrayList<>();
-	EdytorHud(Menu wroc) { this.wroc = wroc; }
+	EdytorHud(net.minecraft.client.gui.screens.Screen wroc) { this.wroc = wroc; }
 
 	private Modul pod(double x, double y) {
 		Modul n = null;
@@ -84,7 +84,7 @@ final class EdytorHud extends Ekran {
 		// Panel ucieka na górę, gdy wybrany element leży na dole ekranu pośrodku.
 		boolean gora = wybrany != null && wybrany.py(height) > height * .6 && Math.abs(wybrany.px(width) + wybrany.w * wybrany.skala() / 2 - width / 2f) < width * .3;
 		int w = Math.min(560, r.w - 20), h = 92, x = (r.w - w) / 2, y = gora ? 14 : r.h - h - 58;
-		r.prost(x, y, w, h, 14, 0xF20E0E10); guziki.add(new Guzik(x, y, w, h, null));
+		r.ramka(x, y, w, h, 14, 0xF20E0E10, 0xFF6A6A74); guziki.add(new Guzik(x, y, w, h, null));
 		if (wybrany != null) wybor(r, x, y, w, a, b);
 		else { r.gruby(t("Przeciągnij element tam, gdzie ma być", "Drag an element to where you want it"), x + 16, y + 20, 0xFFFFFFFF); r.tekst(r.utnij(t("Kółko zmienia wielkość, prawy przycisk chowa, strzałki przesuwają o piksel", "Wheel resizes, right click hides, arrows move by a pixel"), w - 32, false), x + 16, y + 36, 0xFFA4A4AB); }
 		int gx = x + 12, gy = y + 54; gx = guzik(r, gx, gy, Ikony.PLUS, t("Dodaj element", "Add element"), lista, a, b, () -> { lista = !lista; wybrany = null; });
@@ -104,7 +104,7 @@ final class EdytorHud extends Ekran {
 	}
 	private void lista(Rys r, int x, int dol, int w, boolean gora, double a, double b) {
 		List<Modul> l = Moduly.WSZYSTKIE.stream().filter(m -> !m.u().wl).toList(); int kol = 3, kw = (w - 24 - (kol - 1) * 6) / kol, rz = Math.max(1, (l.size() + kol - 1) / kol), h = rz * 32 + 18, y = gora ? dol : dol - h;
-		r.prost(x, y, w, h, 14, 0xF20E0E10); guziki.add(new Guzik(x, y, w, h, null));
+		r.ramka(x, y, w, h, 14, 0xF20E0E10, 0xFF6A6A74); guziki.add(new Guzik(x, y, w, h, null));
 		if (l.isEmpty()) r.tekst(t("Wszystkie elementy są już na ekranie", "Every element is already on screen"), x + 16, y + 25, 0xFFA4A4AB);
 		for (int i = 0; i < l.size(); i++) { Modul m = l.get(i); int gx = x + 12 + i % kol * (kw + 6), gy = y + 12 + i / kol * 32; Guzik k = new Guzik(gx, gy, kw, 26, () -> { m.u().wl = true; m.odswiez(minecraft, true); m.u().x = .5f; m.u().y = .4f; wybrany = m; lista = false; }); guziki.add(k); r.prost(gx, gy, kw, 26, 8, k.ma(a, b) ? 0xFF34343A : 0xFF1E1E22); r.ikona(m.ikona, gx + 15, gy + 13, Ustawienia.akcent()); r.tekst(r.utnij(m.nazwa(), kw - 34, false), gx + 28, gy + 13, 0xFFFFFFFF); }
 	}

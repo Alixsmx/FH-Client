@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 
 /**
- * Rysowanie własnego interfejsu: gładkie czcionki, ikony i zaokrąglone rogi.
+ * Rysowanie własnego interfejsu: czcionki, ikony i schodkowe rogi.
  * Jednostka to zawsze całkowita liczba pikseli ekranu, więc wszystko jest ostre niezależnie od skali GUI ustawionej w grze.
  */
 final class Rys {
@@ -42,11 +42,11 @@ final class Rys {
 
 	/** Tekst wyśrodkowany w pionie na wysokości y. */
 	void tekst(String s, int x, int y, int k) { g.drawString(f, t(s, "tekst"), x, y - 4, k, false); }
-	void gruby(String s, int x, int y, int k) { g.drawString(f, t(s, "gruby"), x, y - 4, k, false); }
+	void gruby(String s, int x, int y, int k) { g.drawString(f, t(s, "przycisk"), x, y - 3, k, false); }
 	void tytul(String s, int x, int y, int k) { g.drawString(f, t(s, "tytul"), x, y, k, false); }
 	void ikona(String s, int x, int y, int k) { g.drawString(f, t(s, "ikony"), x - 7, y - 1, k, false); }
 	int szer(String s) { return f.width(t(s, "tekst")); }
-	int szerG(String s) { return f.width(t(s, "gruby")); }
+	int szerG(String s) { return f.width(t(s, "przycisk")); }
 	void srodek(String s, int x, int y, int k) { gruby(s, x - szerG(s) / 2, y, k); }
 	String utnij(String s, int max, boolean gruby) {
 		if ((gruby ? szerG(s) : szer(s)) <= max) return s;
@@ -54,15 +54,15 @@ final class Rys {
 		return s.stripTrailing() + "…";
 	}
 
-	/** Zaokrąglony prostokąt: 3 wypełnienia i 4 znaki z czcionki z rogami, zamiast setek pojedynczych pikseli. */
+	/** Prostokąt ze schodkami na rogach, jak w Minecrafcie. r: przybliżona wielkość rogu, schodek ma 2 jednostki. */
 	void prost(int x, int y, int sz, int wy, int r, int k) {
-		r = Math.min(Math.min(r, 24), Math.min(sz, wy) / 2);
-		if (r < 1) { g.fill(x, y, x + sz, y + wy, k); return; }
-		g.fill(x + r, y, x + sz - r, y + wy, k); g.fill(x, y + r, x + r, y + wy - r, k); g.fill(x + sz - r, y + r, x + sz, y + wy - r, k);
-		rog(r, 0, x, y, k); rog(r, 1, x + sz - r, y, k); rog(r, 2, x, y + wy - r, k); rog(r, 3, x + sz - r, y + wy - r, k);
+		int n = Math.min(r < 3 ? 0 : r < 9 ? 1 : r < 14 ? 2 : 3, Math.min(sz, wy) / 4);
+		for (int i = 0; i < n; i++) { int o = (n - i) * 2; g.fill(x + o, y + i * 2, x + sz - o, y + i * 2 + 2, k); g.fill(x + o, y + wy - i * 2 - 2, x + sz - o, y + wy - i * 2, k); }
+		g.fill(x, y + n * 2, x + sz, y + wy - n * 2, k);
 	}
-	private void rog(int r, int ktory, int x, int y, int k) { g.drawString(f, t(String.valueOf((char) (0xE000 + r * 4 + ktory)), "rogi"), x, y + r - 7, k, false); }
-	void kolo(int x, int y, int r, int k) { prost(x - r, y - r, r * 2, r * 2, r, k); }
+	/** To samo w ramce jednej jednostki. */
+	void ramka(int x, int y, int sz, int wy, int r, int tlo, int rama) { prost(x, y, sz, wy, r, rama); prost(x + 1, y + 1, sz - 2, wy - 2, r, tlo); }
+	void kolo(int x, int y, int r, int k) { prost(x - r, y - r, r * 2, r * 2, r < 5 ? 3 : 8, k); }
 
 	/** Obcina rysowanie do prostokąta. Wycinek ustawiamy w skali gry, bo starsze wersje ignorują przy nim naszą. */
 	void wytnij(int x, int y, int sz, int wy) { Poza.koniec(g); g.enableScissor(gra(x), gra(y), gra(x + sz), gra(y + wy)); wejdz(); }
