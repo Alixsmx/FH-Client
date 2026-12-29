@@ -1,0 +1,37 @@
+# Mierzy FPS na sterowniku, który niczego nie rysuje (GALLIUM_NOOP), więc liczy się tylko praca procesora, jak na mocnej karcie.
+name: Pomiar
+on:
+  workflow_dispatch:
+  push: { branches: [test], paths: [".github/workflows/pomiar.yml", "mod/src/proba/java/app/fhclient/Pomiar.java"] }
+jobs:
+  fps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.8", "1.21.11"] } }
+    defaults: { run: { working-directory: mod } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21\n25" }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils >/dev/null
+          GALLIUM_NOOP=1 xvfb-run -a glxinfo -B | head -20; nproc; chmod +x gradlew
+          opcje() { rm -rf run/saves; mkdir -p run; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:8\nsimulationDistance:5\nguiScale:3\nnarrator:0\nmaxFps:260\nenableVsync:false\nsoundCategory_master:0.0\n' > run/options.txt; }
+          mierz() { opcje; echo "=== $1 | java $2 | $3"; GALLIUM_NOOP=1 LIBGL_ALWAYS_SOFTWARE=1 CI=true timeout 420 ./gradlew proba -Pproba -Pjava=$2 "-Ppomiar=$3" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64 -Pmc=${{ matrix.mc }} --console=plain > gra.log 2>&1 || true; grep -aoE "FH-POMIAR.*" gra.log | sort -u || true; grep -q FH-POMIAR-KONIEC gra.log || tail -60 gra.log | cut -c1-300; }
+          G1="-Xmx3G -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+ParallelRefProcEnabled -XX:+PerfDisableSharedMem"
+          mierz "goła gra" 21 "-Xmx3G"
+          node ../launcher/test/paczka.js ${{ matrix.mc }}; mierz "paczka FPS" 21 "$G1"; mierz "paczka FPS" 25 "$G1 -XX:+UseCompactObjectHeaders"; mierz "paczka FPS powtórka" 21 "$G1"
+  mody:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: |
+          cat > s.mjs <<'X'
+          const V = ['1.21.1','1.21.3','1.21.4','1.21.5','1.21.8','1.21.10','1.21.11','26.4.1'], j = u => fetch('https://api.modrinth.com/v2/' + u, { headers: { 'User-Agent': 'Alixsmx/FH-Client' } }).then(r => r.ok ? r.json() : null);
+          const znane = ['ixeris','exordium','particle-core','cull-leaves','sodium-leaf-culling','enhanced-block-entities','noisium','threadtweak','asyncparticles','cull-less-leaves','better-block-entities','fast-ip-ping','sodium-core-shader-support','memoryleakfix','vulkanmod','entity-model-features','gpu-booster','gpubooster','lambdabettergrass','betterfpsdist','fastitemframes','model-gap-fix','rrls','accelerated-rendering','acedium','flashback','raknetify','no-telemetry','debugify','lazy-dfu','smooth-boot-fabric','structure-layout-optimizer','leaves-us-in-peace','sodium-options-api','blended-particles'];
+          const sl = new Map(); for (const s of znane) { const p = await j('project/' + s); if (p) sl.set(p.slug, p); }
+          for (const mc of ['1.21.1', '1.21.11']) for (const od of [0, 50]) { const r = await j('search?limit=50&offset=' + od + '&index=downloads&facets=' + encodeURIComponent(JSON.stringify([['project_type:mod'],['categories:fabric'],['categories:optimization'],['versions:' + mc],['client_side:required','client_side:optional']]))); for (const h of r.hits) if (!sl.has(h.slug)) sl.set(h.slug, h); }
+          for (const [s, p] of sl) { const g = p.game_versions ?? p.versions ?? []; console.log(s.padEnd(34), String(p.downloads).padStart(10), V.map(v => g.includes(v) ? v : '-').join(' '), '|', (p.description ?? '').slice(0, 110).replace(/\n/g, ' ')); }
+          X
+          node s.mjs

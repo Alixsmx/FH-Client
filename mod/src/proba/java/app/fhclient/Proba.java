@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 /** Test: tworzy świat, przechodzi przez menu i czeka na zrzuty. Nie wchodzi do wydania. */
 final class Proba {
 	private static int t = -1, krok;
-	static void start() { ClientTickEvents.END_CLIENT_TICK.register(Proba::tick); }
+	static void start() { if (Boolean.getBoolean("fhclient.pomiar")) { Pomiar.start(); net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, d) -> Pomiar.klatka()); return; } ClientTickEvents.END_CLIENT_TICK.register(Proba::tick); }
 	private static void zrzut(String n) { System.out.println("FH-ZRZUT " + n); Minecraft mc = Minecraft.getInstance(); net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> { }); }
 
 	private static void tick(Minecraft mc) {

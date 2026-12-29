@@ -42,8 +42,9 @@ if (project.hasProperty('proba')) {
 	tasks.register('proba', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 		useXVFB = true
 		jvmArgs.add('-Dfhclient.proba=true')
+		if (project.hasProperty('pomiar')) jvmArgs.addAll(['-Dfhclient.pomiar=true', *project.pomiar.split(' ').findAll { it }])
 		programArgs.addAll('--width', '1920', '--height', '1080')
-		javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+		javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of((project.findProperty('java') ?: '21') as int) }
 	}
 }
 tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
