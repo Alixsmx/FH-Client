@@ -8,14 +8,16 @@ const ok = (n, x, i = '') => { console.log(x ? 'OK ' : 'ŹLE', n, i); if (!x) pr
   const zrzut = async n => { await o.waitForTimeout(700); await o.screenshot({ path: path.join(OUT, n + '.png') }); };
   await o.waitForSelector('#start', { state: 'hidden', timeout: 20000 }); await zrzut('1');
   for (const v of ['1.21.11', '1.21.1', '1.21.8', '26.4.1']) {
-    await o.click('#nowy'); await o.click(`[data-mc="${v}"]`, { timeout: 30000 }); await o.fill('dialog [name=nazwa]', 'Test ' + v); if (v === '1.21.11') await zrzut('2'); await o.click('dialog >> text=Utwórz');
-    await o.waitForFunction(v => document.querySelector('.numer')?.textContent === v && document.querySelector('.mod'), v, { timeout: 180000 }); const l = await o.locator('.mod .opis b').allTextContents(); ok('paczka FPS ' + v, l.includes('Sodium') && l.includes('Fabric API'), l.join(', '));
-    console.log('   ', await o.locator('#dymek:not([hidden])').allTextContents());
+    await o.click('main [data-a=nowy]'); await o.click(`[data-mc="${v}"]`, { timeout: 30000 }); await o.fill('dialog [name=nazwa]', 'Test ' + v); if (v === '1.21.11') await zrzut('2'); await o.click('dialog >> text=Utwórz');
+    await o.waitForFunction(v => document.querySelector('.numer')?.textContent === v && document.querySelector('.ikony .ob'), v, { timeout: 180000 }); const l = await o.locator('.ikony .ob').evaluateAll(l => l.map(x => x.title)); ok('paczka FPS ' + v, l.includes('Sodium') && l.includes('Fabric API'), l.join(', '));
   }
-  await o.click('[data-id] >> text=Test 1.21.11'); await zrzut('3'); await o.click('[data-w=odkrywaj]'); await o.fill('#szukaj [name=co]', 'mod menu'); await o.waitForSelector('.kafel >> text=Mod Menu', { timeout: 30000 }); await zrzut('4');
+  await o.locator('.profil', { hasText: 'Test 1.21.11' }).click(); await o.waitForFunction(() => document.querySelector('.numer')?.textContent === '1.21.11'); await o.waitForTimeout(4500); await zrzut('3');
+  await o.click('header [data-w=mody]'); await o.waitForSelector('.mod'); await zrzut('4'); await o.click('[data-skad=nowe]'); await o.fill('#szukaj [name=co]', 'mod menu'); await o.waitForSelector('.kafel >> text=Mod Menu', { timeout: 30000 }); await zrzut('5');
   await o.locator('.kafel', { hasText: 'Mod Menu' }).first().locator('[data-a=instaluj]').click(); await o.waitForSelector('.kafel >> text=Dodane', { timeout: 60000 }); ok('instalacja z Modrintha', true);
-  await o.fill('#szukaj [name=co]', ''); await o.waitForTimeout(800); await o.click('[data-t=shader]'); await o.waitForSelector('.kafel'); await zrzut('5');
-  const id = await o.locator('[data-id]').first().getAttribute('data-id'), w = await o.evaluate(id => fh.api('graj', id, true), id), p = JSON.parse(fs.readFileSync(path.join(mc, 'launcher_profiles.json'))).profiles['fhclient-' + id];
+  const id = await o.evaluate(() => W.id), hud = () => JSON.parse(fs.readFileSync(path.join(d, 'profile', id, 'config', 'fhclient.json'))).hud;
+  await o.click('header [data-w=hud]'); const e = await o.locator('.el[data-el=fps]').boundingBox(), k = await o.locator('.ekran').boundingBox(); await o.mouse.move(e.x + 8, e.y + 8); await o.mouse.down(); await o.mouse.move(k.x + k.width * .4, k.y + k.height * .4, { steps: 6 }); await o.mouse.up(); await o.waitForTimeout(700); await zrzut('6');
+  ok('przeciąganie HUD-u', Math.abs(hud().fps.x - .4) < .06 && Math.abs(hud().fps.y - .4) < .06, JSON.stringify(hud().fps)); await o.click('[data-uklad=czysty]'); await o.waitForTimeout(600); ok('gotowy układ', !hud().klawisze.wl && hud().zbroja.wl);
+  const w = await o.evaluate(id => fh.api('graj', id, true), id), p = JSON.parse(fs.readFileSync(path.join(mc, 'launcher_profiles.json'))).profiles['fhclient-' + id];
   ok('profil w launcherze Minecrafta', p && fs.existsSync(path.join(mc, 'versions', p.lastVersionId, p.lastVersionId + '.json')), JSON.stringify(w) + p?.lastVersionId); ok('menu FH wgrane', w.ok?.menu && fs.readdirSync(path.join(p.gameDir, 'mods')).some(n => n.startsWith('fhclient-')));
   ok('bez błędów na stronie', !bl.length, bl.join()); await app.close();
 })().catch(e => { console.error(e); process.exit(1); });

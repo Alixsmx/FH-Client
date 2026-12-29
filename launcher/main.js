@@ -15,8 +15,8 @@ const doOkna = (k, d) => okno && !okno.isDestroyed() && okno.webContents.send(k,
 
 function pokazOkno() {
   okno = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 980, minHeight: 640, backgroundColor: '#000', show: false, title: 'FH Client', icon: path.join(__dirname, 'ui', 'ikona.png'),
-    titleBarStyle: 'hidden', titleBarOverlay: { color: '#000000', symbolColor: '#ffffff', height: 52 },
+    width: 1320, height: 840, minWidth: 1000, minHeight: 660, backgroundColor: '#0e0e10', show: false, title: 'FH Client', icon: path.join(__dirname, 'ui', 'ikona.png'),
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 64 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, spellcheck: false },
   });
   okno.once('ready-to-show', () => okno.show());
@@ -62,6 +62,8 @@ const API = {
     if (await dziala()) { if (!sila) return { otwarty: true }; await zamknij(); }
     const w = await R.przygotuj(id); await otworz(); return w;
   },
+  hud: id => R.hud(id), hudZapisz: (id, h) => R.zapiszHud(id, h),
+  nowosci: () => { const [, v, t] = /^## ([\d.]+)\n+([\s\S]*?)(?=\n## |\nPobierz |$)/m.exec(fs.readFileSync(app.isPackaged ? path.join(process.resourcesPath, 'CHANGELOG.md') : path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8').replace(/\r/g, '')) ?? []; return { wersja: v, lista: [...(t ?? '').matchAll(/^- (.+)/gm)].map(m => m[1]) }; },
   konto: () => R.konto(), skin: n => R.skin(n), duplikuj: id => R.duplikuj(id),
   zrzuty: async id => { const l = []; for (const f of R.zrzuty(id)) { const i = nativeImage.createFromPath(f); if (!i.isEmpty()) l.push({ nazwa: path.basename(f), obraz: 'data:image/jpeg;base64,' + i.resize({ width: 420 }).toJPEG(80).toString('base64') }); } return l; },
   zrzut: (id, n) => { const f = R.zrzuty(id).find(f => path.basename(f) === n); if (f) shell.openPath(f); },

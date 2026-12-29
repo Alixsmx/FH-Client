@@ -13,7 +13,7 @@ final class EdytorHud extends Ekran {
 
 	/** Gotowe układy: id, x, y. Reszta elementów się chowa. */
 	private static final Object[][][] UKLADY = {
-		{{"fps", .005f, .01f}, {"ping", .005f, .065f}, {"cps", .005f, .12f}, {"klawisze", .005f, .98f}, {"zbroja", .995f, .98f}, {"efekty", .995f, .5f}, {"combo", .5f, .62f}, {"zasieg", .5f, .68f}, {"cios", .5f, .56f}, {"zapasy", .13f, .98f}},
+		{{"fps", .005f, .01f}, {"ping", .005f, .065f}, {"cps", .005f, .12f}, {"klawisze", .005f, .98f}, {"zbroja", .995f, .98f}, {"efekty", .995f, .5f}, {"combo", .5f, .62f}, {"zasieg", .5f, .68f}, {"cios", .5f, .56f}, {"zapasy", .16f, .98f}},
 		{{"fps", .995f, .01f}, {"ping", .995f, .065f}, {"zbroja", .995f, .98f}},
 		{{"fps", .005f, .01f}, {"ping", .005f, .065f}, {"xyz", .005f, .12f}, {"biom", .005f, .175f}, {"kompas", .5f, .01f}, {"dzien", .995f, .065f}, {"zegar", .995f, .01f}, {"swiatlo", .995f, .12f}, {"miejsce", .995f, .175f}, {"efekty", .995f, .5f}, {"zbroja", .995f, .98f}, {"zapasy", .005f, .98f}},
 	};

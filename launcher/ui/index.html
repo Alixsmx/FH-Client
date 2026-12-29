@@ -6,19 +6,18 @@
 <title>FH Client</title>
 <link rel="stylesheet" href="styl.css">
 </head>
-<body>
-<div id="start" role="status"><svg viewBox="28 42 48 28"><path class="znak" fill="#fff"/></svg><p>Sprawdzam aktualizacje</p><i><b></b></i></div>
-<header><button id="domek"><svg viewBox="28 42 48 28"><path class="znak" fill="#fff"/></svg><b>FH Client</b></button></header>
-<nav aria-label="Profile">
-  <button class="poz" data-w="odkrywaj"><svg data-i="magnifying-glass"></svg>Mody i paczki</button>
-  <div class="dzial"><span>Twoje profile</span><button id="nowy" class="ikonka" title="Nowy profil" aria-label="Nowy profil"><svg data-i="plus"></svg></button></div>
-  <div id="profile"></div>
-  <small id="wersja"></small>
-</nav>
+<body data-widok="graj">
+<div id="start" role="status"><svg viewBox="28 42 48 28"><path class="znak"/></svg><p>Sprawdzam aktualizacje</p><i><b></b></i></div>
+<div id="swiat" aria-hidden="true"><canvas data-w="niebo"></canvas><canvas data-w="dal"></canvas><canvas data-w="las"></canvas><canvas data-w="grunt"></canvas><canvas data-w="pyl"></canvas></div>
+<header>
+  <button id="domek" data-w="graj" aria-label="FH Client, strona główna"><svg viewBox="28 42 48 28"><path class="znak"/></svg></button>
+  <nav aria-label="Główne menu"><button data-w="graj">Graj</button><button data-w="mody">Mody</button><button data-w="hud">HUD</button><button data-w="zrzuty">Zrzuty</button><button data-w="ust">Ustawienia</button></nav>
+  <button id="gracz" data-a="nick"><canvas width="8" height="8"></canvas><span></span></button>
+</header>
 <main id="tresc" tabindex="-1"></main>
 <div id="postep" role="status" hidden><span></span><i><b></b></i></div>
 <div id="dymek" role="alert" hidden></div>
 <dialog id="okno"></dialog>
-<script src="ikony.js"></script><script src="postac.js"></script><script src="app.js"></script>
+<script src="ikony.js"></script><script src="hud.js"></script><script src="postac.js"></script><script src="swiat.js"></script><script src="app.js"></script>
 </body>
 </html>

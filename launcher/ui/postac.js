@@ -5,7 +5,7 @@ const POZY = { // [głowa, prawa ręka, lewa ręka, prawa noga, lewa noga] jako 
   hej: { n: 'Machanie', f: t => [[0, .12], [0, -2.5 + Math.sin(t * 7) * .32], [0, .1], [0, -.04], [0, .04]] },
   bohater: { n: 'Bohater', f: t => [[-.12 + Math.sin(t) * .03, 0], [-.15, -.62], [-.15, .62], [0, -.2], [0, .2]] },
   walka: { n: 'Walka', f: t => { const a = Math.max(0, Math.sin(t * 3.4)); return [[.08, 0], [-1.05 - a * .9, .18], [-.75, -.32], [.4, -.05], [-.42, .05]]; } },
-  siad: { n: 'Siad', f: t => [[.06 + Math.sin(t) * .04, 0], [-.7, -.06], [-.7, .06], [-1.45, -.2], [-1.45, .2]], y: -9 },
+  siad: { n: 'Siad', f: t => [[.06 + Math.sin(t) * .04, 0], [-.7, -.06], [-.7, .06], [-1.45, -.2], [-1.45, .2]], y: -10 },
 };
 const postac = (() => {
   let stan;
@@ -34,7 +34,7 @@ const postac = (() => {
     const { c, g } = s, dpr = Math.min(2, devicePixelRatio), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (!w || !s.czesci) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     g.viewport(0, 0, w, h); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     const poza = POZY[s.poza] ?? POZY.luz, k = poza.f(t), f = 1 / Math.tan(.3), n = 10, d = 200, per = [f * h / w, 0, 0, 0, 0, f, 0, 0, 0, 0, (d + n) / (n - d), -1, 0, 0, 2 * d * n / (n - d), 0];
-    const swiat = mnoz(mnoz(mnoz(per, M(0, -1 + (poza.y ?? 0) * .4, -62)), X(.1)), Y(s.obrot + s.obroc)), A = s.reka;
+    const swiat = mnoz(mnoz(mnoz(per, M(0, -1 + (poza.y ?? 0), -62)), X(.1)), Y(s.obrot + s.obroc)), A = s.reka;
     const cz = (i, x, y, r) => { const m = mnoz(mnoz(mnoz(swiat, M(x, y, 0)), Z(r[1])), X(r[0])); g.uniformMatrix4fv(s.m, false, m); g.drawArrays(g.TRIANGLES, s.czesci[i][0], s.czesci[i][1]); };
     cz(0, 0, 8, k[0]); cz(1, 0, 2, [0, 0]); cz(2, -4 - A / 2, 6, k[1]); cz(3, 4 + A / 2, 6, k[2]); cz(4, -2, -4, k[3]); cz(5, 2, -4, k[4]);
   }
@@ -44,11 +44,13 @@ const postac = (() => {
     if (t - s.ost < 32 || document.hidden || (!document.hasFocus() && s.narysowany && !s.trzyma)) return; const dt = Math.min(.1, (t - s.ost) / 1000); s.ost = t; if (spokoj.matches && s.narysowany && !s.trzyma) return;
     s.obroc *= Math.pow(.02, dt); rysuj(s, spokoj.matches ? 0 : t / 1000); s.narysowany = !!s.czesci;
   }
-  return async (c, skin, poza, efekt) => {
+  const rysujPostac = async (c, skin, poza, efekt) => {
     let s = stan?.c === c ? stan : null;
     if (!s) { s = start(c); if (!s) return; stan = s; requestAnimationFrame(petla); c.onpointerdown = e => { c.setPointerCapture(e.pointerId); s.trzyma = e.clientX; }; c.onpointermove = e => { if (s.trzyma != null) { s.obrot += (e.clientX - s.trzyma) * .012; s.trzyma = e.clientX; } }; c.onpointerup = c.onpointercancel = () => s.trzyma = null; }
     s.poza = poza; s.narysowany = false; if (s.skin === skin && s.czesci) return; const [i, smukly] = await obraz(skin); s.skin = skin; s.reka = smukly ? 3 : 4; const l = []; s.czesci = [];
     for (const [w, h, d, u, v, u2, v2, o, py] of [[8, 8, 8, 0, 0, 32, 0, .5, 4], [8, 12, 4, 16, 16, 16, 32, .25, 0], [s.reka, 12, 4, 40, 16, 40, 32, .25, -4], [s.reka, 12, 4, 32, 48, 48, 48, .25, -4], [4, 12, 4, 0, 16, 0, 32, .25, -6], [4, 12, 4, 16, 48, 0, 48, .25, -6]]) { const od = l.length / 6; bryla(l, w, h, d, u, v, 0, py); bryla(l, w, h, d, u2, v2, o, py); s.czesci.push([od, l.length / 6 - od]); }
     s.g.bufferData(s.g.ARRAY_BUFFER, new Float32Array(l), s.g.STATIC_DRAW); s.g.texImage2D(s.g.TEXTURE_2D, 0, s.g.RGBA, s.g.RGBA, s.g.UNSIGNED_BYTE, i); if (efekt) s.obroc = Math.PI * 4;
   };
+  rysujPostac.glowa = async (c, skin) => { const [i] = await obraz(skin), g = c.getContext('2d'); c.width = c.height = 8; g.drawImage(i, 8, 8, 8, 8, 0, 0, 8, 8); g.drawImage(i, 40, 8, 8, 8, 0, 0, 8, 8); };
+  return rysujPostac;
 })();

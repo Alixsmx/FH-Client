@@ -47,3 +47,12 @@ test('skin z konta w launcherze i z nicku, kopia profilu', async () => {
   a.deepEqual(R.konto(), { id: 'abc123', nazwa: 'Alix' }); const s = await R.skin(); a.equal(s.smukly, true); a.match(s.obraz, /^data:image\/png/); a.ok(!JSON.stringify(s).includes('tajne')); a.equal((await R.skin('Alix')).nazwa, 'Alix'); await a.rejects(R.skin('Nikt'), /premium/); await a.rejects(R.skin('../x'), /nie istnieje/);
   const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }), k = await R.duplikuj(id); a.equal(R.zawartosc(k.id).length, 1); a.notEqual(k.id, id);
 });
+test('układ HUD-u zapisuje się tam, gdzie czyta go gra, i nie psuje reszty ustawień', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }), p = path.join(R.folder(id), 'config', 'fhclient.json'); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, '{"kolor":4,"hud":{"ping":{"wl":true,"x":0.1,"y":0.2,"s":1}}}');
+  R.zapiszHud(id, { fps: { wl: true, x: 7, y: 'zle', s: 99, kolor: 3 }, '__proto__x': { wl: true } }); const d = json(p); a.equal(d.kolor, 4); a.equal(d.hud.ping.x, .1); a.deepEqual(d.hud.fps, { wl: true, x: 1, y: 0, s: 3, kolor: 3, bezTla: false }); a.deepEqual(Object.keys(d.hud), ['ping', 'fps']); a.equal(R.hud(id).hud.fps.x, 1);
+});
+test('lista elementów HUD-u jest taka sama w launcherze i w modzie', () => {
+  const j = fs.readFileSync(path.join(__dirname, '../../mod/src/main/java/app/fhclient/Moduly.java'), 'utf8'), HUD = new Function(fs.readFileSync(path.join(__dirname, '../ui/hud.js'), 'utf8') + ';return HUD')();
+  const m = [...j.matchAll(/(new Modul|new Przedmioty|super)\("(\w+)", Ikony\.\w+, "([^"]+)", "[^"]+", (true|false)(?:, (true|false))?, ([.\d]+)f, ([.\d]+)f/g)].map(([, r, id, n, x, y, px, py]) => [id, n, r === 'new Przedmioty' ? false : x === 'true', (r === 'new Przedmioty' ? x : y) === 'true', +px, +py]);
+  a.deepEqual(HUD.map(h => [h[0], h[2], h[3], h[4], h[5], h[6]]), m); a.equal(m.length, 27);
+});

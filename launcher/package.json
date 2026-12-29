@@ -1,7 +1,7 @@
 {
   "name": "fhclient",
   "productName": "FH Client",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "FH Client",
   "author": "Alixsmx",
   "license": "UNLICENSED",
@@ -17,7 +17,7 @@
   "build": {
     "appId": "app.fhclient.launcher",
     "files": ["main.js", "preload.js", "rdzen.js", "zgodnosc.js", "ui/**"],
-    "extraResources": [{ "from": "mod", "to": "mod" }],
+    "extraResources": [{ "from": "mod", "to": "mod" }, { "from": "../CHANGELOG.md", "to": "CHANGELOG.md" }],
     "directories": { "output": "gotowe" },
     "electronLanguages": ["pl", "en-US"],
     "publish": { "provider": "github", "owner": "Alixsmx", "repo": "FH-Client" },

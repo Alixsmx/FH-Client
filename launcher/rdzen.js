@@ -217,6 +217,18 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   }
   const zrzuty = id => { profil(id); const f = path.join(gdzie(id), 'screenshots'); try { return fs.readdirSync(f).filter(n => /\.png$/i.test(n)).sort().reverse().slice(0, 40).map(n => path.join(f, n)); } catch { return []; } };
 
-  return { konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  // ── HUD: ten sam plik czyta gra, więc zmiany widać od razu, nawet gdy jest włączona ──
+  const plikHud = id => (profil(id), path.join(gdzie(id), 'config', 'fhclient.json'));
+  function hud(id) {
+    const d = czytaj(plikHud(id), {}); let gui = 0; try { gui = +/^guiScale:(\d+)/m.exec(fs.readFileSync(path.join(gdzie(id), 'options.txt'), 'utf8'))?.[1] || 0; } catch {}
+    return { hud: d.hud ?? {}, wielkosc: d.wielkosc ?? 100, tlo: d.tlo ?? 45, gui };
+  }
+  function zapiszHud(id, h) {
+    const n = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(+v) ? +v : a)), c = {};
+    for (const [k, v] of Object.entries(h)) if (/^[a-z]{2,12}$/.test(k)) c[k] = { wl: !!v.wl, x: n(v.x, 0, 1), y: n(v.y, 0, 1), s: n(v.s, .5, 3), kolor: Math.round(n(v.kolor, -1, 7)), bezTla: !!v.bezTla };
+    const p = plikHud(id), d = czytaj(p, {}); zapisz(p, { ...d, hud: { ...d.hud, ...c } });
+  }
+
+  return { hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS };

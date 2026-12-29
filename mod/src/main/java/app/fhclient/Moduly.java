@@ -98,7 +98,7 @@ final class Moduly {
 
 	/** Twoja postać 3D z aktualnym skinem, zbroją i ruchami. */
 	private static final class Postac extends Modul {
-		Postac() { super("postac", Ikony.PERSON, "Twoja postać 3D", "Your 3D character", false, false, .13f, .64f, null); w = 40; h = 74; }
+		Postac() { super("postac", Ikony.PERSON, "Twoja postać 3D", "Your 3D character", false, false, .16f, .64f, null); w = 40; h = 74; }
 		@Override boolean pusty() { return false; }
 		@Override void odswiez(Minecraft mc, boolean podglad) { }
 		@Override void rysuj(GuiGraphics g, Minecraft mc, boolean podglad) {

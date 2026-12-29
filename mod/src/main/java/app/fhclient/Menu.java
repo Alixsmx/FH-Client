@@ -48,7 +48,7 @@ final class Menu extends Ekran {
 		pola.clear(); suwak = null; Ustawienia u = Ustawienia.u; var o = minecraft.options;
 		if (modul != null) {
 			Ustawienia.Hud m = modul.u(); wl(t("Pokazuj na ekranie", "Show on screen"), () -> modul.u().wl, b -> modul.u().wl = b); wl(t("Tło pod elementem", "Background"), () -> !m.bezTla, b -> m.bezTla = !b);
-			suwak(t("Wielkość", "Size"), 5, 30, "0%", () -> Math.round(m.s * 10), v -> m.s = v / 10f); akcja(Ikony.ARROWS_OUT_CARDINAL, t("Przesuń na ekranie", "Move on screen"), 2, () -> { modul.u().wl = true; EdytorHud e = new EdytorHud(this); e.pokaz(modul, false); minecraft.setScreen(e); });
+			suwak(t("Wielkość", "Size"), 5, 30, "0%", () -> Math.round(m.s * 10), v -> m.s = v / 10f); akcja(Ikony.ARROWS_OUT_CARDINAL, t("Przesuń na ekranie", "Move on screen"), 2, () -> { modul.u().wl = true; EdytorHud e = new EdytorHud(this); e.pokaz(modul, false); minecraft.setScreen(e); }); pola.get(pola.size() - 1).h = 50;
 			kolory(t("Kolor", "Color"), () -> m.kolor, k -> m.kolor = m.kolor == k ? -1 : k); akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Przywróć domyślne", "Reset"), 2, () -> { modul.domyslnie(); zbuduj(); }); return;
 		}
 		String q = szukaj.toLowerCase(Locale.ROOT);
@@ -212,7 +212,7 @@ final class Menu extends Ekran {
 			for (int i = 0; i < 2; i++) for (int k = 0; k * 8 < sw; k++) { int wy = odl[i] + (int) (Math.sin(k * .7 + i * 2) * 7 + Math.sin(k * 1.9 + i) * 4) / 4 * 4; g.fill(sx + k * 8, dol - wy, Math.min(sx + sw, sx + k * 8 + 8), dol - 26, Rys.miks(0xFF0C0C0E, kolor, m[i])); }
 			int ziemia = Rys.miks(0xFF0C0C0E, kolor, .1f); g.fill(sx, dol - 28, sx + sw, dol - 13, ziemia); r.prost(sx, dol - 27, sw, 27, 13, ziemia); g.fill(sx, dol - 28, sx + sw, dol - 24, kolor);
 			for (int k = 0; k < sw / 12; k++) { int o = (k * 7 + 3) % 5; g.fill(sx + k * 12 + o, dol - 24, sx + k * 12 + o + 4, dol - 22, kolor); if (k % 3 == 1) g.fill(sx + k * 12, dol - 17 + o, sx + k * 12 + 4, dol - 13 + o, 0x22FFFFFF); }
-			if (minecraft.player != null) { int cx = sx + sw / 2; r.wGrze(() -> InventoryScreen.renderEntityInInventoryFollowsMouse(g, r.gra(cx - 60), r.gra(gora), r.gra(cx + 60), r.gra(dol - 26), Math.max(4, r.gra(Math.round((wn - 34) / 2.25f))), .0625f, mx, my, minecraft.player)); }
+			if (minecraft.player != null) { int cx = sx + sw / 2; r.wGrze(() -> InventoryScreen.renderEntityInInventoryFollowsMouse(g, r.gra(cx - 60), r.gra(gora + 8), r.gra(cx + 60), r.gra(dol - 18), Math.max(4, r.gra(Math.round((wn - 34) / 2.25f))), .0625f, mx, my, minecraft.player)); }
 		}
 		r.tytul("FH", sx + 16, sy + 29, kolor); r.tytul("Client", sx + 16 + r.f.width(Rys.t("FH ", "tytul", r.p)), sy + 29, BIALY);
 		String[] z = zakladki();
