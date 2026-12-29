@@ -62,6 +62,7 @@ public final class FHClient implements ClientModInitializer {
 		Staty.tick(mc);
 		while (menu.consumeClick()) if (mc.screen == null) mc.setScreen(new Menu(null));
 		if (mc.player != null && Ustawienia.u.sprint && mc.screen == null) mc.options.keySprint.setDown(true);
+		if (mc.player != null && Ustawienia.u.skradanie && mc.screen == null) mc.options.keyShift.setDown(true);
 		// Zoom zmienia zwykłe pole widzenia gry, bez ingerencji w silnik, więc działa razem z Sodium i shaderami.
 		boolean chce = mc.player != null && mc.screen == null && zoom.isDown();
 		if (chce && fovPrzed < 0) { fovPrzed = mc.options.fov().get(); mc.options.fov().set(30); }

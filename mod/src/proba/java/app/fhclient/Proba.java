@@ -14,7 +14,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 final class Proba {
 	private static int t = -1, krok;
 	static void start() { ClientTickEvents.END_CLIENT_TICK.register(Proba::tick); }
-	private static void zrzut(String n) { System.out.println("FH-ZRZUT " + n); }
+	private static void zrzut(String n) { System.out.println("FH-ZRZUT " + n); Minecraft mc = Minecraft.getInstance(); net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> { }); }
 
 	private static void tick(Minecraft mc) {
 		if (t < 0) { if (mc.screen instanceof TitleScreen && mc.getOverlay() == null) { t = 0; krok = 0; } return; }
@@ -31,6 +31,8 @@ final class Proba {
 		if (t == 340) mc.screen.mouseScrolled(0, 0, 0, -20);
 		if (t == 360) { Menu m = (Menu) mc.screen; int x = (m.width - Math.min(430, m.width - 16)) / 2, y = (m.height - Math.min(238, m.height - 16)) / 2; m.klik(x + 20, y + 36 + 2 * 22 + 5, 0); }
 		if (t == 380) zrzut("3-celownik");
+		if (t == 400) { Menu m = (Menu) mc.screen; int x = (m.width - Math.min(430, m.width - 16)) / 2, y = (m.height - Math.min(238, m.height - 16)) / 2; m.klik(x + 20, y + 36 + 4 * 22 + 5, 0); }
+		if (t == 420) zrzut("3-wydajnosc");
 		if (t == 440) mc.setScreen(new EdytorHud(new Menu(null)));
 		if (t == 460) zrzut("4-edytor");
 		if (t == 520) mc.setScreen(new PauseScreen(true));

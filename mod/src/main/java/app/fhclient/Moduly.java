@@ -1,6 +1,12 @@
 package app.fhclient;
 
 import java.time.LocalTime;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.util.Mth;
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +25,7 @@ import net.minecraft.world.item.Items;
 /** Lista wszystkich elementów HUD-u. */
 final class Moduly {
 	private static final DateTimeFormatter GODZINA = DateTimeFormatter.ofPattern("HH:mm");
+	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 	private static final EquipmentSlot[] ZBROJA = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
 	private static final Item[] ZAPASY = {Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, Items.ENDER_PEARL, Items.ARROW};
 	private static final String[] STRONY = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
@@ -34,6 +41,14 @@ final class Moduly {
 		new Modul("predkosc", "Prędkość", "Speed", false, false, .005f, .25f, mc -> gracz(mc, p -> String.format(Locale.ROOT, "%.1f m/s", Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) * 20))),
 		new Modul("ram", "Pamięć RAM", "Memory", false, false, .995f, .13f, mc -> { Runtime r = Runtime.getRuntime(); return List.of("RAM " + (r.totalMemory() - r.freeMemory()) * 100 / r.maxMemory() + "%"); }),
 		new Modul("serwer", "Adres serwera", "Server address", false, false, .995f, .19f, mc -> mc.getCurrentServer() == null ? List.of() : List.of(mc.getCurrentServer().ip)),
+		new Modul("biom", "Biom", "Biome", false, false, .005f, .37f, mc -> gracz(mc, p -> biom(mc, p))),
+		new Modul("kat", "Kąt patrzenia", "View angle", false, false, .005f, .43f, mc -> gracz(mc, p -> String.format(Locale.ROOT, "%.1f / %.1f", Mth.wrapDegrees(p.getYRot()), p.getXRot()))),
+		new Modul("blok", "Blok przed tobą", "Block in front", false, false, .5f, .1f, mc -> mc.level != null && mc.hitResult instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK ? List.of(mc.level.getBlockState(b.getBlockPos()).getBlock().getName().getString()) : List.of()),
+		new Modul("swiatlo", "Poziom światła", "Light level", false, false, .995f, .25f, mc -> gracz(mc, p -> Ustawienia.t("Światło ", "Light ") + mc.level.getMaxLocalRawBrightness(p.blockPosition()))),
+		new Modul("gracze", "Gracze online", "Players online", false, false, .995f, .31f, mc -> mc.getConnection() == null ? List.of() : List.of(Ustawienia.t("Online ", "Online ") + mc.getConnection().getOnlinePlayers().size())),
+		new Modul("miejsce", "Wolne miejsce w ekwipunku", "Free inventory slots", false, false, .995f, .37f, mc -> gracz(mc, p -> { int n = 0; for (int i = 0; i < 36; i++) if (p.getInventory().getItem(i).isEmpty()) n++; return Ustawienia.t("Wolne ", "Free ") + n; })),
+		new Modul("data", "Data", "Date", false, false, .995f, .43f, mc -> List.of(LocalDate.now().format(DATA))),
+		new Postac(),
 		new Modul("efekty", "Efekty mikstur", "Potion effects", false, true, .995f, .5f, Moduly::efekty),
 		new Przedmioty("zbroja", "Zbroja i broń", "Armor and weapon", true, .995f, .98f) {
 			@Override void zbierz(LocalPlayer p) { for (EquipmentSlot s : ZBROJA) { ItemStack i = p.getItemBySlot(s); if (!i.isEmpty() && i.isDamageableItem()) dodaj(i, (i.getMaxDamage() - i.getDamageValue()) * 100 / i.getMaxDamage() + "%"); } }
@@ -59,6 +74,12 @@ final class Moduly {
 
 	private static List<String> gracz(Minecraft mc, java.util.function.Function<LocalPlayer, String> f) { return mc.player == null ? List.of() : List.of(f.apply(mc.player)); }
 
+	/** Klucz biomu czytamy z opisu, bo klasa identyfikatora ma inną nazwę w różnych wersjach gry. */
+	private static String biom(Minecraft mc, LocalPlayer p) {
+		String s = mc.level.getBiome(p.blockPosition()).unwrapKey().map(Object::toString).orElse(""); int i = s.lastIndexOf(" / ");
+		return i < 0 ? "?" : Component.translatable("biome." + s.substring(i + 3, s.length() - 1).replace(':', '.')).getString();
+	}
+
 	private static int ping(Minecraft mc) {
 		if (mc.player == null || mc.getConnection() == null || mc.isLocalServer()) return -1;
 		PlayerInfo i = mc.getConnection().getPlayerInfo(mc.player.getUUID());
@@ -75,6 +96,18 @@ final class Moduly {
 		return l;
 	}
 
+	/** Twoja postać 3D z aktualnym skinem, zbroją i ruchami. */
+	private static final class Postac extends Modul {
+		Postac() { super("postac", "Twoja postać 3D", "Your 3D character", false, false, .06f, .72f, null); w = 40; h = 74; }
+		@Override boolean pusty() { return false; }
+		@Override void odswiez(Minecraft mc, boolean podglad) { }
+		@Override void rysuj(GuiGraphics g, Minecraft mc, boolean podglad) {
+			if (mc.player == null) return;
+			float s = skala(); int x = (int) px(g.guiWidth()), y = (int) py(g.guiHeight()), a = Math.round(w * s), b = Math.round(h * s);
+			InventoryScreen.renderEntityInInventoryFollowsMouse(g, x, y, x + a, y + b, Math.max(8, Math.round(30 * s)), .0625f, x + a / 2f + 18, y + b / 2f - 6, mc.player);
+		}
+	}
+
 	private static final class Kompas extends Modul {
 		Kompas() { super("kompas", "Kompas", "Compass", false, false, .5f, .01f, null); w = 180; h = 18; }
 		@Override boolean pusty() { return Minecraft.getInstance().player == null; }
@@ -85,7 +118,7 @@ final class Moduly {
 			for (int k = 0; k < 360; k += 15) {
 				float r = ((k - yaw) % 360 + 540) % 360 - 180; if (Math.abs(r) > 84) continue;
 				int x = Math.round(w / 2f + r);
-				if (k % 45 == 0) { String s = STRONY[k / 45]; napis(g, mc.font, s, x - mc.font.width(s) / 2, 6, s.length() == 1 ? Ustawienia.akcent() : 0xFFAAAAAA); }
+				if (k % 45 == 0) { String s = STRONY[k / 45]; napis(g, mc.font, s, x - mc.font.width(s) / 2, 6, s.length() == 1 ? Ustawienia.napis() : 0xFFAAAAAA); }
 				else g.fill(x, 8, x + 1, 13, 0x99FFFFFF);
 			}
 			g.fill(w / 2, 0, w / 2 + 1, 4, Ustawienia.akcent());
@@ -104,13 +137,13 @@ final class Moduly {
 			klawisz(g, mc, 2, znak(o.keyDown), o.keyDown.isDown(), 21, 21, 20, 20, d); klawisz(g, mc, 3, znak(o.keyRight), o.keyRight.isDown(), 42, 21, 20, 20, d);
 			klawisz(g, mc, 4, "LMB", Staty.WCISNIETE[0], 0, 42, 30, 20, d); klawisz(g, mc, 5, "RMB", Staty.WCISNIETE[1], 31, 42, 31, 20, d);
 			tlo(g, 0, 63, w, 11); if (o.keyJump.isDown()) g.fill(0, 63, w, 74, Ustawienia.akcent());
-			g.fill(20, 68, 42, 69, o.keyJump.isDown() ? 0xFF000000 : Ustawienia.akcent());
+			g.fill(20, 68, 42, 69, o.keyJump.isDown() ? 0xFF000000 : Ustawienia.napis());
 		}
 		private static String znak(KeyMapping k) { String s = k.getTranslatedKeyMessage().getString(); return s.length() > 3 ? s.substring(0, 3) : s.toUpperCase(Locale.ROOT); }
 		private void klawisz(GuiGraphics g, Minecraft mc, int i, String s, boolean w, int x, int y, int sz, int wy, float d) {
 			sila[i] += ((w ? 1 : 0) - sila[i]) * d;
 			tlo(g, x, y, sz, wy); int a = Math.round(sila[i] * 255); if (a > 3) g.fill(x, y, x + sz, y + wy, a << 24 | Ustawienia.akcent() & 0xFFFFFF);
-			g.drawString(mc.font, s, x + (sz - mc.font.width(s)) / 2 + 1, y + (wy - 7) / 2, sila[i] > .5f ? 0xFF000000 : Ustawienia.akcent(), false);
+			g.drawString(mc.font, s, x + (sz - mc.font.width(s)) / 2 + 1, y + (wy - 7) / 2, sila[i] > .5f ? 0xFF000000 : Ustawienia.napis(), false);
 		}
 	}
 
@@ -128,7 +161,7 @@ final class Moduly {
 		}
 		@Override void maluj(GuiGraphics g, Minecraft mc) {
 			tlo(g, 0, 0, w, h);
-			for (int i = 0; i < ikony.size(); i++) { g.renderItem(ikony.get(i), 2, 1 + i * 17); napis(g, mc.font, opisy.get(i), 21, 5 + i * 17, Ustawienia.akcent()); }
+			for (int i = 0; i < ikony.size(); i++) { g.renderItem(ikony.get(i), 2, 1 + i * 17); napis(g, mc.font, opisy.get(i), 21, 5 + i * 17, Ustawienia.napis()); }
 		}
 	}
 }

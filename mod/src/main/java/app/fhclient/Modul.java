@@ -27,7 +27,7 @@ class Modul {
 	float py(int ekran) { return u().y * Math.max(0, ekran - h * skala()); }
 
 	/** podglad: w edytorze element musi być widoczny, nawet gdy nie ma czego pokazać. */
-	final void rysuj(GuiGraphics g, Minecraft mc, boolean podglad) {
+	void rysuj(GuiGraphics g, Minecraft mc, boolean podglad) {
 		long t = System.currentTimeMillis();
 		if (t - kiedy > 200 || t < kiedy) { kiedy = t; odswiez(mc, podglad); }
 		if (pusty()) return;
@@ -45,7 +45,7 @@ class Modul {
 	}
 	void maluj(GuiGraphics g, Minecraft mc) {
 		tlo(g, 0, 0, w, h);
-		for (int i = 0; i < linie.size(); i++) napis(g, mc.font, linie.get(i), 4, 3 + i * 10, Ustawienia.akcent());
+		for (int i = 0; i < linie.size(); i++) napis(g, mc.font, linie.get(i), 4, 3 + i * 10, Ustawienia.napis());
 	}
 
 	static void tlo(GuiGraphics g, int x, int y, int w, int h) { int a = Ustawienia.u.tlo * 255 / 100; if (a > 0) g.fill(x, y, x + w, y + h, a << 24); }

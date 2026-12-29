@@ -9,7 +9,7 @@ beforeEach(() => {
 });
 test('nowy profil ma paczkę FPS, serwery i ustawienia', async () => {
   const w = await R.utworz({ nazwa: ' PvP ', mc: '1.21.1', tryb: 'fps' }), f = R.folder(w.profil.id);
-  a.equal(w.profil.nazwa, 'PvP'); a.deepEqual(w.brak, ['moreculling', 'badoptimizations']); a.equal(fs.readdirSync(path.join(f, 'mods')).length, 6); a.equal(fs.readFileSync(path.join(f, 'servers.dat'), 'utf8'), 'S'); a.match(fs.readFileSync(path.join(f, 'options.txt'), 'utf8'), /renderDistance:8/);
+  a.equal(w.profil.nazwa, 'PvP'); a.equal(w.brak.length, 10); a.deepEqual(fs.readdirSync(path.join(f, 'mods')).filter(n => /iris|sodium/.test(n)), ['iris-1.jar', 'sodium-pin.jar']); a.equal(fs.readFileSync(path.join(f, 'servers.dat'), 'utf8'), 'S'); a.match(fs.readFileSync(path.join(f, 'options.txt'), 'utf8'), /renderDistance:8/);
 });
 test('graj dopisuje profil do oficjalnego launchera i nie rusza cudzych', async () => {
   const { profil } = await R.utworz({ mc: '1.21.1' }), w = await R.przygotuj(profil.id), l = json(path.join(mc, 'launcher_profiles.json')), p = l.profiles['fhclient-' + profil.id];
@@ -36,4 +36,14 @@ test('Vanilla, brak launchera i niebezpieczne nazwy', async () => {
 test('pliki z dysku i lista wersji bez internetu', async () => {
   const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }); const p = path.join(d, 'x.jar'), z = path.join(d, 'y.zip'); fs.writeFileSync(p, ''); fs.writeFileSync(z, ''); a.equal(await R.wrzuc(id, [p, z, 'a.exe'], 'shader'), 2); a.deepEqual(R.zawartosc(id).map(x => x.typ).sort(), ['mod', 'mod', 'shader']);
   a.ok((await R.wersje()).find(v => v.id === '1.21.1').fabric); const b = rdzen({ dom: d, minecraft: mc, mody: d, pobierz: async () => { throw new Error('fetch failed'); } }); a.equal((await b.wersje()).length, 19);
+});
+test('stary profil dostaje nowe mody z paczki, a usunięte nie wracają', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1' }); await R.wyrzuc(id, 'mod', 'lithium-1.jar'); const l = json(path.join(d, 'profile.json')); l[0].mialPaczke = l[0].mialPaczke.filter(x => x !== 'entityculling'); fs.writeFileSync(path.join(d, 'profile.json'), JSON.stringify(l)); await R.wyrzuc(id, 'mod', 'entityculling-1.jar');
+  await R.przygotuj(id); const m = R.zawartosc(id).map(x => x.plik); a.ok(m.includes('entityculling-1.jar')); a.ok(!m.includes('lithium-1.jar'));
+  atrapa.nr = 2; R = rdzen({ dom: d, minecraft: mc, mody: d, pobierz: atrapa }); await R.aktualizuj(id); a.ok(R.zawartosc(id).some(x => x.plik === 'sodium-pin.jar'), 'Sodium zostaje w wersji dla Iris');
+});
+test('skin z konta w launcherze i z nicku, kopia profilu', async () => {
+  a.equal(await R.skin(), null); fs.writeFileSync(path.join(mc, 'launcher_accounts.json'), JSON.stringify({ activeAccountLocalId: 'x', accounts: { x: { accessToken: 'tajne', minecraftProfile: { id: 'abc123', name: 'Alix' } } } }));
+  a.deepEqual(R.konto(), { id: 'abc123', nazwa: 'Alix' }); const s = await R.skin(); a.equal(s.smukly, true); a.match(s.obraz, /^data:image\/png/); a.ok(!JSON.stringify(s).includes('tajne')); a.equal((await R.skin('Alix')).nazwa, 'Alix'); await a.rejects(R.skin('Nikt'), /premium/); await a.rejects(R.skin('../x'), /nie istnieje/);
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }), k = await R.duplikuj(id); a.equal(R.zawartosc(k.id).length, 1); a.notEqual(k.id, id);
 });

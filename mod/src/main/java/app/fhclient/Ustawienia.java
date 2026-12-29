@@ -8,6 +8,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.util.Mth;
 
 /** Wszystko, co zapamiętujemy: config/fhclient.json. */
 public final class Ustawienia {
@@ -15,17 +16,19 @@ public final class Ustawienia {
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Path PLIK = FabricLoader.getInstance().getConfigDir().resolve("fhclient.json");
-	static final int[] KOLORY = {0xFFFFFF, 0xFF4A26, 0xFFC21A, 0x5BE37D, 0x4FC3FF, 0x9A7BFF, 0xFF6FB5};
+	static final int[] KOLORY = {0xFFFFFF, 0xFF5A36, 0xFFC72E, 0x6FF0B0, 0x5CB0FF, 0xA98BFF, 0xFF7FC0, 0xFF5050};
 	public static Ustawienia u = new Ustawienia();
 
 	Map<String, Hud> hud = new HashMap<>();
-	int kolor = 0, tlo = 45, wielkosc = 100;
-	boolean cien = true, angielski = false;
+	int kolor = 1, kolorHud = 0, tlo = 45, wielkosc = 100;
+	boolean cien = true, angielski = false, tecza = false;
 	public int celownik = 0;
 	int celownikWielkosc = 5, celownikPrzerwa = 2;
-	boolean znacznik = true, niskieHp = false, sprint = false;
+	boolean znacznik = true, niskieHp = false, sprint = false, skradanie = false;
 
 	static int akcent() { return 0xFF000000 | KOLORY[Math.floorMod(u.kolor, KOLORY.length)]; }
+	/** Kolor napisów na ekranie, opcjonalnie płynnie zmieniający się przez tęczę. */
+	static int napis() { return u.tecza ? 0xFF000000 | Mth.hsvToRgb(System.currentTimeMillis() % 6000 / 6000f, .55f, 1) : 0xFF000000 | KOLORY[Math.floorMod(u.kolorHud, KOLORY.length)]; }
 	static String t(String pl, String en) { return u.angielski ? en : pl; }
 
 	static void wczytaj() {

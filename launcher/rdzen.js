@@ -4,7 +4,8 @@ const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = re
 const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 const FABRIC = 'https://meta.fabricmc.net/v2/versions/loader', MODRINTH = 'https://api.modrinth.com/v2';
 const FOLDERY = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpacks' };
-const PACZKA_FPS = ['fabric-api', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'badoptimizations'];
+// Iris przed Sodium: wskazuje dokładną wersję Sodium, z którą działa.
+const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra', 'veinminer'];
 const JVM = '-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M';
 const TRYBY = {
   fps: { renderDistance: 8, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 2, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.75 },
@@ -47,18 +48,25 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   async function utworz({ nazwa, mc, fabric = true, tryb = 'pvp', ram = 4096, fps = true }) {
     nazwa = String(nazwa || '').trim().slice(0, 40) || 'FH ' + mc;
     if (!/^[\w.+ -]{1,60}$/.test(mc)) throw new Error('Zła wersja gry');
-    const id = crypto.randomBytes(6).toString('hex'), p = { id, nazwa, mc, fabric, ram, tryb, utworzony: Date.now(), grany: 0 };
+    const id = crypto.randomBytes(6).toString('hex'), p = { id, nazwa, mc, fabric, ram, tryb, utworzony: Date.now(), grany: 0, paczka: !!(fabric && fps), mialPaczke: [] };
     if (fabric) p.loader = await loader(mc);
     const d = gdzie(id); for (const f of Object.values(FOLDERY)) fs.mkdirSync(path.join(d, f), { recursive: true });
     fs.writeFileSync(path.join(d, 'options.txt'), Object.entries({ maxFps: 260, enableVsync: false, lang: 'pl_pl', ...TRYBY[tryb] }).map(([k, v]) => `${k}:${v}`).join('\n') + '\n');
     try { fs.copyFileSync(path.join(minecraft, 'servers.dat'), path.join(d, 'servers.dat')); } catch {}
     zapisz(PLIK, [...profile(), p]);
-    const brak = [], paczka = !fabric ? [] : fps ? PACZKA_FPS : ['fabric-api'];
-    for (const [i, slug] of paczka.entries()) {
-      postep({ tekst: 'Paczka FPS: ' + slug, ile: i / paczka.length });
-      try { await instaluj(id, slug, 'mod'); } catch (e) { brak.push(slug); }
-    }
+    const brak = fabric ? await dolozPaczke(id, fps ? PACZKA_FPS : ['fabric-api']) : [];
     postep(null); return { profil: p, brak };
+  }
+
+  // Dokłada mody, których profil jeszcze nie dostał. Usuniętych przez gracza nie przywraca, a nowe z aktualizacji FH Client trafią też do starych profili.
+  async function dolozPaczke(id, lista) {
+    const brak = [], mial = new Set(profil(id).mialPaczke), nowe = lista.filter(s => !mial.has(s));
+    for (const [i, slug] of nowe.entries()) {
+      postep({ tekst: `Mody FPS: ${slug}`, ile: i / nowe.length });
+      if (Object.values(spis(id)).some(m => m.slug === slug)) { mial.add(slug); continue; }
+      try { await instaluj(id, slug, 'mod'); mial.add(slug); } catch (e) { brak.push(slug); if (/^Brak wersji/.test(e.message) || e.status === 404) mial.add(slug); }
+    }
+    zmien(id, { mialPaczke: [...mial] }); postep(null); return brak;
   }
 
   const usun = async id => { profil(id); await fsp.rm(gdzie(id), { recursive: true, force: true }); zapisz(PLIK, profile().filter(p => p.id !== id)); usunZLaunchera(id); };
@@ -84,10 +92,10 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     if (crypto.createHash('sha512').update(b).digest('hex') !== plik.hashes.sha512) throw new Error('Plik uszkodzony, spróbuj ponownie');
     await fsp.writeFile(cel + '.tmp', b); await fsp.rename(cel + '.tmp', cel);
   }
-  async function instaluj(id, projekt, typ, odwiedzone = new Set()) {
+  async function instaluj(id, projekt, typ, odwiedzone = new Set(), dokladna = null) {
     const p = profil(id); if (!FOLDERY[typ]) throw new Error('Nieznany typ');
     if (typ === 'mod' && !p.fabric) throw new Error('Ten profil jest bez modów (Vanilla)');
-    const w = await najnowsza(projekt, typ, p.mc); if (!w) throw new Error(`Brak wersji dla Minecrafta ${p.mc}`);
+    const w = (dokladna && await json(`${MODRINTH}/version/${dokladna.wersja}`).then(v => v.game_versions?.includes(p.mc) && v).catch(() => null)) || await najnowsza(projekt, typ, p.mc); if (!w) throw new Error(`Brak wersji dla Minecrafta ${p.mc}`);
     if (odwiedzone.has(w.project_id)) return; odwiedzone.add(w.project_id);
     let s = spis(id); const stary = s[w.project_id];
     if (!stary || stary.wersja !== w.id) {
@@ -95,9 +103,9 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       fs.mkdirSync(f, { recursive: true });
       await pobierzPlik(plik, path.join(f, nazwa));
       if (stary && stary.plik !== nazwa) for (const k of ['', '.disabled']) await fsp.rm(path.join(f, stary.plik + k), { force: true });
-      s = spis(id); s[w.project_id] = { typ, plik: nazwa, wersja: w.id, numer: w.version_number, tytul: info.title, ikona: info.icon_url, slug: info.slug }; zapiszSpis(id, s);
+      s = spis(id); s[w.project_id] = { typ, plik: nazwa, wersja: w.id, numer: w.version_number, tytul: info.title, ikona: info.icon_url, slug: info.slug, ...(dokladna && { przez: dokladna.przez }) }; zapiszSpis(id, s);
     }
-    for (const d of w.dependencies ?? []) if (d.dependency_type === 'required' && d.project_id) await instaluj(id, d.project_id, 'mod', odwiedzone);
+    for (const d of w.dependencies ?? []) if (d.dependency_type === 'required' && d.project_id) await instaluj(id, d.project_id, 'mod', odwiedzone, d.version_id ? { wersja: d.version_id, przez: w.project_id } : null);
   }
 
   // ── Pliki w profilu (też te dodane ręcznie) ──
@@ -124,8 +132,9 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     let ile = 0; for (const p of pliki) { const typ = /\.jar$/i.test(p) ? 'mod' : /\.zip$/i.test(p) ? typZip : null; if (!typ) continue; const cel = sciezka(id, typ, p); await fsp.mkdir(path.dirname(cel), { recursive: true }); await fsp.copyFile(p, cel); ile++; } return ile;
   }
   async function aktualizuj(id) {
-    let ile = 0; const l = zawartosc(id).filter(x => x.projekt && x.wlaczony);
+    let ile = 0; const l = zawartosc(id).filter(x => x.projekt && x.wlaczony), jest = new Set(l.map(x => x.projekt));
     for (const [i, x] of l.entries()) {
+      if (jest.has(spis(id)[x.projekt]?.przez)) continue; // wersję wybiera mod, który tego wymaga, np. Iris dla Sodium
       postep({ tekst: 'Sprawdzam: ' + x.tytul, ile: i / l.length }); const przed = spis(id)[x.projekt]?.wersja;
       try { await instaluj(id, x.projekt, x.typ); } catch {} if (spis(id)[x.projekt]?.wersja !== przed) ile++;
     }
@@ -148,6 +157,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   async function przygotuj(id) {
     const p = profil(id), pliki = LISTY.filter(f => fs.existsSync(f));
     if (!pliki.length) throw new Error('BRAK_LAUNCHERA');
+    if (p.paczka) await dolozPaczke(id, PACZKA_FPS);
     let wersjaGry = p.mc;
     if (p.fabric) {
       wersjaGry = `fabric-loader-${p.loader}-${p.mc}`; const cel = path.join(minecraft, 'versions', wersjaGry, wersjaGry + '.json');
@@ -163,6 +173,32 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     zmien(id, { grany: Date.now() }); return { menu };
   }
 
-  return { wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  // ── Skin: nick bierzemy z oficjalnego launchera (tylko nazwę i numer profilu, żadnych kluczy) albo wpisany ręcznie ──
+  function konto() {
+    for (const f of ['launcher_accounts_microsoft_store.json', 'launcher_accounts.json']) {
+      const d = czytaj(path.join(minecraft, f), null), k = d?.accounts?.[d.activeAccountLocalId]?.minecraftProfile; if (k?.id && k.name) return { id: k.id, nazwa: k.name };
+    }
+    return null;
+  }
+  async function skin(nick) {
+    let k = konto();
+    if (nick) { if (!/^\w{2,16}$/.test(nick)) throw new Error('Taki nick nie istnieje'); const d = await json('https://api.mojang.com/users/profiles/minecraft/' + nick).catch(e => { if (e.status === 404) throw new Error('Nie ma konta premium o tym nicku'); throw e; }); k = { id: d.id, nazwa: d.name }; }
+    if (!k) return null;
+    const plik = path.join(dom, 'skin.json'), kopia = czytaj(plik, null);
+    try {
+      const d = await json(`https://sessionserver.mojang.com/session/minecraft/profile/${k.id.replace(/[^0-9a-f]/gi, '')}`), t = JSON.parse(Buffer.from(d.properties.find(p => p.name === 'textures').value, 'base64')).textures.SKIN;
+      if (!t) return { nazwa: k.nazwa, obraz: null };
+      const u = new URL(t.url); if (u.host !== 'textures.minecraft.net') throw new Error('Zły adres skina'); u.protocol = 'https:';
+      const s = { id: k.id, nazwa: k.nazwa, smukly: t.metadata?.model === 'slim', obraz: 'data:image/png;base64,' + Buffer.from(await (await zapytaj(u.href)).arrayBuffer()).toString('base64') }; zapisz(plik, s); return s;
+    } catch (e) { return kopia?.id === k.id ? kopia : { nazwa: k.nazwa, obraz: null }; }
+  }
+
+  async function duplikuj(id) {
+    const p = profil(id), n = crypto.randomBytes(6).toString('hex'); await fsp.cp(gdzie(id), gdzie(n), { recursive: true });
+    const k = { ...p, id: n, nazwa: (p.nazwa + ' (kopia)').slice(0, 40), utworzony: Date.now(), grany: 0 }; zapisz(PLIK, [...profile(), k]); return k;
+  }
+  const zrzuty = id => { profil(id); const f = path.join(gdzie(id), 'screenshots'); try { return fs.readdirSync(f).filter(n => /\.png$/i.test(n)).sort().reverse().slice(0, 40).map(n => path.join(f, n)); } catch { return []; } };
+
+  return { konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS };

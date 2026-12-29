@@ -34,16 +34,18 @@ jobs:
       - name: Próba w prawdziwej grze
         timeout-minutes: 14
         run: |
-          sudo apt-get update -qq; sudo apt-get install -yqq xvfb imagemagick libgl1-mesa-dri libglx-mesa0 >/dev/null
+          sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
           mkdir -p run zrzuty; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:4\nlang:pl_pl\nguiScale:2\nnarrator:0\nmaxFps:60\nsoundCategory_master:0.0\n' > run/options.txt
+          node ../launcher/test/paczka.js ${{ matrix.mc }}; ls run/mods
           Xvfb :9 -screen 0 1280x720x24 +extension GLX & export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; sleep 2
-          (timeout 720 ./gradlew runClient -Pproba -Pmc=${{ matrix.mc }} --console=plain 2>&1 || true) | tee gra.log | while IFS= read -r l; do echo "$l"; case "$l" in *"FH-ZRZUT "*) n=${l##*FH-ZRZUT }; sleep 1; import -window root "zrzuty/${{ matrix.mc }}-$n.png" ;; esac; done
+          (timeout 720 ./gradlew runClient -Pproba -Pmc=${{ matrix.mc }} --console=plain 2>&1 || true) | tee gra.log | cut -c1-400
+          i=0; for f in run/screenshots/*.png; do cp "$f" "zrzuty/${{ matrix.mc }}-$i.png"; i=$((i+1)); done; cp run/crash-reports/* zrzuty/ 2>/dev/null || true
           grep -q FH-PROBA-OK gra.log
       - name: Zrzuty
         if: always() && github.ref == 'refs/heads/test'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir -p zrzuty; tail -c 60000 gra.log > zrzuty/gra.log || true; tail -c 60000 budowa.log > zrzuty/budowa.log || true; cd zrzuty; git init -qb z; git config user.name FH; git config user.email fh@users.noreply.github.com; git add -A; git commit -qm zrzuty
+          mkdir -p zrzuty; cut -c1-400 gra.log | tail -n 900 > zrzuty/gra.log || true; cut -c1-400 budowa.log > zrzuty/budowa.log || true; cd zrzuty; git init -qb z; git config user.name FH; git config user.email fh@users.noreply.github.com; git add -A; git commit -qm zrzuty
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" z:zrzuty-${{ matrix.mc }}
 
   launcher:
