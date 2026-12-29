@@ -10,7 +10,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const WIN = process.platform === 'win32', TEST = process.env.FH_TEST;
 const minecraft = TEST ? path.join(TEST, '.minecraft') : WIN ? path.join(process.env.APPDATA, '.minecraft') : path.join(os.homedir(), '.minecraft');
 const mody = app.isPackaged ? path.join(process.resourcesPath, 'mod') : path.join(__dirname, 'mod');
-let okno, R, S, K, Z, SK, gra = null, sledzenie = null, nvidia = false; const N = nazwy();
+let okno, R, S, K, Z, SK, gra = null, sledzenie = null, nvidia = false, ostatnia = null; const N = nazwy();
 const doOkna = (k, d) => okno && !okno.isDestroyed() && okno.webContents.send(k, d);
 
 function pokazOkno() {
@@ -64,7 +64,7 @@ function sledzLog(id) { // gdy grę uruchamia oficjalny launcher, konsola czyta 
 // Po pobraniu modów serwera gra zamyka się i wraca od razu na ten serwer.
 function powrot(id) { const n = R.wraca(id); if (!n) return; if (okno && !okno.isDestroyed()) okno.show(); if (K.gotowe()) return void graj(id).catch(e => doOkna('blad', e.message)); otworz(); sledzLog(id); doOkna('blad', `Kliknij Graj w launcherze Minecrafta, a wejdziesz na ${n}`); }
 async function graj(id, { serwer, sila } = {}) {
-  if (gra) throw new Error('Gra jest już włączona');
+  if (gra) throw new Error('Gra jest już włączona'); ostatnia = id;
   if (!K.gotowe()) { if (await dziala()) { if (!sila) return { otwarty: true }; await zamknij(); } const w = await R.przygotuj(id); await otworz(); sledzLog(id); return { ...w, launcher: true }; }
   const k = await K.aktualne(); if (!k) throw new Error('ZALOGUJ'); gra = { id }; doOkna('gra', { stan: 'przygotowuje', id }); const od = Date.now();
   try {
@@ -83,7 +83,7 @@ const API = {
   serwerMod: (id, p) => Z.dodajMod(id, p), serwerModUsun: (id, p) => Z.usunMod(id, p), serwerNazwa: (id, n) => Z.zmienNazwe(id, n),
   serwerModPlik: async id => { const r = await dialog.showOpenDialog(okno, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Mody', extensions: ['jar'] }] }); return r.canceled ? 0 : Z.wrzucMody(id, r.filePaths); }, serwerWrzuc: (id, l) => Z.wrzucMody(id, l),
   wejscie: async n => { const r = Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n), p = R.planWejscia(r); return { ...r, profil: p.profil?.nazwa ?? null, pobrac: p.pobrac.map(m => m.nazwa), reczne: p.reczne.map(m => m.nazwa), menu: !!R.modDla(r.mc) }; },
-  wejdz: async n => { const p = await R.wejdz(Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n)); doOkna('postep', null); return p.id; }, maks: (id, wl) => R.maks(id, !!wl),
+  wejdz: async n => { const p = await R.wejdz(Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n)); doOkna('postep', null); return p.id; }, napraw: async log => { if (!ostatnia) throw new Error('Najpierw włącz grę'); try { return await R.napraw(ostatnia, String(log).slice(0, 60000)); } catch (e) { throw /EPERM|EBUSY|EACCES/.test(e.code) ? new Error('Zamknij okno Fabrica z błędem i kliknij jeszcze raz') : e; } }, maks: (id, wl) => R.maks(id, !!wl),
   raport: id => { const f = path.join(R.folder(id), 'crash-reports'); shell.openPath(fs.existsSync(f) ? f : R.folder(id)); },
   discord: (wl, id) => DC.ustaw(wl ? DISCORD_ID || id : ''),
   start: () => ({ discord: !!DISCORD_ID, logowanie: K.gotowe(), konto: K.publiczne(), nvidia, wersja: app.getVersion(), akt, ram: Math.floor(os.totalmem() / 2 ** 20), profile: R.profile() }),

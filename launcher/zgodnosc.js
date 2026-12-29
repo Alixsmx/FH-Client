@@ -29,11 +29,12 @@ function pasuje(v, z) {
     return c === 0;
   });
 }
-function konflikty(mody) {
+/** Pary, przez które Fabric nie włączy gry. srodowisko: wersje samej gry, np. { minecraft: '1.21.1' }. */
+function konflikty(mody, srodowisko = {}) {
   const l = mody.map(m => ({ m, o: opis(m.sciezka) })).filter(x => x.o?.id), id = new Map(l.map(x => [x.o.id, x])), w = [];
   for (const x of l) {
     for (const [k, z] of Object.entries(x.o.breaks ?? {})) { const y = id.get(k); if (y && y !== x && pasuje(y.o.version, z)) w.push({ kto: x.m, z: y.m }); }
-    for (const [k, z] of Object.entries(x.o.depends ?? {})) { const y = id.get(k); if (y && y !== x && !pasuje(y.o.version, z)) w.push({ kto: x.m, z: y.m }); }
+    for (const [k, z] of Object.entries(x.o.depends ?? {})) { const y = id.get(k); if (y && y !== x && !pasuje(y.o.version, z)) w.push({ kto: x.m, z: y.m }); else if (!y && k === 'minecraft' && srodowisko.minecraft && !pasuje(srodowisko.minecraft, z)) w.push({ kto: x.m, z: null, czego: 'Minecraft ' + z }); }
   }
   return w;
 }

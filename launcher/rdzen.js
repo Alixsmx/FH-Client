@@ -1,5 +1,5 @@
 // Cała logika launchera bez Electrona, żeby dało się ją testować zwykłym node.
-const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto'), { konflikty } = require('./zgodnosc');
+const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto'), { konflikty, opis } = require('./zgodnosc');
 
 const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 const FABRIC = 'https://meta.fabricmc.net/v2/versions/loader', MODRINTH = 'https://api.modrinth.com/v2';
@@ -79,29 +79,57 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     zmien(id, { mialPaczke: [...mial] }); if (nowe.length) await pogodz(id); postep(null); return brak;
   }
 
-  // Gdy dwa mody się wykluczają, gra w ogóle by nie wstała. Szukamy starszej, zgodnej wersji, a w ostateczności wyłączamy jeden z nich.
+  // Gdy dwa mody się wykluczają, gra w ogóle by nie wstała. Szukamy zgodnej wersji, a w ostateczności wyłączamy jeden z nich.
+  const wlaczoneMody = id => { const s = spis(id); return zawartosc(id).filter(x => x.typ === 'mod' && x.wlaczony).map(x => ({ ...x, sciezka: path.join(gdzie(id), 'mods', x.plik), wersja: s[x.projekt]?.wersja })); };
+  const klopoty = id => konflikty(wlaczoneMody(id), { minecraft: profil(id).mc });
+  const PODSTAWA = /^(sodium-fabric|sodium-mc|fabric-api|fabric-language)/i, klucz = x => x.projekt ?? x.plik;
   async function pogodz(id) {
-    const uwagi = [], mody = () => { const s = spis(id); return zawartosc(id).filter(x => x.typ === 'mod' && x.wlaczony).map(x => ({ ...x, sciezka: path.join(gdzie(id), 'mods', x.plik), wersja: s[x.projekt]?.wersja })); };
-    for (let runda = 0; runda < 6; runda++) {
-      const [k] = konflikty(mody()).filter(k => k.kto.projekt && k.z.projekt); if (!k) break;
-      const { mc } = profil(id), q = new URLSearchParams({ game_versions: JSON.stringify([mc]), loaders: '["fabric"]' }), zle = () => konflikty(mody()).some(x => [x.kto.projekt, x.z.projekt].includes(k.kto.projekt) && [x.kto.projekt, x.z.projekt].includes(k.z.projekt));
-      postep({ tekst: `Dopasowuję: ${k.kto.tytul} i ${k.z.tytul}`, ile: runda / 6 });
-      const w = await json(`${MODRINTH}/project/${k.kto.projekt}/version?${q}`).catch(() => []); let ok = false;
-      for (const v of w.slice(w.findIndex(v => v.id === k.kto.wersja) + 1).slice(0, 8)) { try { await instaluj(id, k.kto.projekt, 'mod', new Set([k.z.projekt]), { wersja: v.id, przez: k.z.projekt }); } catch { continue; } if (!zle()) { ok = true; break; } }
-      if (ok) continue;
-      const x = /^(sodium|fabric-api)/i.test(k.z.plik) ? k.kto : k.z; await przelacz(id, 'mod', x.plik, false); uwagi.push(`${x.tytul} wyłączony, bo nie działa z ${(x === k.z ? k.kto : k.z).tytul}`);
+    const uwagi = [], bylo = new Set(), { mc } = profil(id), q = new URLSearchParams({ game_versions: JSON.stringify([mc]), loaders: '["fabric"]' });
+    for (let runda = 0; runda < 40; runda++) {
+      const [k] = klopoty(id); if (!k) break; const { kto, z } = k, para = klucz(kto) + '|' + (z ? klucz(z) : '');
+      const nadal = () => klopoty(id).some(x => klucz(x.kto) === klucz(kto) && (x.z ? klucz(x.z) : '') === (z ? klucz(z) : '') || (z && klucz(x.kto) === klucz(z) && x.z && klucz(x.z) === klucz(kto)));
+      if (kto.projekt && z?.projekt && !bylo.has(para)) {
+        bylo.add(para); postep({ tekst: `Dopasowuję: ${kto.tytul} i ${z.tytul}`, ile: Math.min(.95, runda / 8) });
+        const [w, wz] = await Promise.all([kto, z].map(x => json(`${MODRINTH}/project/${x.projekt}/version?${q}`).catch(() => []))), data = Date.parse(wz.find(v => v.id === z.wersja)?.date_published), od = v => Math.abs(Date.parse(v.date_published) - data);
+        // Mody do siebie pasujące wychodzą w podobnym czasie, więc zaczynamy od wersji najbliższych drugiemu modowi.
+        const kolejka = w.filter(v => v.id !== kto.wersja); if (data) kolejka.sort((a, b) => od(a) - od(b)); let ok = false;
+        for (const v of kolejka.slice(0, 8)) { try { await instaluj(id, kto.projekt, 'mod', new Set([z.projekt]), { wersja: v.id, przez: z.projekt }); } catch { continue; } if (!nadal()) { ok = true; break; } }
+        if (ok) continue;
+      }
+      // Nazwa pliku mogła się zmienić przy szukaniu, więc bierzemy ją na nowo.
+      const x = !z || PODSTAWA.test(z.plik) ? kto : PODSTAWA.test(kto.plik) ? z : kto, teraz = wlaczoneMody(id).find(m => klucz(m) === klucz(x)); if (!teraz) continue;
+      await przelacz(id, 'mod', teraz.plik, false); uwagi.push(`${x.tytul} wyłączony, bo nie działa z ${x === kto ? z?.tytul ?? k.czego : kto.tytul}`);
     }
     return uwagi;
+  }
+  /** Najnowsze pasujące wersje całej paczki FPS, np. po Turbo, które cofnęło Sodium. */
+  async function odnowPaczke(id) {
+    const s = Object.values(spis(id)), jest = PACZKA_FPS.filter(x => x.split('|').some(n => s.some(m => m.slug === n))), { maks } = profil(id), byly = new Set();
+    for (const [i, x] of jest.entries()) { const n = x.split('|').find(n => s.some(m => m.slug === n)); postep({ tekst: 'Naprawiam: ' + n, ile: i / jest.length }); await instaluj(id, n, 'mod', byly).catch(() => {}); }
+    const po = spis(id); for (const m of zawartosc(id)) if (!m.wlaczony && m.typ === 'mod' && jest.some(x => x.split('|').includes(po[m.projekt]?.slug)) && !(maks && MAKS_BEZ.test(m.plik))) await przelacz(id, 'mod', m.plik, true);
+    return pogodz(id);
   }
 
   // Przed każdym startem: nowe mody z paczki, a Veinminer, który kiedyś dodawał się sam, znika.
   async function uzupelnij(id) {
     const p = profil(id); if (p.mialPaczke?.includes('veinminer')) { for (const x of zawartosc(id)) if (/^(veinminer|silk)/i.test(x.plik)) await wyrzuc(id, 'mod', x.plik); zmien(id, { mialPaczke: p.mialPaczke.filter(x => x !== 'veinminer') }); }
-    if (p.paczka) await dolozPaczke(id, PACZKA_FPS);
+    const uwagi = maNvidium(id) && (BEZ_TURBO.has(p.mc) || klopoty(id).length) ? await bezTurbo(id) : [];
+    if (p.paczka) await dolozPaczke(id, PACZKA_FPS); return uwagi;
   }
+  // Na 1.21 i 1.21.1 Nvidium chce Sodium 0.5.11, z którym nie działają Iris, MoreCulling ani Sodium Extra.
+  const BEZ_TURBO = new Set(['1.21', '1.21.1']), NIE_TUTAJ = mc => `Na Minecrafcie ${mc} Turbo NVIDIA wymaga starego Sodium i psuje inne mody, więc go nie włączam`;
+  const maNvidium = id => zawartosc(id).find(x => /^nvidium/i.test(x.plik));
+  async function bezTurbo(id) { const x = maNvidium(id); if (x) await wyrzuc(id, 'mod', x.plik); zmien(id, { turbo: false }); return [`Turbo NVIDIA wyłączone, bo nie pasuje do Minecrafta ${profil(id).mc}`, ...await odnowPaczke(id)]; }
   async function turbo(id, wl) {
-    const x = zawartosc(id).find(x => /^nvidium/i.test(x.plik)); if (!wl) { if (x) await wyrzuc(id, 'mod', x.plik); zmien(id, { turbo: false }); return []; }
-    await instaluj(id, TURBO, 'mod'); zmien(id, { turbo: true }); const u = await pogodz(id); postep(null); if (!zawartosc(id).some(x => /^nvidium/i.test(x.plik) && x.wlaczony)) { zmien(id, { turbo: false }); throw new Error('Nvidium nie pasuje do modów na tej wersji gry'); } return u;
+    const { mc } = profil(id); if (!wl) { if (maNvidium(id)) await bezTurbo(id); zmien(id, { turbo: false }); postep(null); return []; }
+    if (BEZ_TURBO.has(mc)) throw new Error(NIE_TUTAJ(mc)); const ile = () => wlaczoneMody(id).length, przed = ile();
+    try { await instaluj(id, TURBO, 'mod'); const u = await pogodz(id); if (!wlaczoneMody(id).some(x => /^nvidium/i.test(x.plik)) || ile() <= przed) { await bezTurbo(id); throw new Error(NIE_TUTAJ(mc)); } zmien(id, { turbo: true }); return u; } finally { postep(null); }
+  }
+  /** Gra nie wstała przez mody: dopasowuje je jeszcze raz, a gdy to nic nie da, wyłącza te, które Fabric wymienił w logu. */
+  async function napraw(id, log = '') {
+    const stan = () => wlaczoneMody(id).map(x => x.plik).join('|'), przed = stan(), uwagi = [...maNvidium(id) ? await bezTurbo(id) : [], ...await pogodz(id)];
+    if (stan() === przed) { const zle = new Set([...log.matchAll(/Mod '[^']*' \(([\w-]+)\) \S+ (?:requires|is incompatible|breaks|conflicts)/g)].map(m => m[1])); for (const x of wlaczoneMody(id)) if (zle.has(opis(x.sciezka)?.id) && !PODSTAWA.test(x.plik)) { await przelacz(id, 'mod', x.plik, false); uwagi.push(`${x.tytul} wyłączony`); } }
+    postep(null); return uwagi;
   }
   /** Tryb MAX FPS: wyłącza ozdoby i mody od shaderów. Poprzednie ustawienia wracają po wyłączeniu. */
   async function maks(id, wl) {
@@ -221,7 +249,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       postep({ tekst: 'Sprawdzam: ' + x.tytul, ile: i / l.length }); const przed = spis(id)[x.projekt]?.wersja;
       try { await instaluj(id, x.projekt, x.typ); } catch {} if (spis(id)[x.projekt]?.wersja !== przed) ile++;
     }
-    postep(null); return ile;
+    await pogodz(id); postep(null); return ile;
   }
 
   // ── Uruchamianie przez oficjalny launcher: on loguje i pilnuje premium ──
@@ -240,13 +268,13 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   async function przygotuj(id) {
     const p = profil(id), pliki = LISTY.filter(f => fs.existsSync(f));
     if (!pliki.length) throw new Error('BRAK_LAUNCHERA');
-    await uzupelnij(id);
+    const naprawione = await uzupelnij(id);
     let wersjaGry = p.mc;
     if (p.fabric) {
       wersjaGry = `fabric-loader-${p.loader}-${p.mc}`; const cel = path.join(minecraft, 'versions', wersjaGry, wersjaGry + '.json');
       if (!fs.existsSync(cel)) { const d = await json(`${FABRIC}/${encodeURIComponent(p.mc)}/${p.loader}/profile/json`); wersjaGry = bezpieczna(d.id); zapisz(path.join(minecraft, 'versions', wersjaGry, wersjaGry + '.json'), d); }
     }
-    const uwagi = p.fabric ? await pogodz(id).catch(() => []) : []; postep(null);
+    const uwagi = [...naprawione, ...p.fabric ? await pogodz(id) : []]; postep(null);
     const menu = await wgrajMod(p), teraz = new Date().toISOString();
     for (const f of pliki) {
       const d = czytaj(f, null); if (!d) throw new Error('Nie mogę odczytać ' + path.basename(f));
@@ -298,8 +326,8 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   }
 
   /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
-  async function przedStartem(id) { const p = profil(id); await uzupelnij(id); const uwagi = p.fabric ? await pogodz(id).catch(() => []) : []; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
+  async function przedStartem(id) { const p = profil(id); const naprawione = await uzupelnij(id), uwagi = [...naprawione, ...p.fabric ? await pogodz(id) : []]; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
 
-  return { MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  return { napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS };

@@ -11,4 +11,4 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
-      - run: node launcher/test/zgodne.js 1.21.1 1.21.3 1.21.4 1.21.5 1.21.8 1.21.10 1.21.11
+      - run: node launcher/test/zgodne.js 1.21.1 1.21.3 1.21.4 1.21.5 1.21.8 1.21.10 1.21.11 26.4.1 1.20.1 1.16.5

@@ -1,3 +1,11 @@
+## 1.4.1
+
+- naprawiony błąd „Incompatible mods found” na 1.21.1: Turbo NVIDIA cofało tam Sodium do wersji, z którą inne mody nie działają. Zepsuty profil naprawi się sam przy następnym Graj
+- mody dopasowują się dokładniej: lepsze szukanie pasujących wersji i sprawdzanie także modów dodanych z pliku
+- jeśli gra mimo to nie wstanie przez mody, wystarczy kliknąć Napraw i graj
+
+Pobierz **FHClient-Setup-1.4.1.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 1.4.0
 
 - serwery mają normalne adresy: nazwij serwer Alix, a znajomi wpiszą Alix.FHclient
