@@ -7,7 +7,7 @@ jobs:
   fps:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.8", "1.21.11"], g: [1, 2] } }
+    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.8", "1.21.11"] } }
     defaults: { run: { working-directory: mod } }
     steps:
       - uses: actions/checkout@v5
@@ -19,12 +19,7 @@ jobs:
           sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils >/dev/null
           sudo apt-get install -yqq libgl-dev >/dev/null; gcc -shared -fPIC -O2 -o /tmp/pusty.so ../narzedzia/pustygl.c -ldl -lGL; nm -D /tmp/pusty.so | grep glXGet; chmod +x gradlew
           opcje() { rm -rf run/saves; mkdir -p run; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:8\nsimulationDistance:5\nguiScale:3\nnarrator:0\nmaxFps:260\nenableVsync:false\ninactivityFpsLimit:"minimized"\nsoundCategory_master:0.0\n' > run/options.txt; }
-          mierz() { opcje; echo "=== $1 | java $2 | $STER"; env $STER LIBGL_ALWAYS_SOFTWARE=1 CI=true timeout 420 ./gradlew proba -Pproba -Pjava=$2 "-Ppomiar=-Dorg.lwjgl.opengl.libname=/tmp/pusty.so $3" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64 -Pmc=${{ matrix.mc }} --console=plain > gra.log 2>&1 || true; grep -aoE "FH-POMIAR.*" gra.log | sort -u || true; grep -q FH-POMIAR-KONIEC gra.log || { tail -5 gra.log | cut -c1-200; for h in run/hs_err*; do sed -n '/^Stack:/,/^siginfo/p' $h | head -40 | cut -c1-170; done; rm -f run/hs_err*; false; }; }
+          mierz() { opcje; echo "=== $1 | java $2 | $STER"; env $STER LIBGL_ALWAYS_SOFTWARE=1 CI=true timeout 420 ./gradlew proba -Pproba -PwersjaJavy=$2 "-Ppomiar=-Dorg.lwjgl.opengl.libname=/tmp/pusty.so $3" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64 -Pmc=${{ matrix.mc }} --console=plain > gra.log 2>&1 || true; grep -aoE "FH-POMIAR.*" gra.log | sort -u || true; grep -q FH-POMIAR-KONIEC gra.log || { tail -5 gra.log | cut -c1-200; for h in run/hs_err*; do sed -n '/^Stack:/,/^siginfo/p' $h | head -40 | cut -c1-170; done; rm -f run/hs_err*; false; }; }
           G1="-Xmx3G -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+ParallelRefProcEnabled -XX:+PerfDisableSharedMem"
           export STER="PUSTE=1"; zestaw() { rm -rf run/mods run/config; MAKS=$2 DODAJ=$3 node ../launcher/test/paczka.js ${{ matrix.mc }}; mierz "$1" 21 "$G1" || true; }
-          zestaw "zwykła" 0 ""
-          case ${{ matrix.g }} in
-            1) zestaw "MAX" 1 ""; zestaw "+exordium" 0 exordium; zestaw "+ixeris" 0 ixeris; zestaw "+particle-core" 0 particle-core;;
-            2) zestaw "+better-block-entities" 0 better-block-entities; zestaw "+modernfix-mvus" 0 modernfix-mvus; zestaw "+threadtweak" 0 threadtweak; zestaw "+cull-leaves" 0 cull-leaves; zestaw "+gputape" 0 gputape;;
-          esac
-          zestaw "zwykła powtórka" 0 ""
+          zestaw "+renderscale" 0 renderscale; ls run/config run/mods; for f in run/config/*cale* run/config/*cale*/*; do echo "--- $f"; head -c 3000 "$f"; done
