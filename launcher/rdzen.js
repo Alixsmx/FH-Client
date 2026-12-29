@@ -91,9 +91,9 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       if (kto.projekt && z?.projekt && !bylo.has(para)) {
         bylo.add(para); postep({ tekst: `Dopasowuję: ${kto.tytul} i ${z.tytul}`, ile: Math.min(.95, runda / 8) });
         const [w, wz] = await Promise.all([kto, z].map(x => json(`${MODRINTH}/project/${x.projekt}/version?${q}`).catch(() => []))), data = Date.parse(wz.find(v => v.id === z.wersja)?.date_published), od = v => Math.abs(Date.parse(v.date_published) - data);
-        // Mody do siebie pasujące wychodzą w podobnym czasie, więc zaczynamy od wersji najbliższych drugiemu modowi.
-        const kolejka = w.filter(v => v.id !== kto.wersja); if (data) kolejka.sort((a, b) => od(a) - od(b)); let ok = false;
-        for (const v of kolejka.slice(0, 8)) { try { await instaluj(id, kto.projekt, 'mod', new Set([z.projekt]), { wersja: v.id, przez: z.projekt }); } catch { continue; } if (!nadal()) { ok = true; break; } }
+        // Najpierw kilka kolejnych starszych, żeby zostać przy możliwie nowej, a potem wydane w podobnym czasie co drugi mod.
+        const starsze = w.slice(w.findIndex(v => v.id === kto.wersja) + 1).slice(0, 8), bliskie = data ? w.filter(v => v.id !== kto.wersja && !starsze.includes(v)).sort((a, b) => od(a) - od(b)).slice(0, 6) : []; let ok = false;
+        for (const v of [...starsze, ...bliskie]) { try { await instaluj(id, kto.projekt, 'mod', new Set([z.projekt]), { wersja: v.id, przez: z.projekt }); } catch { continue; } if (!nadal()) { ok = true; break; } }
         if (ok) continue;
       }
       // Nazwa pliku mogła się zmienić przy szukaniu, więc bierzemy ją na nowo.
@@ -104,8 +104,8 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   }
   /** Najnowsze pasujące wersje całej paczki FPS, np. po Turbo, które cofnęło Sodium. */
   async function odnowPaczke(id) {
-    const s = Object.values(spis(id)), jest = PACZKA_FPS.filter(x => x.split('|').some(n => s.some(m => m.slug === n))), { maks } = profil(id), byly = new Set();
-    for (const [i, x] of jest.entries()) { const n = x.split('|').find(n => s.some(m => m.slug === n)); postep({ tekst: 'Naprawiam: ' + n, ile: i / jest.length }); await instaluj(id, n, 'mod', byly).catch(() => {}); }
+    const s = Object.values(spis(id)), jest = PACZKA_FPS.filter(x => x.split('|').some(n => s.some(m => m.slug === n))), { maks } = profil(id), iris = jest.includes('iris');
+    for (const [i, x] of jest.entries()) { const n = x.split('|').find(n => s.some(m => m.slug === n)); if (n === 'sodium' && iris) continue; /* wersję Sodium wybiera Iris */ postep({ tekst: 'Naprawiam: ' + n, ile: i / jest.length }); await instaluj(id, n, 'mod').catch(() => {}); }
     const po = spis(id); for (const m of zawartosc(id)) if (!m.wlaczony && m.typ === 'mod' && jest.some(x => x.split('|').includes(po[m.projekt]?.slug)) && !(maks && MAKS_BEZ.test(m.plik))) await przelacz(id, 'mod', m.plik, true);
     return pogodz(id);
   }
