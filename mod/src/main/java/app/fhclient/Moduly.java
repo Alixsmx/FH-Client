@@ -136,13 +136,13 @@ final class Moduly {
 			klawisz(g, mc, 0, znak(o.keyUp), o.keyUp.isDown(), 21, 0, 20, 20, d); klawisz(g, mc, 1, znak(o.keyLeft), o.keyLeft.isDown(), 0, 21, 20, 20, d);
 			klawisz(g, mc, 2, znak(o.keyDown), o.keyDown.isDown(), 21, 21, 20, 20, d); klawisz(g, mc, 3, znak(o.keyRight), o.keyRight.isDown(), 42, 21, 20, 20, d);
 			klawisz(g, mc, 4, "LMB", Staty.WCISNIETE[0], 0, 42, 30, 20, d); klawisz(g, mc, 5, "RMB", Staty.WCISNIETE[1], 31, 42, 31, 20, d);
-			tlo(g, 0, 63, w, 11); if (o.keyJump.isDown()) g.fill(0, 63, w, 74, Ustawienia.akcent());
+			tlo(g, 0, 63, w, 11); if (o.keyJump.isDown()) g.fill(2, 65, w - 2, 72, Ustawienia.akcent());
 			g.fill(20, 68, 42, 69, o.keyJump.isDown() ? 0xFF000000 : Ustawienia.napis());
 		}
 		private static String znak(KeyMapping k) { String s = k.getTranslatedKeyMessage().getString(); return s.length() > 3 ? s.substring(0, 3) : s.toUpperCase(Locale.ROOT); }
 		private void klawisz(GuiGraphics g, Minecraft mc, int i, String s, boolean w, int x, int y, int sz, int wy, float d) {
 			sila[i] += ((w ? 1 : 0) - sila[i]) * d;
-			tlo(g, x, y, sz, wy); int a = Math.round(sila[i] * 255); if (a > 3) { int k = a << 24 | Ustawienia.akcent() & 0xFFFFFF; g.fill(x + 1, y, x + sz - 1, y + wy, k); g.fill(x, y + 1, x + 1, y + wy - 1, k); g.fill(x + sz - 1, y + 1, x + sz, y + wy - 1, k); };
+			tlo(g, x, y, sz, wy); int a = Math.round(sila[i] * 255); if (a > 3) { int k = a << 24 | Ustawienia.akcent() & 0xFFFFFF; g.fill(x + 2, y + 2, x + sz - 2, y + wy - 2, k); };
 			napis(g, mc, s, x + (sz - szer(mc, s)) / 2, y + (wy - 7) / 2, sila[i] > .5f ? 0xFF000000 : kolor());
 		}
 	}
@@ -156,12 +156,12 @@ final class Moduly {
 		@Override void odswiez(Minecraft mc, boolean podglad) {
 			ikony.clear(); opisy.clear(); if (mc.player != null) zbierz(mc.player);
 			if (ikony.isEmpty() && podglad) dodaj(new ItemStack(Items.DIAMOND_CHESTPLATE), nazwa());
-			w = 0; for (String s : opisy) w = Math.max(w, szer(mc, s) + 26);
-			h = ikony.size() * 17 + 1;
+			w = 0; for (String s : opisy) w = Math.max(w, szer(mc, s) + 29);
+			h = ikony.size() * 17 + 5;
 		}
 		@Override void maluj(GuiGraphics g, Minecraft mc) {
 			tlo(g, 0, 0, w, h);
-			for (int i = 0; i < ikony.size(); i++) { g.renderItem(ikony.get(i), 2, 1 + i * 17); napis(g, mc, opisy.get(i), 21, 6 + i * 17, kolor()); }
+			for (int i = 0; i < ikony.size(); i++) { g.renderItem(ikony.get(i), 4, 3 + i * 17); napis(g, mc, opisy.get(i), 23, 8 + i * 17, kolor()); }
 		}
 	}
 }

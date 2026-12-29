@@ -1,3 +1,18 @@
+## 1.2.0
+
+- zupełnie nowy, minecraftowy styl: menu z boku, pikselowe przyciski i ramki, animacja startu jak w FH Tube
+- święta: śnieg, choinka i czapka, a od 31 grudnia do 1 stycznia 20:00 fajerwerki i Happy New Year. Potem wszystko samo wraca do normy
+- gra w stylu FH Client: własny ekran startowy, ciemne menu, logo i głowa Twojego skina w rogu
+- HUD w czarnych ramkach na jeden biały piksel, ze ściętymi rogami. Kolor ramek zmienisz w Wyglądzie
+- skiny: szafa ze skinami, podgląd 3D i kopiowanie skina po nicku
+- własne serwery na Twoim komputerze: wybierasz RAM, dostajesz adres dla znajomych i konsolę
+- konsola gry, która po błędzie mówi zwykłym zdaniem, co zrobić
+- własny silnik uruchamiania gry i logowanie Microsoft: włączą się, gdy Microsoft zatwierdzi FH Client
+- Turbo NVIDIA dla kart GTX 16xx i RTX (w Ustawieniach profilu)
+- Veinminer nie dodaje się już sam
+
+Pobierz **FHClient-Setup-1.2.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 1.1.0
 
 - zupełnie nowy wygląd launchera: pięć światów z bloków, a Twoja postać stoi w środku

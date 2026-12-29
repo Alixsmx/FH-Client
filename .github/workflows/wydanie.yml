@@ -52,7 +52,7 @@ jobs:
     needs: mod
     if: ${{ !cancelled() && (github.ref == 'refs/heads/test' || needs.mod.result == 'success') }}
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 32
     defaults: { run: { shell: bash, working-directory: launcher } }
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
@@ -67,7 +67,7 @@ jobs:
           node test/spis.js; cat mod/wersje.json; npm ci; npm test; npx electron-builder --win --publish never; ls -la gotowe
           echo "V=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
       - name: Test zainstalowanego programu
-        timeout-minutes: 8
+        timeout-minutes: 14
         run: |
           "gotowe/FHClient-Setup-$V.exe" //S; P="$(cygpath "$LOCALAPPDATA")/Programs/fhclient/FH Client.exe"
           for i in $(seq 60); do [ -f "$P" ] && break; sleep 1; done; sleep 5; taskkill //F //IM "FH Client.exe" || true

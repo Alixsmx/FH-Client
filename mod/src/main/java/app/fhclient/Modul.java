@@ -11,7 +11,7 @@ class Modul {
 	final String id, ikona, pl, en; final boolean pvp;
 	private final float x0, y0; private final boolean wl0;
 	private final Function<Minecraft, List<String>> tekst;
-	List<String> linie = List.of(); int w = 40, h = 13; private long kiedy;
+	List<String> linie = List.of(); int w = 40, h = 16; private long kiedy;
 
 	Modul(String id, String ikona, String pl, String en, boolean pvp, boolean wl, float x, float y, Function<Minecraft, List<String>> tekst) {
 		this.id = id; this.ikona = ikona; this.pl = pl; this.en = en; this.pvp = pvp; wl0 = wl; x0 = x; y0 = y; this.tekst = tekst;
@@ -40,18 +40,24 @@ class Modul {
 	void odswiez(Minecraft mc, boolean podglad) {
 		linie = tekst.apply(mc);
 		if (linie.isEmpty() && podglad) linie = List.of(nazwa());
-		w = 0; for (String s : linie) w = Math.max(w, szer(mc, s) + 10);
-		h = linie.size() * 11 + 4;
+		w = 0; for (String s : linie) w = Math.max(w, szer(mc, s) + 12);
+		h = linie.size() * 11 + 5;
 	}
 	void maluj(GuiGraphics g, Minecraft mc) {
 		tlo(g, 0, 0, w, h);
-		for (int i = 0; i < linie.size(); i++) napis(g, mc, linie.get(i), 5, 4 + i * 11, kolor());
+		for (int i = 0; i < linie.size(); i++) napis(g, mc, linie.get(i), 6, 4 + i * 11, kolor());
 	}
 
 	int kolor() { int k = u().kolor; return k < 0 ? Ustawienia.napis() : Ustawienia.kolor(k); }
 	void tlo(GuiGraphics g, int x, int y, int w, int h) {
-		int a = u().bezTla ? 0 : Ustawienia.u.tlo * 255 / 100; if (a <= 0) return; a <<= 24;
-		g.fill(x + 1, y, x + w - 1, y + 1, a); g.fill(x, y + 1, x + w, y + h - 1, a); g.fill(x + 1, y + h - 1, x + w - 1, y + h, a);
+		if (u().bezTla) return; int a = Ustawienia.u.tlo * 255 / 100 << 24;
+		if (a != 0) { g.fill(x + 2, y, x + w - 2, y + 1, a); g.fill(x + 1, y + 1, x + w - 1, y + 2, a); g.fill(x, y + 2, x + w, y + h - 2, a); g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, a); g.fill(x + 2, y + h - 1, x + w - 2, y + h, a); }
+		if (Ustawienia.u.ramka) rama(g, x, y, w, h, Ustawienia.kolor(Ustawienia.u.kolorRamki));
+	}
+	/** Ramka na jeden piksel, ze ściętym rogiem: brakuje dwóch pikseli i jeden stoi po skosie. */
+	static void rama(GuiGraphics g, int x, int y, int w, int h, int k) {
+		g.fill(x + 2, y, x + w - 2, y + 1, k); g.fill(x + 2, y + h - 1, x + w - 2, y + h, k); g.fill(x, y + 2, x + 1, y + h - 2, k); g.fill(x + w - 1, y + 2, x + w, y + h - 2, k);
+		g.fill(x + 1, y + 1, x + 2, y + 2, k); g.fill(x + w - 2, y + 1, x + w - 1, y + 2, k); g.fill(x + 1, y + h - 2, x + 2, y + h - 1, k); g.fill(x + w - 2, y + h - 2, x + w - 1, y + h - 1, k);
 	}
 
 	/** Czcionka dobrana do wielkości elementu, żeby litery trafiały w piksele ekranu. */

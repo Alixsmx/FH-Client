@@ -17,10 +17,14 @@ final class Proba {
 	private static void zrzut(String n) { System.out.println("FH-ZRZUT " + n); Minecraft mc = Minecraft.getInstance(); net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> { }); }
 
 	private static void tick(Minecraft mc) {
-		if (t < 0) { if (mc.screen instanceof TitleScreen && mc.getOverlay() == null) { t = 0; krok = 0; } return; }
+		if (t < 0) { if ((mc.screen instanceof TitleScreen || mc.screen instanceof Glowny) && mc.getOverlay() == null) { t = 0; krok = 0; } return; }
 		t++;
-		if (krok == 0 && t == 20) zrzut("0-start");
-		if (krok == 0 && t == 80) { krok = 1; mc.createWorldOpenFlows().createFreshLevel("proba" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null); return; }
+		if (krok == 0 && t == 30) zrzut("0-start");
+		if (krok == 0 && t == 40) mc.setScreen(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(mc.screen));
+		if (krok == 0 && t == 60) zrzut("serwery");
+		if (krok == 0 && t == 65) mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(null, mc.options));
+		if (krok == 0 && t == 85) zrzut("opcje");
+		if (krok == 0 && t == 95) { krok = 1; mc.createWorldOpenFlows().createFreshLevel("proba" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null); return; }
 		if (krok == 1) { if (mc.player == null || mc.screen != null) return; krok = 2; t = 0; Moduly.WSZYSTKIE.forEach(m -> m.u().wl = true); Ustawienia.u.celownik = 1; Staty.combo = 5; Staty.zasieg = 2.87; }
 		if (krok != 2) return;
 		if (t == 20) mc.getSingleplayerServer().execute(() -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0); p.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD)); p.getInventory().setItem(1, new ItemStack(Items.TOTEM_OF_UNDYING)); p.getInventory().setItem(2, new ItemStack(Items.ENDER_PEARL, 16)); });

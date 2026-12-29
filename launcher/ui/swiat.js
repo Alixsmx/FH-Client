@@ -12,8 +12,10 @@ const swiat = (() => {
   const B = 12;
   const losuj = ziarno => { let z = ziarno || 1; return () => (z = Math.imul(z ^ z >>> 15, 2246822519) + 0x9e3779b9 | 0, (z >>> 0) / 2 ** 32); };
   const jasn = (k, o) => { const n = parseInt(k.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v + o))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
-  function warstwy(p, w, h, kolumna, rzedy) {
-    const S = SCENY[scena(p)], los = losuj(parseInt(p.id.slice(0, 8), 16)), nowa = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); return [c, (k, x, y, a, b) => { g.fillStyle = k; g.fillRect(Math.round(x), Math.round(y), a, b); }, g]; };
+  const ciemniej = (k, m) => '#' + [1, 3, 5].map(i => Math.round(parseInt(k.slice(i, i + 2), 16) * m).toString(16).padStart(2, '0')).join('');
+  const LAMPKI = ['#ff5a52', '#ffc72e', '#6ff0b8', '#62b6ff', '#ff8fd0']; let choinka = [];
+  function warstwy(p, w, h, kolumna, rzedy, sw = '') {
+    const S0 = SCENY[scena(p)], S = sw === 'nowyrok' ? { ...S0, niebo: S0.niebo.map((k, i) => ciemniej(k, .42 + i * .05)) } : sw ? { ...S0, gora: '#eef6ff', snieg: true } : S0, los = losuj(parseInt(p.id.slice(0, 8), 16)), nowa = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); return [c, (k, x, y, a, b) => { g.fillStyle = k; g.fillRect(Math.round(x), Math.round(y), a, b); }, g]; };
     const [niebo, n, ng] = nowa(), pas = h * .8 / S.niebo.length, ziemia = h - rzedy * B;
     S.niebo.forEach((k, i) => { n(k, 0, i * pas, w, h); if (i) for (let x = 0; x < w; x += 2) for (const [o, sz] of [[2, .66], [4, .4], [6, .18]]) if (los() < sz) n(k, x, i * pas - o, 2, 2); });
     for (let i = 0; i < w / 5; i++) { ng.globalAlpha = (.2 + los() * .8) * .8; n('#fff', los() * w, los() ** 1.6 * h * .4, 1, 1); } ng.globalAlpha = 1;
@@ -32,22 +34,34 @@ const swiat = (() => {
       for (let q = 0; q < wy; q++) { const y = h - (wy - q) * B; blok(q < 2 ? S.ziemia : S.kamien, c * B, y, !q); if (q > 1 && los() < .16) for (let i = 0; i < 5; i++) gr(S.ruda, c * B + 2 + (los() * 4 | 0) * 2, y + 2 + (los() * 4 | 0) * 2, 2, 2); }
       const y = h - wy * B; if (od > 2 && los() < .34) for (let i = 0; i < 3; i++) gr(jasn(S.gora, -18), c * B + 1 + i * 4, y - 2 - (los() * 3 | 0), 2, 5); else if (od > 3 && los() < .1) { gr(S.kamien, c * B + 5, y - 7, 2, 7); gr(S.ruda, c * B + 4, y - 10, 4, 4); gr('#fff', c * B + 5, y - 9, 2, 2); }
     }
+    if (sw === 'swieta' && kolumna < w / B) { // choinka z prezentami obok postaci
+      const x = Math.round(kolumna * B - 62), y = ziemia; choinka = []; gr('#5b3a22', x - 3, y - 10, 6, 10);
+      for (let q = 0; q < 6; q++) { const sz = 46 - q * 7, yy = y - 18 - q * 10; gr('#14532d', x - sz / 2, yy, sz, 11); gr('#1d7a42', x - sz / 2, yy, sz, 4); gr('#eef6ff', x - sz / 2, yy, 6, 2); gr('#eef6ff', x + sz / 2 - 8, yy, 8, 2); for (let i = 0; i < 4 - q / 2; i++) choinka.push([x - sz / 2 + 4 + i * (sz - 8) / Math.max(1, 3 - q / 2), yy + 6]); }
+      gr('#ffd84d', x - 2, y - 84, 4, 14); gr('#ffd84d', x - 7, y - 79, 14, 4); [['#d7263d', '#fff', -30, 14], ['#2f7de1', '#ffd84d', 17, 12], ['#ffc72e', '#d7263d', 30, 9]].forEach(([k, t, o, s]) => { gr(k, x + o, y - s, s, s); gr(t, x + o + s / 2 - 1, y - s, 2, s); gr(t, x + o, y - s / 2 - 1, s, 2); });
+    }
     return { niebo, dal, las, grunt, ziemia };
   }
   // Mały obrazek na karcie profilu.
-  function mini(c, p, w = 160, h = 100) { const q = warstwy(p, w, h, 99, 1); c.width = w; c.height = h; const g = c.getContext('2d'); for (const k of ['niebo', 'dal', 'las', 'grunt']) g.drawImage(q[k], 0, 0); }
+  function mini(c, p, w = 160, h = 100) { const q = warstwy(p, w, h, 99, 1, ust('swieta', '1') === '1' ? okres() : ''); c.width = w; c.height = h; const g = c.getContext('2d'); for (const k of ['niebo', 'dal', 'las', 'grunt']) g.drawImage(q[k], 0, 0); }
 
-  const W = 480, H = 236, RZ = 4, KOL = 29; let el, pyl = [], ktory = '';
+  const W = 480, H = 236, RZ = 4, KOL = 27; let el, pyl = [], ktory = '', sw = '', rakiety = [];
   function rozmiar() { if (!el) return; const s = Math.max(el.clientWidth * 1.05 / W, el.clientHeight / H); el.style.setProperty('--s', s); el.style.setProperty('--grunt', RZ * B * s + 'px'); el.style.setProperty('--postac', `calc(50% + ${((KOL + .5) * B - W / 2) * s}px)`); }
   function pokaz(e, p) {
-    el = e; const k = p.id + scena(p); if (k === ktory) return rozmiar(); ktory = k; const q = warstwy(p, W, H, KOL, RZ); for (const n of ['niebo', 'dal', 'las', 'grunt']) { const c = $(`[data-w="${n}"]`, e); c.width = W; c.height = H; c.getContext('2d').drawImage(q[n], 0, 0); }
-    const c = $('[data-w="pyl"]', e); c.width = W; c.height = H; pyl = Array.from({ length: 34 }, () => ({ x: Math.random() * W, y: Math.random() * H, f: Math.random() * 7, m: .5 + Math.random() })); rozmiar();
+    el = e; const teraz = ust('swieta', '1') === '1' ? okres() : '', k = p.id + scena(p) + '|' + teraz; sw = teraz; if (k === ktory) return rozmiar(); ktory = k; const q = warstwy(p, W, H, KOL, RZ, sw); for (const n of ['niebo', 'dal', 'las', 'grunt']) { const c = $(`[data-w="${n}"]`, e); c.width = W; c.height = H; c.getContext('2d').drawImage(q[n], 0, 0); }
+    const c = $('[data-w="pyl"]', e); c.width = W; c.height = H; pyl = Array.from({ length: sw === 'swieta' ? 120 : 34 }, () => ({ x: Math.random() * W, y: Math.random() * H, f: Math.random() * 7, m: .5 + Math.random() })); rozmiar();
   }
   const spokoj = matchMedia('(prefers-reduced-motion:reduce)');
   setInterval(() => { // drobinki w powietrzu, 20 razy na sekundę i tylko w aktywnym oknie
-    if (!el || spokoj.matches || document.hidden || !document.hasFocus() || document.body.dataset.widok !== 'graj') return; const c = $('[data-w="pyl"]', el), g = c.getContext('2d'), [k, vx, vy] = SCENY[ktory.slice(12)].pyl, t = performance.now() / 1000; g.clearRect(0, 0, W, H); g.fillStyle = k;
+    if (!el || spokoj.matches || document.hidden || !document.hasFocus() || document.body.dataset.widok !== 'graj') return; const c = $('[data-w="pyl"]', el), g = c.getContext('2d'), [k, vx, vy] = sw === 'swieta' ? ['#ffffff', -.15, .55] : SCENY[ktory.slice(12).split('|')[0]].pyl, t = performance.now() / 1000; g.clearRect(0, 0, W, H); g.fillStyle = k;
     for (const q of pyl) { q.x = (q.x + vx * q.m + Math.sin(t + q.f) * .12 + W) % W; q.y = (q.y + vy * q.m + H) % H; g.globalAlpha = .25 + .55 * Math.abs(Math.sin(t * .8 + q.f)); g.fillRect(q.x | 0, q.y | 0, q.m > 1.1 ? 2 : 1, q.m > 1.1 ? 2 : 1); }
+    g.globalAlpha = 1; if (sw === 'swieta') choinka.forEach(([x, y], i) => { g.globalAlpha = Math.sin(t * 3 + i * 1.7) > -.2 ? 1 : .35; g.fillStyle = LAMPKI[i % 5]; g.fillRect(x | 0, y | 0, 3, 3); });
+    if (sw === 'nowyrok') {
+      if (Math.random() < .07 && rakiety.length < 7) rakiety.push({ x: 40 + Math.random() * (W - 80), y: H * .75, c: 18 + Math.random() * H * .3, k: LAMPKI[Math.random() * 5 | 0], t: 0, r: 26 + Math.random() * 22 });
+      for (const r of rakiety) { if (r.y > r.c) { r.y -= 5; for (let i = 0; i < 5; i++) { g.globalAlpha = 1 - i / 5; g.fillStyle = '#ffe9b0'; g.fillRect(r.x | 0, (r.y + i * 3) | 0, 2, 2); } continue; } r.t += .035; const q = Math.sqrt(r.t) * r.r; for (let i = 0; i < 44; i++) { const a = i * Math.PI / 22, d = q * (i % 2 ? .6 : 1); g.globalAlpha = Math.max(0, 1 - r.t * r.t) * (Math.random() < .85 ? 1 : .3); g.fillStyle = i % 2 ? '#fff' : r.k; g.fillRect((r.x + Math.cos(a) * d) / 2 << 1, (r.y + Math.sin(a) * d + r.t * r.t * 12) / 2 << 1, 2, 2); } }
+      rakiety = rakiety.filter(r => r.t < 1);
+    }
+    g.globalAlpha = 1;
   }, 50);
   addEventListener('resize', rozmiar); addEventListener('pointermove', e => { if (el && !spokoj.matches && document.body.dataset.widok === 'graj') el.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); });
-  return { pokaz, mini, rozmiar };
+  return { pokaz, mini, rozmiar, okres: () => sw };
 })();

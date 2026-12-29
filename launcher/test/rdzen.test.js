@@ -9,7 +9,7 @@ beforeEach(() => {
 });
 test('nowy profil ma paczkę FPS, serwery i ustawienia', async () => {
   const w = await R.utworz({ nazwa: ' PvP ', mc: '1.21.1', tryb: 'fps' }), f = R.folder(w.profil.id);
-  a.equal(w.profil.nazwa, 'PvP'); a.equal(w.brak.length, 10); a.ok(w.brak.includes('modernfix')); a.deepEqual(fs.readdirSync(path.join(f, 'mods')).filter(n => /iris|sodium/.test(n)), ['iris-1.jar', 'sodium-pin.jar']); a.equal(fs.readFileSync(path.join(f, 'servers.dat'), 'utf8'), 'S'); a.match(fs.readFileSync(path.join(f, 'options.txt'), 'utf8'), /renderDistance:8/);
+  a.equal(w.profil.nazwa, 'PvP'); a.equal(w.brak.length, 9); a.ok(w.brak.includes('modernfix')); a.deepEqual(fs.readdirSync(path.join(f, 'mods')).filter(n => /iris|sodium/.test(n)), ['iris-1.jar', 'sodium-pin.jar']); a.equal(fs.readFileSync(path.join(f, 'servers.dat'), 'utf8'), 'S'); a.match(fs.readFileSync(path.join(f, 'options.txt'), 'utf8'), /renderDistance:8/);
 });
 test('graj dopisuje profil do oficjalnego launchera i nie rusza cudzych', async () => {
   const { profil } = await R.utworz({ mc: '1.21.1' }), w = await R.przygotuj(profil.id), l = json(path.join(mc, 'launcher_profiles.json')), p = l.profiles['fhclient-' + profil.id];
@@ -55,4 +55,8 @@ test('lista elementów HUD-u jest taka sama w launcherze i w modzie', () => {
   const j = fs.readFileSync(path.join(__dirname, '../../mod/src/main/java/app/fhclient/Moduly.java'), 'utf8'), HUD = new Function(fs.readFileSync(path.join(__dirname, '../ui/hud.js'), 'utf8') + ';return HUD')();
   const m = [...j.matchAll(/(new Modul|new Przedmioty|super)\("(\w+)", Ikony\.\w+, "([^"]+)", "[^"]+", (true|false)(?:, (true|false))?, ([.\d]+)f, ([.\d]+)f/g)].map(([, r, id, n, x, y, px, py]) => [id, n, r === 'new Przedmioty' ? false : x === 'true', (r === 'new Przedmioty' ? x : y) === 'true', +px, +py]);
   a.deepEqual(HUD.map(h => [h[0], h[2], h[3], h[4], h[5], h[6]]), m); a.equal(m.length, 27);
+});
+test('Veinminer dodany kiedyś automatycznie znika przed startem', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1' }), f = path.join(R.folder(id), 'mods'); fs.writeFileSync(path.join(f, 'veinminer-fabric-2.jar'), 'x'); fs.writeFileSync(path.join(f, 'silk-all-1.jar'), 'x'); R.zmien(id, { mialPaczke: [...R.profil(id).mialPaczke, 'veinminer'] });
+  const p = await R.przedStartem(id); a.equal(p.menu, true); a.ok(!fs.readdirSync(f).some(n => /veinminer|silk/.test(n))); fs.writeFileSync(path.join(f, 'veinminer-fabric-2.jar'), 'x'); await R.przedStartem(id); a.ok(fs.existsSync(path.join(f, 'veinminer-fabric-2.jar')), 'dodany ręcznie zostaje');
 });

@@ -87,8 +87,9 @@ final class Menu extends Ekran {
 			}
 			default -> {
 				kolory(t("Kolor menu", "Menu color"), () -> u.kolor, k -> u.kolor = k); kolory(t("Kolor napisów", "Text color"), () -> u.tecza ? -1 : u.kolorHud, k -> { u.kolorHud = k; u.tecza = false; });
+				kolory(t("Kolor ramek", "Frame color"), () -> u.kolorRamki, k -> u.kolorRamki = k); wl(t("Ramka elementów", "HUD frame"), () -> u.ramka, b -> u.ramka = b); wl(t("Menu gry w stylu FH", "FH style game menus"), () -> u.naszeMenu, b -> u.naszeMenu = b);
 				wl(t("Tęczowe napisy", "Rainbow text"), () -> u.tecza, b -> u.tecza = b); wl(t("Gładka czcionka", "Smooth font"), () -> u.gladka, b -> u.gladka = b);
-				wl(t("Cień napisów", "Text shadow"), () -> u.cien, b -> u.cien = b); wybor(t("Język", "Language"), () -> t("Polski", "English"), k -> { u.angielski = !u.angielski; zbuduj(); });
+				wl(t("Cień napisów", "Text shadow"), () -> u.cien, b -> u.cien = b); wl(t("Znaczek FH przy nicku", "FH badge by your name"), () -> u.znaczek, b -> u.znaczek = b); wybor(t("Język", "Language"), () -> t("Polski", "English"), k -> { u.angielski = !u.angielski; zbuduj(); });
 				suwak(t("Tło elementów", "HUD background"), 0, 100, "%", () -> u.tlo, v -> u.tlo = v); suwak(t("Wielkość HUD-u", "HUD size"), 50, 200, "%", () -> u.wielkosc, v -> u.wielkosc = v);
 				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Domyślny HUD", "Default HUD"), 2, () -> Moduly.WSZYSTKIE.forEach(Modul::domyslnie));
 			}
@@ -152,7 +153,7 @@ final class Menu extends Ekran {
 		g.fill(0, 0, width, height, minecraft.player == null ? 0xFF161619 : (int) (we * 0x8C) << 24);
 		Rys r = Rys.start(g, minecraft); double a = Rys.mysz(minecraft, mx), b = Rys.mysz(minecraft, my);
 		w = Math.min(800, r.w - 24); h = Math.min(456, r.h - 24); x = (r.w - w) / 2; y = (r.h - h) / 2 + Math.round((1 - we) * 14);
-		r.prost(x, y, w, h, 18, PANEL); bok(r, a, b, kolor, mx, my);
+		r.ramka(x, y, w, h, 18, PANEL, 0xFF6A6A74); bok(r, a, b, kolor, mx, my);
 		int gx = x + BOK + 18, gw = w - BOK - 36, gy = y + 62, gh = h - 74;
 		String tyt = modul != null ? modul.nazwa() : !szukaj.isEmpty() ? szukaj : zakladki()[zakladka]; int tx = gx;
 		if (modul != null) { r.ikona(Ikony.CARET_LEFT, gx + 6, y + 31, kolor); tx += 20; } r.tytul(r.utnij(tyt, 200, true), tx, y + 31, BIALY);
@@ -177,7 +178,7 @@ final class Menu extends Ekran {
 			r.gruby(p.nazwa, p.x + 62, p.y + 25, CZARNY); r.tekst(r.utnij(t("Przeciągnij każdy element tam, gdzie ma być. W grze: klawisz H", "Drag every element to where you want it. In game: H key"), p.w - 80, false), p.x + 62, p.y + 40, 0xCC000000); return;
 		}
 		if (p.rodzaj.equals("celownik")) { celowniki(r, p, a, b, kolor); return; }
-		r.prost(p.x, p.y, p.w, p.h, 10, zywe ? Rys.miks(KARTA, NAD, p.nad) : KARTA);
+		r.ramka(p.x, p.y, p.w, p.h, 8, zywe ? Rys.miks(KARTA, NAD, p.nad) : KARTA, zywe ? Rys.miks(0xFF35353B, BIALY, p.nad * .8f) : 0xFF2A2A2F);
 		switch (p.rodzaj) {
 			case "modul" -> {
 				r.prost(p.x + 11, sy - 17, 34, 34, 10, Rys.miks(POLE, kolor, p.anim)); r.ikona(p.ikona, p.x + 28, sy, Rys.miks(CICHY, CZARNY, p.anim)); int max = p.w - 72;
@@ -190,7 +191,7 @@ final class Menu extends Ekran {
 			case "suwak" -> { String s = p.wartosc.get(); r.tekst(p.nazwa, p.x + 14, p.y + 17, BIALY); r.gruby(s, pr - r.szerG(s), p.y + 17, kolor); int t0 = p.x + 16, sz = p.w - 32, q = (int) Math.round(sz * p.ile.getAsDouble()); r.prost(t0, p.y + 33, sz, 4, 2, POLE); if (q > 4) r.prost(t0, p.y + 33, q, 4, 2, kolor); r.kolo(t0 + q, p.y + 35, p == suwak ? 7 : 6, BIALY); }
 			case "akcja" -> { r.ikona(p.ikona, p.x + 21, sy, kolor); r.gruby(r.utnij(p.nazwa, p.w - 48, true), p.x + 36, sy, BIALY); }
 			case "liczba" -> { r.tytul(p.wartosc.get(), p.x + 14, p.y + 32, kolor); r.tekst(r.utnij(p.nazwa, p.w - 28, false), p.x + 14, p.y + 56, CICHY); }
-			case "kolory" -> { r.tekst(p.nazwa, p.x + 14, sy, BIALY); int n = Ustawienia.KOLORY.length, k = p.x + p.w - 12 - n * 26; for (int i = 0; i < n; i++) { int cx = k + i * 26 + 13; if (p.nr.getAsInt() == i) { r.kolo(cx, sy, 11, BIALY); r.kolo(cx, sy, 9, KARTA); } r.kolo(cx, sy, p.nr.getAsInt() == i ? 7 : 8, Ustawienia.kolor(i)); } }
+			case "kolory" -> { r.tekst(p.nazwa, p.x + 14, sy, BIALY); int n = Ustawienia.KOLORY.length, k = p.x + p.w - 12 - n * 26; for (int i = 0; i < n; i++) { int cx = k + i * 26 + 13; if (p.nr.getAsInt() == i) { r.kolo(cx, sy, 11, BIALY); r.kolo(cx, sy, 10, KARTA); } r.kolo(cx, sy, p.nr.getAsInt() == i ? 7 : 8, Ustawienia.kolor(i)); } }
 			default -> { }
 		}
 	}
@@ -214,7 +215,7 @@ final class Menu extends Ekran {
 			for (int k = 0; k < sw / 12; k++) { int o = (k * 7 + 3) % 5; g.fill(sx + k * 12 + o, dol - 24, sx + k * 12 + o + 4, dol - 22, kolor); if (k % 3 == 1) g.fill(sx + k * 12, dol - 17 + o, sx + k * 12 + 4, dol - 13 + o, 0x22FFFFFF); }
 			if (minecraft.player != null) { int cx = sx + sw / 2; r.wGrze(() -> InventoryScreen.renderEntityInInventoryFollowsMouse(g, r.gra(cx - 60), r.gra(gora + 8), r.gra(cx + 60), r.gra(dol - 18), Math.max(4, r.gra(Math.round((wn - 34) / 2.25f))), .0625f, mx, my, minecraft.player)); }
 		}
-		r.tytul("FH", sx + 16, sy + 29, kolor); r.tytul("Client", sx + 16 + r.f.width(Rys.t("FH ", "tytul", r.p)), sy + 29, BIALY);
+		Glowny.logo(r, sx + 16, sy + 29, kolor);
 		String[] z = zakladki();
 		for (int i = 0; i < z.length; i++) {
 			int by = y + 62 + i * 32; boolean w = i == zakladka && szukaj.isEmpty(), n = a >= sx && a < sx + sw && b >= by && b < by + 32; if (w) r.prost(sx + 8, by, sw - 16, 28, 9, kolor); else if (n) r.prost(sx + 8, by, sw - 16, 28, 9, 0xFF222226);
