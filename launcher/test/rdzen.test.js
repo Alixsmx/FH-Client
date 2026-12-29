@@ -54,7 +54,7 @@ test('układ HUD-u zapisuje się tam, gdzie czyta go gra, i nie psuje reszty ust
 test('lista elementów HUD-u jest taka sama w launcherze i w modzie', () => {
   const j = fs.readFileSync(path.join(__dirname, '../../mod/src/main/java/app/fhclient/Moduly.java'), 'utf8'), HUD = new Function(fs.readFileSync(path.join(__dirname, '../ui/hud.js'), 'utf8') + ';return HUD')();
   const m = [...j.matchAll(/(new Modul|new Przedmioty|super)\("(\w+)", Ikony\.\w+, "([^"]+)", "[^"]+", (true|false)(?:, (true|false))?, ([.\d]+)f, ([.\d]+)f/g)].map(([, r, id, n, x, y, px, py]) => [id, n, r === 'new Przedmioty' ? false : x === 'true', (r === 'new Przedmioty' ? x : y) === 'true', +px, +py]);
-  a.deepEqual(HUD.map(h => [h[0], h[2], h[3], h[4], h[5], h[6]]), m); a.equal(m.length, 27);
+  a.deepEqual(HUD.map(h => [h[0], h[2], h[3], h[4], h[5], h[6]]), m); a.equal(m.length, 35);
 });
 test('Veinminer dodany kiedyś automatycznie znika przed startem', async () => {
   const { profil: { id } } = await R.utworz({ mc: '1.21.1' }), f = path.join(R.folder(id), 'mods'); fs.writeFileSync(path.join(f, 'veinminer-fabric-2.jar'), 'x'); fs.writeFileSync(path.join(f, 'silk-all-1.jar'), 'x'); R.zmien(id, { mialPaczke: [...R.profil(id).mialPaczke, 'veinminer'] });

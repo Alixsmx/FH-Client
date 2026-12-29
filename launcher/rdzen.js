@@ -8,13 +8,21 @@ const FOLDERY = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpac
 const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra'];
 // Nvidium rysuje świat na kartach NVIDIA (GTX 16xx, RTX) dużo szybciej, ale wymaga konkretnej wersji Sodium. Włącza go gracz w ustawieniach profilu.
 const TURBO = 'nvidium';
-const JVM = '-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M';
+const MAKS_OPCJE = { simulationDistance: 5, particles: 2, renderClouds: '"false"', entityShadows: false, ao: false, biomeBlendRadius: 0, entityDistanceScaling: 0.5, graphicsMode: 0, graphicsPreset: '"custom"', cutoutLeaves: false, maxAnisotropyBit: 0, weatherRadius: 3, enableVsync: false, maxFps: 260 };
+// Rzeczy, które Sodium i Sodium Extra potrafią wyłączyć, a gra bez nich dalej wygląda normalnie.
+const MAKS_SODIUM = { quality: { weather_quality: 'FAST', leaves_quality: 'FAST', enable_vignette: false }, performance: { animate_only_visible_textures: true, use_entity_culling: true, use_fog_occlusion: true, use_block_face_culling: true } };
+const MAKS_EXTRA = { animation_settings: { animation: false }, particle_settings: { rain_splash: false }, detail_settings: { stars: false, rain_snow: false } };
+const MAKS_BEZ = /^(iris|entitytexturefeatures|entity_texture_features)/i;
+const JVM = '-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+ParallelRefProcEnabled -XX:+PerfDisableSharedMem';
+// Wygląd całego HUD-u: [domyślnie, od, do], te same nazwy co w Ustawienia.java.
+const HUD_OGOLNE = { wielkosc: [100, 50, 200], tlo: [70, 0, 100], ramka: [true], ramkaStyl: [0, 0, 3], kolorHud: [0, 0, 7], kolorRamki: [0, 0, 7], kolorTla: [0, 0, 5], tecza: [false], cien: [true], szczyt: [true] };
 const TRYBY = {
   fps: { renderDistance: 8, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 2, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.75 },
   pvp: { renderDistance: 12, simulationDistance: 6, entityShadows: false, particles: 1, mipmapLevels: 4, biomeBlendRadius: 1, entityDistanceScaling: 1.0 },
   ladny: { renderDistance: 32, simulationDistance: 10, entityShadows: true, particles: 0, mipmapLevels: 4, biomeBlendRadius: 2, entityDistanceScaling: 1.0 },
 };
 
+const DOLACZ = path.join('config', 'fhclient-dolacz.txt');
 const bezpieczna = n => { const b = path.basename(String(n).replace(/\\/g, '/')); if (!b || b.startsWith('.') || /[<>:"|?*\x00-\x1f]/.test(b)) throw new Error('Zła nazwa pliku: ' + n); return b; };
 const czytaj = (p, brak) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return brak; } };
 // Zapis przez plik tymczasowy: zanik prądu nie zostawi połowy pliku.
@@ -95,6 +103,52 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     const x = zawartosc(id).find(x => /^nvidium/i.test(x.plik)); if (!wl) { if (x) await wyrzuc(id, 'mod', x.plik); zmien(id, { turbo: false }); return []; }
     await instaluj(id, TURBO, 'mod'); zmien(id, { turbo: true }); const u = await pogodz(id); postep(null); if (!zawartosc(id).some(x => /^nvidium/i.test(x.plik) && x.wlaczony)) { zmien(id, { turbo: false }); throw new Error('Nvidium nie pasuje do modów na tej wersji gry'); } return u;
   }
+  /** Tryb MAX FPS: wyłącza ozdoby i mody od shaderów. Poprzednie ustawienia wracają po wyłączeniu. */
+  async function maks(id, wl) {
+    const d = gdzie(id), p = profil(id), kopia = path.join(d, 'fh-przed-maks.json'), PLIKI = ['options.txt', 'config/sodium-options.json', 'config/sodium-extra-options.json'];
+    if (wl === !!p.maks) return p;
+    if (wl) {
+      const k = { pliki: {}, mody: [] }; for (const n of PLIKI) try { k.pliki[n] = fs.readFileSync(path.join(d, n), 'utf8'); } catch { k.pliki[n] = null; }
+      const o = (k.pliki['options.txt'] ?? '').split(/\r?\n/).filter(Boolean), nowe = { ...MAKS_OPCJE }; const w = o.map(l => { const i = l.indexOf(':'), n = l.slice(0, i); if (!(n in nowe)) return l; const x = `${n}:${nowe[n]}`; delete nowe[n]; return x; });
+      const scal = (a, b) => { const r = { ...a }; for (const [x, y] of Object.entries(b)) r[x] = y && typeof y === 'object' ? scal(r[x] ?? {}, y) : y; return r; };
+      for (const x of zawartosc(id)) if (x.typ === 'mod' && x.wlaczony && MAKS_BEZ.test(x.plik)) { await przelacz(id, 'mod', x.plik, false); k.mody.push(x.plik); }
+      zapisz(kopia, k); fs.writeFileSync(path.join(d, 'options.txt'), [...w, ...Object.entries(nowe).map(([a, b]) => `${a}:${b}`)].join('\n') + '\n');
+      for (const [n, z] of [[PLIKI[1], MAKS_SODIUM], [PLIKI[2], MAKS_EXTRA]]) zapisz(path.join(d, n), scal(czytaj(path.join(d, n), {}), z));
+    } else {
+      const k = czytaj(kopia, { pliki: {}, mody: [] }); for (const n of PLIKI) if (k.pliki[n] != null) fs.writeFileSync(path.join(d, n), k.pliki[n]); else if (n !== 'options.txt') fs.rmSync(path.join(d, n), { force: true });
+      for (const n of k.mody) await przelacz(id, 'mod', n, true).catch(() => {}); fs.rmSync(kopia, { force: true });
+    }
+    return zmien(id, { maks: wl });
+  }
+
+  // ── Mody na serwery i dołączanie do serwera znajomego ──
+  async function zProjektu(projekt, mc, bylo = new Set()) {
+    const w = await najnowsza(projekt, 'mod', mc); if (!w) throw new Error(`Ten mod nie ma wersji na Fabric ${mc}`); if (bylo.has(w.project_id)) return []; bylo.add(w.project_id);
+    const i = await json(`${MODRINTH}/project/${w.project_id}`), f = w.files.find(f => f.primary) ?? w.files[0], l = [opisModa(i, w, f)];
+    for (const d of w.dependencies ?? []) if (d.dependency_type === 'required' && d.project_id) l.push(...await zProjektu(d.project_id, mc, bylo)); return l;
+  }
+  const opisModa = (i, w, f) => ({ projekt: w.project_id, wersja: w.id, nazwa: i.title, ikona: i.icon_url, plik: bezpieczna(f.filename), url: f.url, sha512: f.hashes.sha512, klient: i.client_side !== 'unsupported', serwer: i.server_side !== 'unsupported' });
+  /** Własny plik .jar: jeśli jest też na Modrincie, znajomi pobiorą go stamtąd. */
+  async function zPliku(p, o) {
+    const sha512 = crypto.createHash('sha512').update(fs.readFileSync(p)).digest('hex'), w = await json(`${MODRINTH}/version_file/${sha512}?algorithm=sha512`).catch(() => null), f = w?.files?.find(f => f.hashes.sha512 === sha512);
+    if (f) return { ...opisModa(await json(`${MODRINTH}/project/${w.project_id}`), w, f), plik: bezpieczna(p) };
+    return { projekt: '', wersja: '', nazwa: o.name ?? o.id, ikona: null, plik: bezpieczna(p), url: null, sha512, klient: o.environment !== 'server', serwer: o.environment !== 'client' };
+  }
+  const MODY = { zProjektu, zPliku, pobierz: (m, cel) => pobierzPlik({ url: m.url, hashes: { sha512: m.sha512 } }, cel) };
+
+  /** Który profil wejdzie na ten serwer i czego mu brakuje. */
+  function planWejscia(r) {
+    const p = profile().filter(p => p.mc === r.mc && p.fabric).sort((a, b) => b.grany - a.grany)[0], s = p ? spis(p.id) : {}, z = p ? zawartosc(p.id) : [], ma = m => z.some(x => x.typ === 'mod' && x.wlaczony && (x.plik === m.plik || (m.projekt && x.projekt === m.projekt && s[x.projekt].wersja === m.wersja)));
+    const brak = (r.mody ?? []).filter(m => !ma(m)); return { profil: p ?? null, pobrac: brak.filter(m => m.projekt && m.wersja && m.url), reczne: brak.filter(m => !(m.projekt && m.wersja && m.url)) };
+  }
+  async function wejdz(r) {
+    let { profil: p } = planWejscia(r); p ??= (await utworz({ nazwa: r.nazwa, mc: r.mc })).profil; const { pobrac } = planWejscia(r);
+    for (const m of pobrac) { const x = zawartosc(p.id).find(x => x.projekt === m.projekt && !x.wlaczony); if (x) await przelacz(p.id, 'mod', x.plik, true); await instaluj(p.id, m.projekt, 'mod', new Set(), { wersja: m.wersja, przez: 'serwer' }); }
+    fs.mkdirSync(path.join(gdzie(p.id), 'config'), { recursive: true }); fs.writeFileSync(path.join(gdzie(p.id), DOLACZ), `${r.nazwa}.FHclient\n${Date.now()}\n`); return p;
+  }
+  /** Gra poprosiła o ponowne włączenie, bo pobrała mody serwera. */
+  function wraca(id) { const f = path.join(gdzie(id), DOLACZ); try { const [n, t, co] = fs.readFileSync(f, 'utf8').split('\n'); if (co !== 'restart' || Date.now() - t > 600000) return null; fs.writeFileSync(f, `${n}\n${Date.now()}\n`); return n; } catch { return null; } }
+
   /** Sam mod do wskazanego folderu, dla serwerów. */
   async function modDo(slug, mc, folder, bylo = new Set()) { const w = await najnowsza(slug, 'mod', mc); if (!w || bylo.has(w.project_id)) return; bylo.add(w.project_id); const f = w.files.find(f => f.primary) ?? w.files[0]; await pobierzPlik(f, path.join(folder, bezpieczna(f.filename))); for (const d of w.dependencies ?? []) if (d.dependency_type === 'required' && d.project_id) await modDo(d.project_id, mc, folder, bylo); }
 
@@ -163,7 +217,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   async function aktualizuj(id) {
     let ile = 0; const l = zawartosc(id).filter(x => x.projekt && x.wlaczony), jest = new Set(l.map(x => x.projekt));
     for (const [i, x] of l.entries()) {
-      if (jest.has(spis(id)[x.projekt]?.przez)) continue; // wersję wybiera mod, który tego wymaga, np. Iris dla Sodium
+      const przez = spis(id)[x.projekt]?.przez; if (przez === 'serwer' || jest.has(przez)) continue; // wersję wybiera mod, który tego wymaga, np. Iris dla Sodium
       postep({ tekst: 'Sprawdzam: ' + x.tytul, ile: i / l.length }); const przed = spis(id)[x.projekt]?.wersja;
       try { await instaluj(id, x.projekt, x.typ); } catch {} if (spis(id)[x.projekt]?.wersja !== przed) ile++;
     }
@@ -234,17 +288,18 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   const plikHud = id => (profil(id), path.join(gdzie(id), 'config', 'fhclient.json'));
   function hud(id) {
     const d = czytaj(plikHud(id), {}); let gui = 0; try { gui = +/^guiScale:(\d+)/m.exec(fs.readFileSync(path.join(gdzie(id), 'options.txt'), 'utf8'))?.[1] || 0; } catch {}
-    return { hud: d.hud ?? {}, wielkosc: d.wielkosc ?? 100, tlo: d.tlo ?? 70, ramka: d.ramka ?? true, gui };
+    return { hud: d.hud ?? {}, gui, ...Object.fromEntries(Object.entries(HUD_OGOLNE).map(([k, [x]]) => [k, d[k] ?? x])) };
   }
-  function zapiszHud(id, h) {
+  function zapiszHud(id, h, ogolne = {}) {
     const n = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(+v) ? +v : a)), c = {};
     for (const [k, v] of Object.entries(h)) if (/^[a-z]{2,12}$/.test(k)) c[k] = { wl: !!v.wl, x: n(v.x, 0, 1), y: n(v.y, 0, 1), s: n(v.s, .5, 3), kolor: Math.round(n(v.kolor, -1, 7)), bezTla: !!v.bezTla };
-    const p = plikHud(id), d = czytaj(p, {}); zapisz(p, { ...d, hud: { ...d.hud, ...c } });
+    const o = {}; for (const [k, [x, a, b]] of Object.entries(HUD_OGOLNE)) if (ogolne[k] !== undefined) o[k] = typeof x === 'boolean' ? !!ogolne[k] : Math.round(n(ogolne[k], a, b));
+    const p = plikHud(id), d = czytaj(p, {}); zapisz(p, { ...d, ...o, hud: { ...d.hud, ...c } });
   }
 
   /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
   async function przedStartem(id) { const p = profil(id); await uzupelnij(id); const uwagi = p.fabric ? await pogodz(id).catch(() => []) : []; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
 
-  return { zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  return { MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS };

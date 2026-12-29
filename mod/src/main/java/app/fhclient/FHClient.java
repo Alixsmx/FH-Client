@@ -25,7 +25,8 @@ import org.slf4j.LoggerFactory;
 public final class FHClient implements ClientModInitializer {
 	static final Logger LOG = LoggerFactory.getLogger("FH Client");
 	private static KeyMapping menu, zoom, edytor;
-	private static int fovPrzed = -1;
+	private static int fovPrzed = -1; private static boolean poStarcie;
+	private static final boolean PROBA = Boolean.getBoolean("fhclient.proba"); static long hudCzas; static int hudKlatki;
 
 	@Override
 	public void onInitializeClient() {
@@ -46,7 +47,7 @@ public final class FHClient implements ClientModInitializer {
 			else if (ekran instanceof TitleScreen) { if (Ustawienia.u.naszeMenu) mc.execute(() -> { if (mc.screen == ekran) mc.setScreen(new Glowny()); }); else Screens.getButtons(ekran).add(przycisk(mc, ekran, w - 84, 4, 80)); }
 			if (Ustawienia.u.naszeMenu && ekran.getClass().getName().startsWith("net.minecraft.") && !(ekran instanceof TitleScreen) && (mc.level == null || ekran instanceof PauseScreen)) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> Glowny.naklejka(g, mc, e));
 		});
-		if (Boolean.getBoolean("fhclient.proba")) try { Class.forName("app.fhclient.Proba").getDeclaredMethod("start").invoke(null); } catch (ReflectiveOperationException e) { LOG.info("Bez próby"); }
+		if (PROBA) try { Class.forName("app.fhclient.Proba").getDeclaredMethod("start").invoke(null); } catch (ReflectiveOperationException e) { LOG.info("Bez próby"); }
 	}
 
 	/** Pod ostatnim przyciskiem menu pauzy; gdy się nie mieści, w rogu. */
@@ -62,6 +63,7 @@ public final class FHClient implements ClientModInitializer {
 	private static void tick(Minecraft mc) {
 		Staty.tick(mc);
 		Ustawienia.odswiez();
+		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
 		while (edytor.consumeClick()) if (mc.screen == null) mc.setScreen(new EdytorHud(null));
 		while (menu.consumeClick()) if (mc.screen == null) mc.setScreen(new Menu(null));
 		if (mc.player != null && Ustawienia.u.sprint && mc.screen == null) mc.options.keySprint.setDown(true);
@@ -73,7 +75,11 @@ public final class FHClient implements ClientModInitializer {
 	}
 	private static void oddal(Minecraft mc) { if (fovPrzed >= 0) { mc.options.fov().set(fovPrzed); fovPrzed = -1; } }
 
-	private static void hud(GuiGraphics g) {
+	/** Pełna jasność: gra pokazuje jaskinie jak w dzień. wl = false na chwilę zapisu ustawień i po wyłączeniu. */
+	public static void jasnosc(net.minecraft.client.Options o, boolean wl) { if (Ustawienia.u.jasno) ((app.fhclient.mixin.OpcjaMixin) (Object) o.gamma()).fhclient$ustaw(wl ? 15.0 : Ustawienia.u.jasnoscPrzed); }
+
+	private static void hud(GuiGraphics g) { if (!PROBA) { rysujHud(g); return; } long t = System.nanoTime(); rysujHud(g); hudCzas += System.nanoTime() - t; hudKlatki++; }
+	private static void rysujHud(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return;
 		Staty.klatka(mc);
 		if (mc.options.hideGui || mc.screen instanceof EdytorHud) return;

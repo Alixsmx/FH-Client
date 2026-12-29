@@ -1,1 +1,1 @@
-{ "required": true, "package": "app.fhclient.mixin", "compatibilityLevel": "JAVA_21", "client": ["CelownikMixin", "EkranMixin", "ListaGraczyMixin"], "injectors": { "defaultRequire": 1 } }
+{ "required": true, "package": "app.fhclient.mixin", "compatibilityLevel": "JAVA_21", "client": ["AdresMixin", "CelownikMixin", "EkranMixin", "LaczenieMixin", "ListaGraczyMixin", "OpcjaMixin", "ZapisOpcjiMixin"], "injectors": { "defaultRequire": 1 } }

@@ -11,7 +11,7 @@ Klient Minecrafta z paczką modów na FPS-y, wbudowanym Modrinthem i własnym me
 - Profile na każdą wersję gry. Mody FPS dobierają się same i nie wykluczają się nawzajem.
 - Menu w grze na 1.21 - 1.21.11: prawy Shift albo przycisk pod Escape. Układanie HUD-u: H. Zoom: C.
 - Wymaga konta premium i oficjalnego launchera Minecrafta, przez który się logujesz.
-- Własne serwery na Twoim komputerze z adresem dla znajomych, szafa ze skinami i konsola gry.
+- Własne serwery na Twoim komputerze z adresem typu Alix.FHclient i modami, które znajomi pobierają sami. Do tego szafa ze skinami i konsola gry.
 - Przy każdym starcie sam pobiera nową wersję.
 
 ## Nowa wersja

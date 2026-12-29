@@ -1,3 +1,16 @@
+## 1.4.0
+
+- serwery mają normalne adresy: nazwij serwer Alix, a znajomi wpiszą Alix.FHclient
+- mody na serwer: dodajesz je z Modrintha albo z pliku, a znajomy po wejściu klika Pobierz i dostaje je sam
+- Dołącz do znajomego w launcherze: wpisujesz adres, a FH Client dobiera wersję, mody i włącza grę
+- skiny na serwerze pokazuje SkinsRestorer, dodaje się sam
+- przycisk MAX FPS przy Graj: wyłącza ozdoby i mody od shaderów, a drugi klik przywraca Twoje ustawienia
+- HUD: 4 kształty ramek, kolory tła, ramek i napisów, gotowe motywy i 8 nowych elementów
+- licznik FPS może pokazywać szczyt, czyli najszybsze klatki, albo średnią
+- w grze: prawdziwa pełna jasność i dźwięk trafienia
+
+Pobierz **FHClient-Setup-1.4.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 1.3.0
 
 - status na Discordzie: znajomi widzą, że grasz przez FH Client, w jaką wersję i jak długo. Wyłączysz go w Ustawieniach

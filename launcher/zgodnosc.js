@@ -37,4 +37,4 @@ function konflikty(mody) {
   }
   return w;
 }
-module.exports = { konflikty, pasuje, porownaj };
+module.exports = { opis, konflikty, pasuje, porownaj };

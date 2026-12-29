@@ -59,13 +59,14 @@ final class Menu extends Ekran {
 				Pole p = nowe("celownik", "", 1, 84); p.nr = () -> u.celownik; p.wybierz = k -> u.celownik = k;
 				suwak(t("Wielkość", "Size"), 1, 12, "", () -> u.celownikWielkosc, v -> u.celownikWielkosc = v); suwak(t("Przerwa", "Gap"), 0, 8, "", () -> u.celownikPrzerwa, v -> u.celownikPrzerwa = v);
 				wl(t("Znacznik trafienia", "Hit marker"), () -> u.znacznik, b -> u.znacznik = b);
+				wl(t("Dźwięk trafienia", "Hit sound"), () -> u.dzwiek, b -> u.dzwiek = b);
 			}
 			case 3 -> {
 				wl(t("Automatyczny sprint", "Auto sprint"), () -> u.sprint, b -> { u.sprint = b; if (!b) o.keySprint.setDown(false); });
 				wl(t("Ciągłe skradanie", "Always sneak"), () -> u.skradanie, b -> { u.skradanie = b; if (!b) o.keyShift.setDown(false); });
 				wl(t("Bez trzęsienia po ciosie", "No hurt shake"), () -> o.damageTiltStrength().get() == 0, b -> zmien(o.damageTiltStrength(), b ? 0.0 : 1.0));
 				wl(t("Bez bujania kamery", "No view bobbing"), () -> !o.bobView().get(), b -> zmien(o.bobView(), !b));
-				wl(t("Pełna jasność", "Max brightness"), () -> o.gamma().get() >= 1, b -> zmien(o.gamma(), b ? 1.0 : .5));
+				wl(t("Pełna jasność", "Fullbright"), () -> u.jasno, b -> { if (b) { u.jasnoscPrzed = Math.min(1, o.gamma().get()); u.jasno = true; FHClient.jasnosc(o, true); } else { FHClient.jasnosc(o, false); u.jasno = false; } });
 				wl(t("Stałe FOV przy biegu", "Static FOV"), () -> o.fovEffectScale().get() == 0, b -> zmien(o.fovEffectScale(), b ? 0.0 : 1.0));
 				wl(t("Ramka przy niskim HP", "Low health border"), () -> u.niskieHp, b -> u.niskieHp = b);
 				info(t("Menu", "Menu"), () -> t("prawy Shift", "right Shift")); info(t("Układanie HUD-u", "Arrange HUD"), () -> "H"); info(t("Przybliżenie", "Zoom"), () -> "C");
@@ -77,6 +78,7 @@ final class Menu extends Ekran {
 				suwak(t("Zasięg bytów", "Entity distance"), 50, 500, "%", () -> (int) Math.round(o.entityDistanceScaling().get() * 100), v -> zmien(o.entityDistanceScaling(), Math.round(v / 25.0) * .25));
 				suwak(t("Limit FPS", "FPS limit"), 3, 26, "0", () -> o.framerateLimit().get() / 10, v -> zmien(o.framerateLimit(), v * 10));
 				wl(t("Cienie bytów", "Entity shadows"), () -> o.entityShadows().get(), b -> zmien(o.entityShadows(), b)); wl("V-Sync", () -> o.enableVsync().get(), b -> zmien(o.enableVsync(), b));
+				wybor(t("Licznik FPS", "FPS counter"), () -> u.szczyt ? t("Szczyt", "Peak") : t("Średnia", "Average"), k -> u.szczyt = !u.szczyt);
 				wybor(t("Cząsteczki", "Particles"), () -> new String[]{t("Wszystkie", "All"), t("Mniej", "Decreased"), t("Minimum", "Minimal")}[o.particles().get().ordinal()], k -> zmien(o.particles(), kolejny(o.particles().get(), k)));
 				wybor(t("Chmury", "Clouds"), () -> new String[]{t("Brak", "Off"), t("Szybkie", "Fast"), t("Ładne", "Fancy")}[o.cloudStatus().get().ordinal()], k -> zmien(o.cloudStatus(), kolejny(o.cloudStatus().get(), k)));
 			}
@@ -87,7 +89,8 @@ final class Menu extends Ekran {
 			}
 			default -> {
 				kolory(t("Kolor menu", "Menu color"), () -> u.kolor, k -> u.kolor = k); kolory(t("Kolor napisów", "Text color"), () -> u.tecza ? -1 : u.kolorHud, k -> { u.kolorHud = k; u.tecza = false; });
-				kolory(t("Kolor ramek", "Frame color"), () -> u.kolorRamki, k -> u.kolorRamki = k); wl(t("Ramka elementów", "HUD frame"), () -> u.ramka, b -> u.ramka = b); wl(t("Menu gry w stylu FH", "FH style game menus"), () -> u.naszeMenu, b -> u.naszeMenu = b);
+				kolory(t("Kolor ramek", "Frame color"), () -> u.kolorRamki, k -> u.kolorRamki = k); wl(t("Ramka elementów", "HUD frame"), () -> u.ramka, b -> u.ramka = b);
+				wybor(t("Kształt ramki", "Frame shape"), () -> new String[]{t("Ścięte rogi", "Cut corners"), t("Ostre rogi", "Sharp"), t("Narożniki", "Brackets"), t("Pasek", "Side bar")}[Math.floorMod(u.ramkaStyl, 4)], k -> u.ramkaStyl = Math.floorMod(u.ramkaStyl + k, 4)); wybor(t("Kolor tła", "Background color"), () -> new String[]{t("Czarny", "Black"), t("Grafit", "Graphite"), t("Czerwony", "Red"), t("Zielony", "Green"), t("Niebieski", "Blue"), t("Fiolet", "Purple")}[Math.floorMod(u.kolorTla, 6)], k -> u.kolorTla = Math.floorMod(u.kolorTla + k, 6)); wl(t("Menu gry w stylu FH", "FH style game menus"), () -> u.naszeMenu, b -> u.naszeMenu = b);
 				wl(t("Tęczowe napisy", "Rainbow text"), () -> u.tecza, b -> u.tecza = b); wl(t("Gładka czcionka", "Smooth font"), () -> u.gladka, b -> u.gladka = b);
 				wl(t("Cień napisów", "Text shadow"), () -> u.cien, b -> u.cien = b); wl(t("Znaczek FH przy nicku", "FH badge by your name"), () -> u.znaczek, b -> u.znaczek = b); wybor(t("Język", "Language"), () -> t("Polski", "English"), k -> { u.angielski = !u.angielski; zbuduj(); });
 				suwak(t("Tło elementów", "HUD background"), 0, 100, "%", () -> u.tlo, v -> u.tlo = v); suwak(t("Wielkość HUD-u", "HUD size"), 50, 200, "%", () -> u.wielkosc, v -> u.wielkosc = v);

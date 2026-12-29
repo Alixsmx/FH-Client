@@ -40,7 +40,7 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1 CI=true
           (timeout 720 ./gradlew proba -Pproba -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Pmc=${{ matrix.mc }} --console=plain 2>&1 || true) | tee gra.log | cut -c1-400
           i=0; for f in run/screenshots/*.png; do cp "$f" "zrzuty/${{ matrix.mc }}-$i.png"; i=$((i+1)); done; cp run/crash-reports/* zrzuty/ 2>/dev/null || true
-          grep -q FH-PROBA-OK gra.log
+          grep -aE 'FH-(PROBA|DOLACZ|HUD)' gra.log; grep -q FH-PROBA-OK gra.log; grep -q FH-DOLACZ-OK gra.log
       - name: Zrzuty
         if: always() && github.ref == 'refs/heads/test'
         env: { GH_TOKEN: "${{ github.token }}" }

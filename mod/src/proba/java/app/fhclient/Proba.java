@@ -24,12 +24,17 @@ final class Proba {
 		if (krok == 0 && t == 60) zrzut("serwery");
 		if (krok == 0 && t == 65) mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(null, mc.options));
 		if (krok == 0 && t == 85) zrzut("opcje");
-		if (krok == 0 && t == 95) { krok = 1; mc.createWorldOpenFlows().createFreshLevel("proba" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null); return; }
+		if (krok == 0 && t == 88) { String n = "FHproba-" + Nazwy.wersja().replace(".", "") + ".FHclient"; net.minecraft.client.gui.screens.ConnectScreen.startConnecting(mc.screen, mc, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(n), Nazwy.serwer(n), false, null); }
+		if (krok == 0 && t == 188) { zrzut("dolacz"); if (mc.screen instanceof Dolacz d) d.pobierz(); }
+		if (krok == 0 && t == 288) { zrzut("dolacz-gotowe"); System.out.println(mc.screen instanceof Dolacz d && d.stan == Dolacz.Stan.GOTOWE ? "FH-DOLACZ-OK" : "FH-DOLACZ-ZLE " + (mc.screen instanceof Dolacz e ? e.stan : mc.screen)); }
+		if (krok == 0 && t == 295) { krok = 1; mc.createWorldOpenFlows().createFreshLevel("proba" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null); return; }
 		if (krok == 1) { if (mc.player == null || mc.screen != null) return; krok = 2; t = 0; Moduly.WSZYSTKIE.forEach(m -> m.u().wl = true); Ustawienia.u.celownik = 1; Staty.combo = 5; Staty.zasieg = 2.87; }
 		if (krok != 2) return;
 		if (t == 20) mc.getSingleplayerServer().execute(() -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0); p.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD)); p.getInventory().setItem(1, new ItemStack(Items.TOTEM_OF_UNDYING)); p.getInventory().setItem(2, new ItemStack(Items.ENDER_PEARL, 16)); });
 		Staty.combo = 5; Staty.ostatnie = System.currentTimeMillis();
-		if (t == 160) zrzut("1-hud");
+		if (t == 100) { FHClient.hudCzas = FHClient.hudKlatki = 0; }
+		if (t == 160) { zrzut("1-hud"); System.out.println("FH-HUD-MIKROSEKUND " + FHClient.hudCzas / 1000 / Math.max(1, FHClient.hudKlatki)); Ustawienia.u.ramkaStyl = 2; Ustawienia.u.kolorRamki = 4; Ustawienia.u.kolorTla = 4; Ustawienia.u.jasno = true; FHClient.jasnosc(mc.options, true); mc.options.save(); }
+		if (t == 185) { zrzut("neon"); Ustawienia.u.ramkaStyl = Ustawienia.u.kolorRamki = Ustawienia.u.kolorTla = 0; }
 		if (t == 200) { Moduly.WSZYSTKIE.forEach(Modul::domyslnie); mc.setScreen(new Menu(null)); }
 		if (t >= 240 && t < 240 + 7 * 30 && (t - 240) % 30 == 0) ((Menu) mc.screen).pokaz((t - 240) / 30, null);
 		if (t >= 262 && t < 262 + 7 * 30 && (t - 262) % 30 == 0) zrzut("menu");

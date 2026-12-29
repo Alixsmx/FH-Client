@@ -9,11 +9,18 @@ module.exports = async (url, o = {}) => {
   if (u.host === 'api.mojang.com') return u.pathname.endsWith('/Alix') ? d({ id: 'abc123', name: 'Alix' }) : d('brak', 404);
   if (u.host === 'sessionserver.mojang.com') return d({ id: 'abc123', name: 'Alix', properties: [{ name: 'textures', value: Buffer.from(JSON.stringify({ textures: { SKIN: { url: 'http://textures.minecraft.net/texture/x', metadata: { model: 'slim' } } } })).toString('base64') }] });
   if (u.host === 'textures.minecraft.net') return d(Buffer.from('PNG'));
+  if (u.host === 'fhclient.netlify.app') { // ta sama zasada co w nazwy/: nazwa należy do klucza
+    const n = u.pathname.split('/').pop(), j = module.exports.nazwy.get(n); if (o.method !== 'PUT') { if (!j) return d({ blad: 'Nie ma takiego serwera' }, 404); const { klucz, ...r } = j; return d(r); }
+    const x = JSON.parse(o.body); if (j && j.klucz !== x.klucz) return d({ blad: 'Ta nazwa jest zajęta' }, 409); module.exports.nazwy.set(n, x); return d({ ok: true });
+  }
   if (u.host !== 'api.modrinth.com') return d('?', 404);
   const c = u.pathname.split('/').slice(2);
+  if (c[0] === 'version_file') return d('brak', 404);
+  if (c[0] === 'version' && c[1] !== 'pin') { const [, nr, id] = /^v(\d+)(.+)$/.exec(c[1]) ?? [], m = MODY.find(m => m[0] === id); if (!m) return d('brak', 404); const n = `${m[1]}-${nr}.jar`; return d({ id: c[1], project_id: id, version_number: '1.' + nr, game_versions: ['1.21.1', '1.21.11'], dependencies: [], files: [{ url: 'https://cdn.modrinth.com/data/' + n, filename: n, primary: true, hashes: { sha512: sha(plik(n)) } }] }); }
   if (c[0] === 'version') { const m = MODY.find(m => m[0] === 'AANobbMI'), n = 'sodium-pin.jar'; return d({ id: 'pin', project_id: m[0], version_number: 'pin', game_versions: ['1.21.1'], files: [{ url: 'https://cdn.modrinth.com/data/' + n, filename: n, primary: true, hashes: { sha512: sha(plik(n)) } }] }); }
   if (c[0] === 'search') { const q = u.searchParams.get('query').toLowerCase(), h = MODY.filter(m => m[2].toLowerCase().includes(q)).map(m => ({ project_id: m[0], title: m[2], description: m[3], downloads: 1234567, icon_url: null })); return d({ hits: h, total_hits: h.length }); }
   const m = MODY.find(m => m[0] === c[1] || m[1] === c[1]); if (!m) return d('brak', 404);
   if (c[2] === 'version') { if (m[1] === 'zoom' && u.searchParams.get('game_versions') !== '["1.21.1"]') return d([]); const n = `${m[1]}-${module.exports.nr ?? 1}.jar`; return d([{ id: 'v' + (module.exports.nr ?? 1) + m[0], project_id: m[0], version_number: '1.' + (module.exports.nr ?? 1), version_type: 'release', files: [{ url: 'https://cdn.modrinth.com/data/' + (module.exports.zly === m[1] ? 'zly-' : '') + n, filename: n, primary: true, hashes: { sha512: sha(plik(n)) } }], dependencies: m[1] === 'zoom' ? [{ dependency_type: 'required', project_id: 'P7dR8mSH' }] : m[1] === 'iris' ? [{ dependency_type: 'required', project_id: 'AANobbMI', version_id: 'pin' }] : [] }]); }
-  return d({ title: m[2], slug: m[1], icon_url: null });
+  return d({ title: m[2], slug: m[1], icon_url: null, client_side: 'required', server_side: ['sodium', 'iris'].includes(m[1]) ? 'unsupported' : 'optional' });
 };
+module.exports.nazwy = new Map();

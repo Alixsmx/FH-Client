@@ -50,14 +50,19 @@ class Modul {
 
 	int kolor() { int k = u().kolor; return k < 0 ? Ustawienia.napis() : Ustawienia.kolor(k); }
 	void tlo(GuiGraphics g, int x, int y, int w, int h) {
-		if (u().bezTla) return; int a = Ustawienia.u.tlo * 255 / 100 << 24;
-		if (a != 0) { g.fill(x + 2, y, x + w - 2, y + 1, a); g.fill(x + 1, y + 1, x + w - 1, y + 2, a); g.fill(x, y + 2, x + w, y + h - 2, a); g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, a); g.fill(x + 2, y + h - 1, x + w - 2, y + h, a); }
-		if (Ustawienia.u.ramka) rama(g, x, y, w, h, Ustawienia.kolor(Ustawienia.u.kolorRamki));
+		if (u().bezTla) return; Ustawienia o = Ustawienia.u; int a = Ustawienia.tlo();
+		// Pod ramką wystarczy jeden prostokąt: brzegi i tak zakrywa ramka. Mniej rysowania to więcej FPS.
+		if ((a >>> 24) != 0) { if (o.ramkaStyl == 1 || o.ramkaStyl == 2) g.fill(x, y, x + w, y + h, a); else { g.fill(x + 1, y + 1, x + w - 1, y + h - 1, a); if (!o.ramka || o.ramkaStyl == 3) { g.fill(x + 2, y, x + w - 2, y + 1, a); g.fill(x + 2, y + h - 1, x + w - 2, y + h, a); g.fill(x, y + 2, x + 1, y + h - 2, a); g.fill(x + w - 1, y + 2, x + w, y + h - 2, a); } } }
+		if (o.ramka) rama(g, x, y, w, h, Ustawienia.kolor(o.kolorRamki), o.ramkaStyl);
 	}
-	/** Ramka na jeden piksel, ze ściętym rogiem: brakuje dwóch pikseli i jeden stoi po skosie. */
-	static void rama(GuiGraphics g, int x, int y, int w, int h, int k) {
-		g.fill(x + 2, y, x + w - 2, y + 1, k); g.fill(x + 2, y + h - 1, x + w - 2, y + h, k); g.fill(x, y + 2, x + 1, y + h - 2, k); g.fill(x + w - 1, y + 2, x + w, y + h - 2, k);
-		g.fill(x + 1, y + 1, x + 2, y + 2, k); g.fill(x + w - 2, y + 1, x + w - 1, y + 2, k); g.fill(x + 1, y + h - 2, x + 2, y + h - 1, k); g.fill(x + w - 2, y + h - 2, x + w - 1, y + h - 1, k);
+	/** Ramka na jeden piksel. 0: ścięte rogi (brakuje dwóch pikseli i jeden stoi po skosie), 1: ostre, 2: same narożniki, 3: pasek z boku. */
+	static void rama(GuiGraphics g, int x, int y, int w, int h, int k, int styl) {
+		int p = x + w, d = y + h;
+		if (styl == 1) { g.fill(x, y, p, y + 1, k); g.fill(x, d - 1, p, d, k); g.fill(x, y + 1, x + 1, d - 1, k); g.fill(p - 1, y + 1, p, d - 1, k); return; }
+		if (styl == 2) { int n = Math.min(5, Math.min(w, h) / 3); for (int i = 0; i < 2; i++) { int b = i == 0 ? y : d - 1, c = i == 0 ? y : d - n; g.fill(x, b, x + n, b + 1, k); g.fill(p - n, b, p, b + 1, k); g.fill(x, c, x + 1, c + n, k); g.fill(p - 1, c, p, c + n, k); } return; }
+		if (styl == 3) { g.fill(x, y + 2, x + 2, d - 2, k); return; }
+		g.fill(x + 2, y, p - 2, y + 1, k); g.fill(x + 2, d - 1, p - 2, d, k); g.fill(x, y + 2, x + 1, d - 2, k); g.fill(p - 1, y + 2, p, d - 2, k);
+		g.fill(x + 1, y + 1, x + 2, y + 2, k); g.fill(p - 2, y + 1, p - 1, y + 2, k); g.fill(x + 1, d - 2, x + 2, d - 1, k); g.fill(p - 2, d - 2, p - 1, d - 1, k);
 	}
 
 	/** Czcionka dobrana do wielkości elementu, żeby litery trafiały w piksele ekranu. */
