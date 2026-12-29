@@ -24,3 +24,4 @@ jobs:
           export STER="PUSTE=1"; zestaw() { rm -rf run/mods run/config; MAKS=$2 DODAJ=$3 node ../launcher/test/paczka.js ${{ matrix.mc }}; mierz "$1" 21 "$G1" || true; }
           # Tu rysuje procesor zamiast karty, więc to pomiar jak na bardzo słabej karcie graficznej.
           export STER="SLABA=1"; zestaw "słaba karta, 100%" 0 ""; export SKALA=50; zestaw "słaba karta, świat 50%" 0 ""; export SKALA=70; zestaw "słaba karta, Słaby PC (70% + MAX)" 1 ""
+# fsr

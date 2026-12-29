@@ -193,7 +193,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       if (!profil(id).fabric) throw new Error('Ten profil jest bez modów (Vanilla)'); if (!jest()) { await instaluj(id, 'renderscale', 'mod').catch(e => { throw /^Brak wersji/.test(e.message) ? new Error(`Na Minecraft ${profil(id).mc} nie ma moda RenderScale`) : e; }); await pogodz(id); }
       const x = jest(); if (x && !x.wlaczony) { await wyrzuc(id, 'mod', x.plik); postep(null); throw new Error('RenderScale nie pasuje do modów na tej wersji gry'); }
     } else { const x = jest(); if (x) await wyrzuc(id, 'mod', x.plik); }
-    if (ile < 100 || fs.existsSync(f)) zapisz(f, { ...czytaj(f, {}), scale: ile / 100, fsr: ile < 100 }); postep(null); return zmien(id, { skala: ile });
+    if (ile < 100 || fs.existsSync(f)) zapisz(f, { ...czytaj(f, {}), scale: ile / 100, fsr: false }); postep(null); return zmien(id, { skala: ile });
   }
 
   /** Sam mod do wskazanego folderu, dla serwerów. */

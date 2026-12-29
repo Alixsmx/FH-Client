@@ -1,3 +1,16 @@
+## 1.5.0
+
+- HUD rysuje się jedną paczką zamiast kilkudziesięciu kawałków, więc zabiera grze dużo mniej FPS
+- limit rysowanych postaci: w tłumie (spawn, eventy) gra jest wyraźnie szybsza
+- tryb Słaby PC dla starszych komputerów: niższa rozdzielczość świata, mniej postaci i pilnowanie 60 FPS. Launcher sam go proponuje, gdy komputer jest słabszy
+- rozdzielczość świata od 50% do 100% w Ustawieniach, napisy i menu zostają ostre
+- Pilnuj FPS: podajesz, ile ma być, a gra sama ogranicza postacie i ozdoby
+- Zmierz, co daje FPS: test w menu Wydajność pokazuje zysk każdej opcji na Twoim komputerze
+- podbity licznik FPS na pokaz, do włączenia w ustawieniach HUD-u
+- gra z oficjalnego launchera też dostaje pierwszeństwo, a FH Client nic nie animuje, gdy grasz
+
+Pobierz **FHClient-Setup-1.5.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 1.4.1
 
 - naprawiony błąd „Incompatible mods found” na 1.21.1: Turbo NVIDIA cofało tam Sodium do wersji, z którą inne mody nie działają. Zepsuty profil naprawi się sam przy następnym Graj
