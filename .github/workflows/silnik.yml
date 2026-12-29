@@ -14,5 +14,5 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - run: |
-          sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 libxxf86vm1 x11-xserver-utils >/dev/null
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" node test/silnik.js ${{ matrix.mc }}
+          sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 libxxf86vm1 libegl1 libvulkan1 mesa-vulkan-drivers x11-xserver-utils >/dev/null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" node test/silnik.js ${{ matrix.mc }}

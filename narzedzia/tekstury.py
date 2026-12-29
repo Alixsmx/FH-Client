@@ -41,4 +41,4 @@ def gora(y0, roz, okresy, kolor, jasny, krok, lasy=False):
             for q in range(4): d.rectangle((c - 9 + q * 2, y - t + 3 - q * 5, c + 9 - q * 2, y - t + 8 - q * 5), fill=kolor)
 gora(N * .56, 20, (3, 7, 13), h('#5b3358')[:3], h('#8a4a63')[:3], 4); gora(N * .64, 13, (4, 9, 17), h('#3a2244')[:3], h('#5a3355')[:3], 4); gora(N * .73, 8, (5, 11, 23), h('#1c1226')[:3], h('#33203f')[:3], 8, True); gora(N * .86, 5, (6, 15), h('#100a16')[:3], h('#ff7847')[:3], 8)
 for i in range(4): img.crop((i * N, 0, i * N + N, N)).resize((512, 512), 0).save(f'{A}/title/background/panorama_{i}.png', optimize=True)
-Image.new('RGB', (64, 64), rgb[0]).save(f'{A}/title/background/panorama_4.png'); Image.new('RGB', (64, 64), (16, 10, 22)).save(f'{A}/title/background/panorama_5.png')
+Image.new('RGB', (512, 512), rgb[0]).save(f'{A}/title/background/panorama_4.png'); Image.new('RGB', (512, 512), (16, 10, 22)).save(f'{A}/title/background/panorama_5.png')

@@ -210,8 +210,9 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     }
     return null;
   }
-  async function skin(nick) {
-    let k = konto();
+  const zapomnij = () => pamiec.clear();
+  async function skin(nick, zalogowany) {
+    let k = zalogowany ?? konto();
     if (nick) { if (!/^\w{2,16}$/.test(nick)) throw new Error('Taki nick nie istnieje'); const d = await json('https://api.mojang.com/users/profiles/minecraft/' + nick).catch(e => { if (e.status === 404) throw new Error('Nie ma konta premium o tym nicku'); throw e; }); k = { id: d.id, nazwa: d.name }; }
     if (!k) return null;
     const plik = path.join(dom, 'skin.json'), kopia = czytaj(plik, null);
@@ -233,7 +234,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   const plikHud = id => (profil(id), path.join(gdzie(id), 'config', 'fhclient.json'));
   function hud(id) {
     const d = czytaj(plikHud(id), {}); let gui = 0; try { gui = +/^guiScale:(\d+)/m.exec(fs.readFileSync(path.join(gdzie(id), 'options.txt'), 'utf8'))?.[1] || 0; } catch {}
-    return { hud: d.hud ?? {}, wielkosc: d.wielkosc ?? 100, tlo: d.tlo ?? 45, gui };
+    return { hud: d.hud ?? {}, wielkosc: d.wielkosc ?? 100, tlo: d.tlo ?? 70, ramka: d.ramka ?? true, gui };
   }
   function zapiszHud(id, h) {
     const n = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(+v) ? +v : a)), c = {};
@@ -244,6 +245,6 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
   async function przedStartem(id) { const p = profil(id); await uzupelnij(id); const uwagi = p.fabric ? await pogodz(id).catch(() => []) : []; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
 
-  return { przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  return { zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS };

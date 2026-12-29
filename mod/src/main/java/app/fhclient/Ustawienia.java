@@ -19,6 +19,8 @@ public final class Ustawienia {
 	static final int[] KOLORY = {0xFFFFFF, 0xFF5A36, 0xFFC72E, 0x6FF0B0, 0x5CB0FF, 0xA98BFF, 0xFF7FC0, 0xFF5050};
 	public static Ustawienia u = new Ustawienia();
 
+	/** Numer wyglądu: przy zmianie domyślnego stylu starsze pliki dostają nowy, a układ elementów zostaje. */
+	Integer styl = 2;
 	Map<String, Hud> hud = new HashMap<>();
 	int kolor = 1, kolorHud = 0, kolorRamki = 0, tlo = 70, wielkosc = 100;
 	boolean gladka = false, cien = true, ramka = true, naszeMenu = true, znaczek = true, angielski = false, tecza = false;
@@ -40,12 +42,14 @@ public final class Ustawienia {
 		if (data() != zmiana) wczytaj();
 	}
 
+	private static Ustawienia wczytajZ(String s) { Ustawienia z = GSON.fromJson(s, Ustawienia.class); if (z != null && !s.contains("\"styl\"")) z.styl = null; return z; }
+
 	static void wczytaj() {
 		zmiana = data();
 		try {
 			if (!Files.exists(PLIK)) return;
-			Ustawienia z = GSON.fromJson(Files.readString(PLIK), Ustawienia.class);
-			if (z != null) { u = z; if (u.hud == null) u.hud = new HashMap<>(); }
+			Ustawienia z = wczytajZ(Files.readString(PLIK));
+			if (z != null) { if (z.styl == null) { z.styl = 2; z.gladka = false; z.tlo = 70; } u = z; if (u.hud == null) u.hud = new HashMap<>(); }
 		} catch (Exception e) { FHClient.LOG.warn("Nie wczytano ustawień, zaczynam od domyślnych", e); }
 	}
 

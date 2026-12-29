@@ -1,4 +1,4 @@
-"""Składa czcionki FH Client: tekst (Onest, OFL), nagłówki (Pixelify Sans, OFL) i ikony (Phosphor, MIT).
+"""Składa czcionki FH Client: tekst (Onest, OFL), nagłówki (Jersey 10, OFL) i ikony (Phosphor, MIT).
 Użycie: python3 narzedzia/fonty.py <folder z node_modules pakietów @fontsource-variable/onest i @phosphor-icons/web>"""
 import json, os, sys, tempfile
 from fontTools.ttLib import TTFont
@@ -23,13 +23,12 @@ def gui(f, nazwa, rozmiar):
     # Osobny opis dla każdej skali ekranu: litery trafiają piksel w piksel, więc są ostre na 1080p, 1440p i 4K.
     for p in range(1, 7): json.dump({'providers': [{'type': 'ttf', 'file': f'fhclient:{nazwa}.ttf', 'size': rozmiar, 'oversample': p}] + ([{'type': 'reference', 'id': 'minecraft:default'}] if nazwa not in ('ikony', 'znak') else [])}, open(f'{M}/{nazwa}{p}.json', 'w'))
 gui(onest(500), 'tekst', 9.0); gui(onest(700), 'gruby', 9.0)
-def pikselowa(waga):
+def pikselowa():
     p = []
     for z in ('latin', 'latin-ext'):
-        f = TTFont(f'{S}/@fontsource-variable/pixelify-sans/files/pixelify-sans-{z}-wght-normal.woff2'); f.flavor = None; f = tnij(instancer.instantiateVariableFont(f, {'wght': waga}), ZNAKI); n = f'{T}/p{z}{waga}.ttf'; f.save(n); p.append(n)
-        open(f'{U}/pixelify-{z}.woff2', 'wb').write(open(f'{S}/@fontsource-variable/pixelify-sans/files/pixelify-sans-{z}-wght-normal.woff2', 'rb').read())
+        w = f'{S}/@fontsource/jersey-10/files/jersey-10-{z}-400-normal.woff2'; f = TTFont(w); f.flavor = None; n = f'{T}/p{z}.ttf'; tnij(f, ZNAKI).save(n); p.append(n); open(f'{U}/jersey-{z}.woff2', 'wb').write(open(w, 'rb').read())
     return Merger().merge(p)
-gui(pikselowa(600), 'tytul', 22.0); gui(pikselowa(550), 'przycisk', 11.0)
+gui(pikselowa(), 'tytul', 28.0); gui(pikselowa(), 'przycisk', 15.0)
 
 NAZWY = '''gauge wifi-high map-pin compass timer clock sun person-simple-run memory hard-drives tree angle cube lightbulb users backpack calendar-blank person flask shield package keyboard mouse-simple
 lightning ruler sword hourglass-medium magnifying-glass gear-six plus minus x check arrows-out-cardinal palette crosshair game-controller rocket-launch barbell squares-four arrow-counter-clockwise eye-slash

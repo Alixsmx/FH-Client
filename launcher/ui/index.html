@@ -9,15 +9,17 @@
 <body data-widok="graj">
 <div id="start" role="status"><svg viewBox="28 42 48 28"><path class="znak"/></svg><p>Sprawdzam aktualizacje</p><i><b></b></i></div>
 <div id="swiat" aria-hidden="true"><canvas data-w="niebo"></canvas><canvas data-w="dal"></canvas><canvas data-w="las"></canvas><canvas data-w="grunt"></canvas><canvas data-w="pyl"></canvas></div>
-<header>
-  <button id="domek" data-w="graj" aria-label="FH Client, strona główna"><svg viewBox="28 42 48 28"><path class="znak"/></svg></button>
-  <nav aria-label="Główne menu"><button data-w="graj">Graj</button><button data-w="mody">Mody</button><button data-w="hud">HUD</button><button data-w="zrzuty">Zrzuty</button><button data-w="ust">Ustawienia</button></nav>
-  <button id="gracz" data-a="nick"><canvas width="8" height="8"></canvas><span></span></button>
-</header>
+<aside>
+  <button id="domek" data-w="graj" aria-label="FH Client, strona główna"><svg viewBox="28 42 48 28"><path class="znak"/></svg><b>Client</b></button>
+  <nav aria-label="Główne menu"></nav>
+  <small id="wersja"></small>
+</aside>
+<header><span class="rosnie"></span><button id="gracz"></button></header>
 <main id="tresc" tabindex="-1"></main>
+<section id="konsolka" aria-label="Konsola gry" hidden></section>
 <div id="postep" role="status" hidden><span></span><i><b></b></i></div>
 <div id="dymek" role="alert" hidden></div>
 <dialog id="okno"></dialog>
-<script src="ikony.js"></script><script src="hud.js"></script><script src="postac.js"></script><script src="swiat.js"></script><script src="app.js"></script>
+<script src="ikony.js"></script><script src="hud.js"></script><script src="swieta.js"></script><script src="start.js"></script><script src="postac.js"></script><script src="swiat.js"></script><script src="app.js"></script>
 </body>
 </html>
