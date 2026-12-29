@@ -29,6 +29,8 @@ public final class Ustawienia {
 	boolean znacznik = true, niskieHp = false, sprint = false, skradanie = false, dzwiek = false, jasno = false;
 	/** Styl HUD-u: kształt ramki, kolor tła i to, czy licznik FPS pokazuje szczyt. Te same nazwy zna launcher (HUD_OGOLNE). */
 	int ramkaStyl = 0, kolorTla = 0; boolean szczyt = true; double jasnoscPrzed = .5;
+	/** Ile najbliższych postaci rysować i z ilu bloków widać stojaki, ramki i leżące przedmioty. 0: bez limitu. */
+	int limitBytow = 150, zasiegOzdob = 48;
 
 	static final int[] TLA = {0x000000, 0x18181E, 0x280C0C, 0x0C241A, 0x0E1A34, 0x221238};
 	static int tlo() { return u.tlo * 255 / 100 << 24 | TLA[Math.floorMod(u.kolorTla, TLA.length)]; }

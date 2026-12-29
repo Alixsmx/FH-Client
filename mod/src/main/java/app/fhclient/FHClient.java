@@ -61,7 +61,7 @@ public final class FHClient implements ClientModInitializer {
 	}
 
 	private static void tick(Minecraft mc) {
-		Staty.tick(mc);
+		Staty.tick(mc); Byty.tick(mc);
 		Ustawienia.odswiez();
 		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
 		while (edytor.consumeClick()) if (mc.screen == null) mc.setScreen(new EdytorHud(null));
@@ -79,6 +79,7 @@ public final class FHClient implements ClientModInitializer {
 	public static void jasnosc(net.minecraft.client.Options o, boolean wl) { if (Ustawienia.u.jasno) ((app.fhclient.mixin.OpcjaMixin) (Object) o.gamma()).fhclient$ustaw(wl ? 15.0 : Ustawienia.u.jasnoscPrzed); }
 
 	private static void hud(GuiGraphics g) { if (!PROBA) { rysujHud(g); return; } long t = System.nanoTime(); rysujHud(g); hudCzas += System.nanoTime() - t; hudKlatki++; }
+	private static Plotno HUD = new Plotno(); private static Modul postac; private static long zlozony; private static int szer, wys;
 	private static void rysujHud(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return;
 		Staty.klatka(mc);
@@ -86,7 +87,9 @@ public final class FHClient implements ClientModInitializer {
 		Ustawienia u = Ustawienia.u;
 		if (u.niskieHp && mc.player.getHealth() <= 6 && mc.player.isAlive()) ramka(g);
 		if (mc.getDebugOverlay().showDebugScreen()) return;
-		for (Modul m : Moduly.WSZYSTKIE) if (m.u().wl) m.rysuj(g, mc, false);
+		long teraz = System.nanoTime(); int w = g.guiWidth(), h = g.guiHeight();
+		if (teraz - zlozony > 16_000_000L || w != szer || h != wys) { zlozony = teraz; szer = w; wys = h; HUD = new Plotno(); postac = null; for (Modul m : Moduly.WSZYSTKIE) if (m.u().wl) { m.zloz(HUD, g, mc, false); if (m.id.equals("postac")) postac = m; } }
+		HUD.rysuj(g, mc); if (postac != null) postac.rysuj(g, mc, false);
 		if (!mc.options.getCameraType().isFirstPerson()) return;
 		int x = g.guiWidth() / 2, y = g.guiHeight() / 2;
 		celownik(g, x, y, u.celownik);

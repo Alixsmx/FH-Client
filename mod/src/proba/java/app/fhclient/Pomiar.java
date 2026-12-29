@@ -28,7 +28,7 @@ final class Pomiar {
 		if (t == 10) { od = System.nanoTime(); klatki = 0; }
 		if (t++ == 50) { W.computeIfAbsent(scena + ": " + lista.get(nr % n).nazwa, k -> new java.util.ArrayList<>()).add(klatki * 1e9 / (System.nanoTime() - od)); t = 0; nr++; }
 		if (nr < n * 6) return;
-		if (scena.equals("pusto")) { scena = "tlum"; nr = 0; t = -160; tlum(mc); return; }
+		if (scena.equals("pusto")) { scena = "tlum"; lista = java.util.List.of(new Wariant("bez limitu", m -> { hud(1); Ustawienia.u.limitBytow = 0; }), new Wariant("limit 60", m -> { hud(1); Ustawienia.u.limitBytow = 60; }), new Wariant("limit 60 bez HUD", m -> { hud(0); Ustawienia.u.limitBytow = 60; })); nr = 0; t = -160; tlum(mc); return; }
 		W.forEach((k, v) -> { v.sort(null); System.out.printf(java.util.Locale.ROOT, "FH-POMIAR %-24s mediana %.0f FPS (%.0f-%.0f)%n", k, (v.get(v.size() / 2) + v.get((v.size() - 1) / 2)) / 2, v.get(0), v.get(v.size() - 1)); }); System.out.println("FH-POMIAR-KONIEC"); krok = 4; mc.stop();
 	}
 	/** 150 stojących stworów przed graczem, jak zatłoczony spawn. */

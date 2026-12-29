@@ -76,6 +76,7 @@ final class Menu extends Ekran {
 				suwak(t("Zasięg renderowania", "Render distance"), 2, 32, "", () -> o.renderDistance().get(), v -> zmien(o.renderDistance(), v));
 				suwak(t("Zasięg symulacji", "Simulation distance"), 5, 32, "", () -> o.simulationDistance().get(), v -> zmien(o.simulationDistance(), v));
 				suwak(t("Zasięg bytów", "Entity distance"), 50, 500, "%", () -> (int) Math.round(o.entityDistanceScaling().get() * 100), v -> zmien(o.entityDistanceScaling(), Math.round(v / 25.0) * .25));
+				suwak(t("Limit postaci", "Entity limit"), 0, 300, "", () -> u.limitBytow, v -> u.limitBytow = Math.round(v / 10f) * 10); suwak(t("Zasięg ozdób i przedmiotów", "Decoration range"), 0, 128, "", () -> u.zasiegOzdob, v -> u.zasiegOzdob = Math.round(v / 8f) * 8);
 				suwak(t("Limit FPS", "FPS limit"), 3, 26, "0", () -> o.framerateLimit().get() / 10, v -> zmien(o.framerateLimit(), v * 10));
 				wl(t("Cienie bytów", "Entity shadows"), () -> o.entityShadows().get(), b -> zmien(o.entityShadows(), b)); wl("V-Sync", () -> o.enableVsync().get(), b -> zmien(o.enableVsync(), b));
 				wybor(t("Licznik FPS", "FPS counter"), () -> u.szczyt ? t("Szczyt", "Peak") : t("Średnia", "Average"), k -> u.szczyt = !u.szczyt);
@@ -106,7 +107,7 @@ final class Menu extends Ekran {
 	/** Jednym kliknięciem ustawia opcje, które najmocniej wpływają na FPS. */
 	private void tryb(int zasieg, int symulacja, double byty, int czasteczki, int chmury, boolean cienie, int biomy) {
 		var o = minecraft.options; zmien(o.renderDistance(), zasieg); zmien(o.simulationDistance(), symulacja); zmien(o.entityDistanceScaling(), byty); nr(o.particles(), czasteczki); nr(o.cloudStatus(), chmury);
-		zmien(o.entityShadows(), cienie); zmien(o.biomeBlendRadius(), biomy); zmien(o.enableVsync(), false); zmien(o.framerateLimit(), 260); o.save();
+		zmien(o.entityShadows(), cienie); Ustawienia.u.limitBytow = byty < 1 ? 60 : byty > 1 ? 0 : 150; Ustawienia.u.zasiegOzdob = byty < 1 ? 24 : byty > 1 ? 0 : 48; zmien(o.biomeBlendRadius(), biomy); zmien(o.enableVsync(), false); zmien(o.framerateLimit(), 260); o.save();
 	}
 
 	/** Liczy miejsca pól: kolejne pola o tej samej liczbie kolumn stają obok siebie. */

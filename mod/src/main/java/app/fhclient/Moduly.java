@@ -109,6 +109,7 @@ final class Moduly {
 		Postac() { super("postac", Ikony.PERSON, "Twoja postać 3D", "Your 3D character", false, false, .16f, .64f, null); w = 40; h = 74; }
 		@Override boolean pusty() { return false; }
 		@Override void odswiez(Minecraft mc, boolean podglad) { }
+		@Override void zloz(Plotno p, GuiGraphics g, Minecraft mc, boolean podglad) { }
 		@Override void rysuj(GuiGraphics g, Minecraft mc, boolean podglad) {
 			if (mc.player == null) return;
 			float s = skala(); int x = (int) px(g.guiWidth()), y = (int) py(g.guiHeight()), a = Math.round(w * s), b = Math.round(h * s);
@@ -120,7 +121,7 @@ final class Moduly {
 		Kompas() { super("kompas", Ikony.COMPASS, "Kompas", "Compass", false, false, .5f, .01f, null); w = 180; h = 18; }
 		@Override boolean pusty() { return Minecraft.getInstance().player == null; }
 		@Override void odswiez(Minecraft mc, boolean podglad) { }
-		@Override void maluj(GuiGraphics g, Minecraft mc) {
+		@Override void maluj(Plotno g, Minecraft mc) {
 			tlo(g, 0, 0, w, h);
 			float yaw = mc.player.getYRot();
 			for (int k = 0; k < 360; k += 15) {
@@ -138,7 +139,7 @@ final class Moduly {
 		Klawisze() { super("klawisze", Ikony.KEYBOARD, "Klawisze (WASD)", "Keystrokes", true, true, .005f, .64f, null); w = 62; h = 74; }
 		@Override boolean pusty() { return false; }
 		@Override void odswiez(Minecraft mc, boolean podglad) { }
-		@Override void maluj(GuiGraphics g, Minecraft mc) {
+		@Override void maluj(Plotno g, Minecraft mc) {
 			long t = System.currentTimeMillis(); float d = Math.min(1, (t - ost) / 90f); ost = t;
 			var o = mc.options;
 			klawisz(g, mc, 0, znak(o.keyUp), o.keyUp.isDown(), 21, 0, 20, 20, d); klawisz(g, mc, 1, znak(o.keyLeft), o.keyLeft.isDown(), 0, 21, 20, 20, d);
@@ -148,7 +149,7 @@ final class Moduly {
 			g.fill(20, 68, 42, 69, o.keyJump.isDown() ? 0xFF000000 : Ustawienia.napis());
 		}
 		private static String znak(KeyMapping k) { String s = k.getTranslatedKeyMessage().getString(); return s.length() > 3 ? s.substring(0, 3) : s.toUpperCase(Locale.ROOT); }
-		private void klawisz(GuiGraphics g, Minecraft mc, int i, String s, boolean w, int x, int y, int sz, int wy, float d) {
+		private void klawisz(Plotno g, Minecraft mc, int i, String s, boolean w, int x, int y, int sz, int wy, float d) {
 			sila[i] += ((w ? 1 : 0) - sila[i]) * d;
 			tlo(g, x, y, sz, wy); int a = Math.round(sila[i] * 255); if (a > 3) { int k = a << 24 | Ustawienia.akcent() & 0xFFFFFF; g.fill(x + 2, y + 2, x + sz - 2, y + wy - 2, k); };
 			napis(g, mc, s, x + (sz - szer(mc, s)) / 2, y + (wy - 7) / 2, sila[i] > .5f ? 0xFF000000 : kolor());
@@ -167,9 +168,9 @@ final class Moduly {
 			w = 0; for (String s : opisy) w = Math.max(w, szer(mc, s) + 29);
 			h = ikony.size() * 17 + 5;
 		}
-		@Override void maluj(GuiGraphics g, Minecraft mc) {
+		@Override void maluj(Plotno g, Minecraft mc) {
 			tlo(g, 0, 0, w, h);
-			for (int i = 0; i < ikony.size(); i++) { g.renderItem(ikony.get(i), 4, 3 + i * 17); napis(g, mc, opisy.get(i), 23, 8 + i * 17, kolor()); }
+			for (int i = 0; i < ikony.size(); i++) { g.przedmiot(ikony.get(i), 4, 3 + i * 17); napis(g, mc, opisy.get(i), 23, 8 + i * 17, kolor()); }
 		}
 	}
 }

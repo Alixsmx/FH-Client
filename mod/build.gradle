@@ -18,7 +18,7 @@ version = project.findProperty('wersja') ?: '1.0.0'
 base { archivesName = "fhclient-$mcv" }
 
 sourceSets.main.java.srcDirs += [
-	"warianty/wejscie-${nr >= 9 ? 'nowe' : 'stare'}", "warianty/poza-${nr >= 6 ? 'nowa' : 'stara'}", "warianty/przerwa-${nr >= 2 ? 'nowa' : 'stara'}",
+	"warianty/wejscie-${nr >= 9 ? 'nowe' : 'stare'}", "warianty/poza-${nr >= 6 ? 'nowa' : 'stara'}", "warianty/przerwa-${nr >= 2 ? 'nowa' : 'stara'}", "warianty/warstwa-${nr >= 6 ? 'nowa' : nr >= 2 ? 'srednia' : 'stara'}",
 ]
 // Automatyczny spacer po grze ze zrzutami, tylko do testów: -Pproba
 if (project.hasProperty('proba')) {
@@ -32,9 +32,9 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:$api+$mcv"
 }
 processResources {
-	def d = [wersja: version, od: od, doo: doo]
+	def d = [wersja: version, od: od, doo: doo, dodatki: nr >= 6 ? ', "WarstwaMixin"' : '']
 	inputs.properties d
-	filesMatching('fabric.mod.json') { expand d }
+	filesMatching(['fabric.mod.json', 'fhclient.mixins.json']) { expand d }
 }
 if (project.hasProperty('proba')) {
 	// Prawdziwa gra jak u gracza, nie środowisko programisty: te same pliki modów i ta sama Java.
