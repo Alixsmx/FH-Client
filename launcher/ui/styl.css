@@ -123,3 +123,4 @@ h1,h2,h3,.numer,.guzik,aside button,.wybierak,.nazwa,#gracz,.graj,.swieto,.profi
 #postep,#dymek{position:fixed;right:24px;bottom:24px;background:#2a2a2f;padding:15px 19px;width:330px;font-weight:600;z-index:8;box-shadow:0 14px 44px #000b}#postep i{margin-top:10px}#dymek{width:auto;max-width:420px}
 body.ciagnie main{outline:3px dashed var(--akcent);outline-offset:-12px}
 @media(prefers-reduced-motion:reduce){*,::backdrop{transition:none!important;animation:none!important}}
+#discordId{max-width:420px}label:has(>#discordId){margin-top:16px}

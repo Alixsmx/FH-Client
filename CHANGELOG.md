@@ -1,3 +1,9 @@
+## 1.3.0
+
+- status na Discordzie: znajomi widzą, że grasz przez FH Client, w jaką wersję i jak długo. Wyłączysz go w Ustawieniach
+
+Pobierz **FHClient-Setup-1.3.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 1.2.0
 
 - zupełnie nowy, minecraftowy styl: menu z boku, pikselowe przyciski i ramki, animacja startu jak w FH Tube

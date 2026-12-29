@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, nativeImage, safeStorage } =
 const { autoUpdater } = require('electron-updater');
 const { execFile, spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { rdzen } = require('./rdzen'), { silnik } = require('./gra'), { konto } = require('./konto'), { serwery } = require('./serwer'), { skiny } = require('./skiny');
+const { rdzen } = require('./rdzen'), { silnik } = require('./gra'), { konto } = require('./konto'), { serwery } = require('./serwer'), { skiny } = require('./skiny'), { discord } = require('./discord');
 
 app.setName('FH Client'); app.setAppUserModelId('app.fhclient.launcher');
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -40,6 +40,11 @@ function aktualizuj() {
   autoUpdater.checkForUpdates().catch(dalej);
 }
 
+// ── Status na Discordzie ──
+const DISCORD_ID = process.env.FH_DISCORD_ID ?? require('./klient.json').discordId, DC = discord({ na: t => doOkna('blad', t) });
+const wersjaGry = id => R.profile().find(p => p.id === id)?.mc;
+const javaDziala = () => new Promise(ok => execFile('tasklist', ['/FI', 'IMAGENAME eq javaw.exe', '/FO', 'CSV', '/NH'], { windowsHide: true }, (e, o) => ok(!!e || /javaw\.exe/i.test(o))));
+
 // ── Oficjalny launcher ──
 const dziala = () => new Promise(ok => WIN ? execFile('tasklist', ['/FO', 'CSV', '/NH'], { windowsHide: true, maxBuffer: 1 << 22 }, (e, o) => ok(/"(MinecraftLauncher|Minecraft)\.exe"/i.test(o ?? ''))) : ok(false));
 const zamknij = () => new Promise(ok => execFile('taskkill', ['/IM', 'MinecraftLauncher.exe', '/IM', 'Minecraft.exe', '/F'], { windowsHide: true }, () => setTimeout(ok, 1200)));
@@ -53,16 +58,16 @@ async function otworz() {
 // ── Gra: z kontem w FH Client uruchamia ją nasz silnik, bez innego launchera ──
 const doKonsoli = (skad, t) => doOkna('log', { skad, t });
 function sledzLog(id) { // gdy grę uruchamia oficjalny launcher, konsola czyta jej plik z logiem
-  clearInterval(sledzenie); const f = path.join(R.folder(id), 'logs', 'latest.log'), od = Date.now(); let poz = 0, reszta = '';
-  sledzenie = setInterval(() => { try { const s = fs.statSync(f); if (s.mtimeMs < od) return; if (s.size < poz) poz = 0; if (s.size === poz) return; const d = fs.openSync(f, 'r'), b = Buffer.alloc(Math.min(s.size - poz, 1 << 20)); fs.readSync(d, b, 0, b.length, poz); fs.closeSync(d); poz += b.length; const l = (reszta + b.toString('utf8')).split(/\r?\n/); reszta = l.pop(); for (const t of l) doKonsoli('gra', t); } catch {} }, 1000);
+  clearInterval(sledzenie); const f = path.join(R.folder(id), 'logs', 'latest.log'), od = Date.now(); let poz = 0, reszta = '', tik = 0; DC.stop();
+  sledzenie = setInterval(() => { if (WIN && ++tik % 20 === 0) javaDziala().then(j => { if (!j) DC.stop(); }); try { const s = fs.statSync(f); if (s.mtimeMs < od) return; if (s.size < poz) poz = 0; if (s.size === poz) return; const d = fs.openSync(f, 'r'), b = Buffer.alloc(Math.min(s.size - poz, 1 << 20)); fs.readSync(d, b, 0, b.length, poz); fs.closeSync(d); poz += b.length; const l = (reszta + b.toString('utf8')).split(/\r?\n/); reszta = l.pop(); for (const t of l) { doKonsoli('gra', t); if (/Setting user: /.test(t)) { DC.start(wersjaGry(id)); tik = 0; } else if (/\]: Stopping!$/.test(t)) DC.stop(); } } catch {} }, 1000);
 }
 async function graj(id, { serwer, sila } = {}) {
   if (gra) throw new Error('Gra jest już włączona');
   if (!K.gotowe()) { if (await dziala()) { if (!sila) return { otwarty: true }; await zamknij(); } const w = await R.przygotuj(id); await otworz(); sledzLog(id); return { ...w, launcher: true }; }
   const k = await K.aktualne(); if (!k) throw new Error('ZALOGUJ'); gra = { id }; doOkna('gra', { stan: 'przygotowuje', id }); const od = Date.now();
   try {
-    const p = await R.przedStartem(id); gra.p = await S.uruchom({ mc: p.mc, loader: p.fabric ? p.loader : null, folder: R.folder(id), ram: p.ram, konto: k, serwer, na: (co, x) => { if (co === 'log') return doKonsoli('gra', x); gra = null; doOkna('gra', { stan: 'koniec', id, kod: x, czas: Date.now() - od }); if (okno && !okno.isDestroyed()) okno.show(); } });
-    doOkna('postep', null); doOkna('gra', { stan: 'dziala', id }); return { menu: p.menu, uwagi: p.uwagi };
+    const p = await R.przedStartem(id); gra.p = await S.uruchom({ mc: p.mc, loader: p.fabric ? p.loader : null, folder: R.folder(id), ram: p.ram, konto: k, serwer, na: (co, x) => { if (co === 'log') return doKonsoli('gra', x); gra = null; DC.stop(); doOkna('gra', { stan: 'koniec', id, kod: x, czas: Date.now() - od }); if (okno && !okno.isDestroyed()) okno.show(); } });
+    doOkna('postep', null); doOkna('gra', { stan: 'dziala', id }); if (gra) { clearInterval(sledzenie); DC.start(p.mc); } return { menu: p.menu, uwagi: p.uwagi };
   } catch (e) { gra = null; doOkna('gra', { stan: 'koniec', id, kod: null }); throw e; }
 }
 
@@ -74,7 +79,8 @@ const API = {
   skinZaloz: async id => { const s = SK.wez(id); await K.skin(s.png, s.smukly); R.zapomnij(); },
   serwery: () => Z.lista(), serwerUtworz: d => Z.utworz(d), serwerStart: id => Z.start(id), serwerStop: id => Z.stop(id), serwerPolecenie: (id, t) => Z.polecenie(id, t), serwerZmien: (id, z) => Z.zmien(id, z), serwerUsun: id => Z.usun(id), serwerFolder: id => shell.openPath(Z.folder(id)),
   raport: id => { const f = path.join(R.folder(id), 'crash-reports'); shell.openPath(fs.existsSync(f) ? f : R.folder(id)); },
-  start: () => ({ logowanie: K.gotowe(), konto: K.publiczne(), nvidia, wersja: app.getVersion(), akt, ram: Math.floor(os.totalmem() / 2 ** 20), profile: R.profile() }),
+  discord: (wl, id) => DC.ustaw(wl ? DISCORD_ID || id : ''),
+  start: () => ({ discord: !!DISCORD_ID, logowanie: K.gotowe(), konto: K.publiczne(), nvidia, wersja: app.getVersion(), akt, ram: Math.floor(os.totalmem() / 2 ** 20), profile: R.profile() }),
   wersje: () => R.wersje(), profile: () => R.profile(), utworz: d => R.utworz(d), usun: id => R.usun(id),
   zmien: (id, z) => { const d = {}; if (typeof z.nazwa === 'string' && z.nazwa.trim()) d.nazwa = z.nazwa.trim().slice(0, 40); if (Number.isInteger(z.ram)) d.ram = Math.min(Math.max(z.ram, 1024), 32768); if (/^[a-z]{2,12}$/.test(z.scena ?? '')) d.scena = z.scena; return R.zmien(id, d); },
   szukaj: d => R.szukaj(d), instaluj: (id, p, t) => R.instaluj(id, p, t), zawartosc: id => R.zawartosc(id), przelacz: (...a) => R.przelacz(...a), wyrzuc: (...a) => R.wyrzuc(...a),
