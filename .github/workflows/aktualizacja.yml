@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - run: |
-          npm version 0.9.0 --no-git-tag-version; node test/spis.js; npm ci; npx electron-builder --win --publish never
+          npm version 0.9.0 --no-git-tag-version; mkdir -p mod; node test/spis.js; npm ci; npx electron-builder --win --publish never
           gotowe/FHClient-Setup-0.9.0.exe //S; P="$(cygpath "$LOCALAPPDATA")/Programs/fhclient/FH Client.exe"; for i in $(seq 60); do [ -f "$P" ] && break; sleep 1; done; sleep 8
           wersja() { powershell -NoProfile -Command "(Get-Item '$(cygpath -w "$P")').VersionInfo.ProductVersion" | tr -d '\r'; }
           echo "przed: $(wersja)"; "$P" & 
