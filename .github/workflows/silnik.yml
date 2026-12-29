@@ -1,0 +1,18 @@
+# Uruchamia prawdziwego Minecrafta naszym silnikiem, bez żadnego innego launchera, i stawia prawdziwy serwer.
+name: Silnik
+on:
+  workflow_dispatch:
+  push: { branches: [test, silnik], paths: ["launcher/gra.js", "launcher/serwer.js", "launcher/rdzen.js", "launcher/test/silnik.js", ".github/workflows/silnik.yml"] }
+jobs:
+  gra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { mc: ["1.21.11", "1.21.1", "26.4.1", "1.16.5", "1.8.9"] } }
+    defaults: { run: { shell: bash, working-directory: launcher } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 libxxf86vm1 x11-xserver-utils >/dev/null
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" node test/silnik.js ${{ matrix.mc }}

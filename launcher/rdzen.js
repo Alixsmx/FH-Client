@@ -5,9 +5,9 @@ const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.jso
 const FABRIC = 'https://meta.fabricmc.net/v2/versions/loader', MODRINTH = 'https://api.modrinth.com/v2';
 const FOLDERY = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpacks' };
 // Iris przed Sodium: wskazuje dokładną wersję Sodium, z którą działa.
-const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra', 'veinminer'];
-// Veinminer wysypuje świat na wersjach, na których brakuje mu biblioteki, więc trafia tylko tam, gdzie przeszedł próbę w grze.
-const TYLKO = { veinminer: ['1.21.1', '1.21.4', '1.21.8', '1.21.10', '1.21.11'] };
+const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra'];
+// Nvidium rysuje świat na kartach NVIDIA (GTX 16xx, RTX) dużo szybciej, ale wymaga konkretnej wersji Sodium. Włącza go gracz w ustawieniach profilu.
+const TURBO = 'nvidium';
 const JVM = '-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M';
 const TRYBY = {
   fps: { renderDistance: 8, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 2, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.75 },
@@ -62,7 +62,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
 
   // Dokłada mody, których profil jeszcze nie dostał. Usuniętych przez gracza nie przywraca, a nowe z aktualizacji FH Client trafią też do starych profili.
   async function dolozPaczke(id, lista) {
-    const brak = [], mial = new Set(profil(id).mialPaczke), mc = profil(id).mc, nowe = lista.filter(s => !mial.has(s) && (TYLKO[s]?.includes(mc) ?? true));
+    const brak = [], mial = new Set(profil(id).mialPaczke), nowe = lista.filter(s => !mial.has(s));
     for (const [i, slug] of nowe.entries()) {
       const nazwy = slug.split('|'); postep({ tekst: `Mody FPS: ${nazwy[0]}`, ile: i / nowe.length });
       if (Object.values(spis(id)).some(m => nazwy.includes(m.slug))) { mial.add(slug); continue; }
@@ -85,6 +85,18 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     }
     return uwagi;
   }
+
+  // Przed każdym startem: nowe mody z paczki, a Veinminer, który kiedyś dodawał się sam, znika.
+  async function uzupelnij(id) {
+    const p = profil(id); if (p.mialPaczke?.includes('veinminer')) { for (const x of zawartosc(id)) if (/^(veinminer|silk)/i.test(x.plik)) await wyrzuc(id, 'mod', x.plik); zmien(id, { mialPaczke: p.mialPaczke.filter(x => x !== 'veinminer') }); }
+    if (p.paczka) await dolozPaczke(id, PACZKA_FPS);
+  }
+  async function turbo(id, wl) {
+    const x = zawartosc(id).find(x => /^nvidium/i.test(x.plik)); if (!wl) { if (x) await wyrzuc(id, 'mod', x.plik); zmien(id, { turbo: false }); return []; }
+    await instaluj(id, TURBO, 'mod'); zmien(id, { turbo: true }); const u = await pogodz(id); postep(null); if (!zawartosc(id).some(x => /^nvidium/i.test(x.plik) && x.wlaczony)) { zmien(id, { turbo: false }); throw new Error('Nvidium nie pasuje do modów na tej wersji gry'); } return u;
+  }
+  /** Sam mod do wskazanego folderu, dla serwerów. */
+  async function modDo(slug, mc, folder, bylo = new Set()) { const w = await najnowsza(slug, 'mod', mc); if (!w || bylo.has(w.project_id)) return; bylo.add(w.project_id); const f = w.files.find(f => f.primary) ?? w.files[0]; await pobierzPlik(f, path.join(folder, bezpieczna(f.filename))); for (const d of w.dependencies ?? []) if (d.dependency_type === 'required' && d.project_id) await modDo(d.project_id, mc, folder, bylo); }
 
   const usun = async id => { profil(id); await fsp.rm(gdzie(id), { recursive: true, force: true }); zapisz(PLIK, profile().filter(p => p.id !== id)); usunZLaunchera(id); };
 
@@ -174,7 +186,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   async function przygotuj(id) {
     const p = profil(id), pliki = LISTY.filter(f => fs.existsSync(f));
     if (!pliki.length) throw new Error('BRAK_LAUNCHERA');
-    if (p.paczka) await dolozPaczke(id, PACZKA_FPS);
+    await uzupelnij(id);
     let wersjaGry = p.mc;
     if (p.fabric) {
       wersjaGry = `fabric-loader-${p.loader}-${p.mc}`; const cel = path.join(minecraft, 'versions', wersjaGry, wersjaGry + '.json');
@@ -229,6 +241,9 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     const p = plikHud(id), d = czytaj(p, {}); zapisz(p, { ...d, hud: { ...d.hud, ...c } });
   }
 
-  return { hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
+  async function przedStartem(id) { const p = profil(id); await uzupelnij(id); const uwagi = p.fabric ? await pogodz(id).catch(() => []) : []; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
+
+  return { przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS };
