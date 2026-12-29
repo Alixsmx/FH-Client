@@ -1,0 +1,14 @@
+# Szybkie sprawdzenie samych modów, bez włączania gry.
+name: Mody
+on:
+  workflow_dispatch:
+  push: { branches: [test], paths: ["launcher/rdzen.js", "launcher/zgodnosc.js", "launcher/test/zgodne.js", ".github/workflows/mody.yml"] }
+jobs:
+  mody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: node launcher/test/zgodne.js 1.21.1 1.21.3 1.21.4 1.21.5 1.21.8 1.21.10 1.21.11
