@@ -24,3 +24,8 @@ test('tryb MAX FPS wraca do poprzednich ustawień', async () => {
   a.equal(JSON.parse(fs.readFileSync(path.join(R.folder(p.id), 'config/sodium-options.json'))).quality.leaves_quality, 'FAST');
   await R.maks(p.id, false); a.equal(fs.readFileSync(o, 'utf8'), przed); a.equal(iris(), true); a.ok(!fs.existsSync(path.join(R.folder(p.id), 'config/sodium-options.json')));
 });
+test('tryb Słaby PC: niższa rozdzielczość świata, limit postaci i powrót do pełnej', async () => {
+  const { R } = nowe(), { profil: p } = await R.utworz({ mc: '1.21.1', tryb: 'slaby', ram: 2048 }), f = n => fs.readFileSync(path.join(R.folder(p.id), n), 'utf8'), rs = () => R.zawartosc(p.id).some(x => /^renderscale/.test(x.plik));
+  a.equal(p.skala, 70); a.equal(p.maks, true); a.ok(rs()); a.equal(JSON.parse(f('config/renderscale.json5')).scale, .7); a.match(f('options.txt'), /^renderDistance:5$/m); const h = R.hud(p.id); a.equal(h.cel, 60); a.equal(h.limitBytow, 30);
+  await R.skala(p.id, 100); a.ok(!rs()); a.equal(JSON.parse(f('config/renderscale.json5')).scale, 1); await R.skala(p.id, 5); a.equal(R.profil(p.id).skala, 40);
+});

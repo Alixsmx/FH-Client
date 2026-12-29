@@ -10,7 +10,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const WIN = process.platform === 'win32', TEST = process.env.FH_TEST;
 const minecraft = TEST ? path.join(TEST, '.minecraft') : WIN ? path.join(process.env.APPDATA, '.minecraft') : path.join(os.homedir(), '.minecraft');
 const mody = app.isPackaged ? path.join(process.resourcesPath, 'mod') : path.join(__dirname, 'mod');
-let okno, R, S, K, Z, SK, gra = null, sledzenie = null, nvidia = false, ostatnia = null; const N = nazwy();
+let okno, R, S, K, Z, SK, gra = null, sledzenie = null, nvidia = false, wbudowana = false, ostatnia = null; const N = nazwy();
 const doOkna = (k, d) => okno && !okno.isDestroyed() && okno.webContents.send(k, d);
 
 function pokazOkno() {
@@ -45,6 +45,9 @@ const DISCORD_ID = process.env.FH_DISCORD_ID ?? require('./klient.json').discord
 const wersjaGry = id => R.profile().find(p => p.id === id)?.mc;
 const javaDziala = () => new Promise(ok => execFile('tasklist', ['/FI', 'IMAGENAME eq javaw.exe', '/FO', 'CSV', '/NH'], { windowsHide: true }, (e, o) => ok(!!e || /javaw\.exe/i.test(o))));
 
+// Gra włączona z oficjalnego launchera też dostaje pierwszeństwo przed resztą programów. Szukamy tylko Javy z folderem tego profilu.
+const pierwszenstwo = id => WIN && /^[0-9a-f]+$/.test(id) && execFile('powershell', ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "Name='javaw.exe'" | Where-Object { $_.CommandLine -like '*${id}*' }).ProcessId`], { windowsHide: true }, (e, o) => { for (const p of (o ?? '').match(/\d+/g) ?? []) try { os.setPriority(+p, os.constants.priority.PRIORITY_ABOVE_NORMAL); } catch {} });
+
 // ── Oficjalny launcher ──
 const dziala = () => new Promise(ok => WIN ? execFile('tasklist', ['/FO', 'CSV', '/NH'], { windowsHide: true, maxBuffer: 1 << 22 }, (e, o) => ok(/"(MinecraftLauncher|Minecraft)\.exe"/i.test(o ?? ''))) : ok(false));
 const zamknij = () => new Promise(ok => execFile('taskkill', ['/IM', 'MinecraftLauncher.exe', '/IM', 'Minecraft.exe', '/F'], { windowsHide: true }, () => setTimeout(ok, 1200)));
@@ -59,7 +62,7 @@ async function otworz() {
 const doKonsoli = (skad, t) => doOkna('log', { skad, t });
 function sledzLog(id) { // gdy grę uruchamia oficjalny launcher, konsola czyta jej plik z logiem
   clearInterval(sledzenie); const f = path.join(R.folder(id), 'logs', 'latest.log'), od = Date.now(); let poz = 0, reszta = '', tik = 0; DC.stop();
-  sledzenie = setInterval(() => { if (WIN && ++tik % 20 === 0) javaDziala().then(j => { if (!j) DC.stop(); }); try { const s = fs.statSync(f); if (s.mtimeMs < od) return; if (s.size < poz) poz = 0; if (s.size === poz) return; const d = fs.openSync(f, 'r'), b = Buffer.alloc(Math.min(s.size - poz, 1 << 20)); fs.readSync(d, b, 0, b.length, poz); fs.closeSync(d); poz += b.length; const l = (reszta + b.toString('utf8')).split(/\r?\n/); reszta = l.pop(); for (const t of l) { doKonsoli('gra', t); if (/Setting user: /.test(t)) { DC.start(wersjaGry(id)); tik = 0; } else if (/\]: Stopping!$/.test(t)) { DC.stop(); setTimeout(() => powrot(id), 2500); } } } catch {} }, 1000);
+  sledzenie = setInterval(() => { if (WIN && ++tik % 20 === 0) javaDziala().then(j => { if (!j) { DC.stop(); doOkna('cisza', false); } }); try { const s = fs.statSync(f); if (s.mtimeMs < od) return; if (s.size < poz) poz = 0; if (s.size === poz) return; const d = fs.openSync(f, 'r'), b = Buffer.alloc(Math.min(s.size - poz, 1 << 20)); fs.readSync(d, b, 0, b.length, poz); fs.closeSync(d); poz += b.length; const l = (reszta + b.toString('utf8')).split(/\r?\n/); reszta = l.pop(); for (const t of l) { doKonsoli('gra', t); if (/Setting user: /.test(t)) { DC.start(wersjaGry(id)); tik = 0; doOkna('cisza', true); pierwszenstwo(id); } else if (/\]: Stopping!$/.test(t)) { DC.stop(); doOkna('cisza', false); setTimeout(() => powrot(id), 2500); } } } catch {} }, 1000);
 }
 // Po pobraniu modów serwera gra zamyka się i wraca od razu na ten serwer.
 function powrot(id) { const n = R.wraca(id); if (!n) return; if (okno && !okno.isDestroyed()) okno.show(); if (K.gotowe()) return void graj(id).catch(e => doOkna('blad', e.message)); otworz(); sledzLog(id); doOkna('blad', `Kliknij Graj w launcherze Minecrafta, a wejdziesz na ${n}`); }
@@ -83,10 +86,10 @@ const API = {
   serwerMod: (id, p) => Z.dodajMod(id, p), serwerModUsun: (id, p) => Z.usunMod(id, p), serwerNazwa: (id, n) => Z.zmienNazwe(id, n),
   serwerModPlik: async id => { const r = await dialog.showOpenDialog(okno, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Mody', extensions: ['jar'] }] }); return r.canceled ? 0 : Z.wrzucMody(id, r.filePaths); }, serwerWrzuc: (id, l) => Z.wrzucMody(id, l),
   wejscie: async n => { const r = Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n), p = R.planWejscia(r); return { ...r, profil: p.profil?.nazwa ?? null, pobrac: p.pobrac.map(m => m.nazwa), reczne: p.reczne.map(m => m.nazwa), menu: !!R.modDla(r.mc) }; },
-  wejdz: async n => { const p = await R.wejdz(Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n)); doOkna('postep', null); return p.id; }, napraw: async log => { if (!ostatnia) throw new Error('Najpierw włącz grę'); try { return await R.napraw(ostatnia, String(log).slice(0, 60000)); } catch (e) { throw /EPERM|EBUSY|EACCES/.test(e.code) ? new Error('Zamknij okno Fabrica z błędem i kliknij jeszcze raz') : e; } }, maks: (id, wl) => R.maks(id, !!wl),
+  wejdz: async n => { const p = await R.wejdz(Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n)); doOkna('postep', null); return p.id; }, napraw: async log => { if (!ostatnia) throw new Error('Najpierw włącz grę'); try { return await R.napraw(ostatnia, String(log).slice(0, 60000)); } catch (e) { throw /EPERM|EBUSY|EACCES/.test(e.code) ? new Error('Zamknij okno Fabrica z błędem i kliknij jeszcze raz') : e; } }, maks: (id, wl) => R.maks(id, !!wl), skala: (id, n) => R.skala(id, n),
   raport: id => { const f = path.join(R.folder(id), 'crash-reports'); shell.openPath(fs.existsSync(f) ? f : R.folder(id)); },
   discord: (wl, id) => DC.ustaw(wl ? DISCORD_ID || id : ''),
-  start: () => ({ discord: !!DISCORD_ID, logowanie: K.gotowe(), konto: K.publiczne(), nvidia, wersja: app.getVersion(), akt, ram: Math.floor(os.totalmem() / 2 ** 20), profile: R.profile() }),
+  start: () => ({ discord: !!DISCORD_ID, logowanie: K.gotowe(), konto: K.publiczne(), nvidia, slaby: wbudowana || os.totalmem() < 9 * 2 ** 30 || os.cpus().length <= 4, wersja: app.getVersion(), akt, ram: Math.floor(os.totalmem() / 2 ** 20), profile: R.profile() }),
   wersje: () => R.wersje(), profile: () => R.profile(), utworz: d => R.utworz(d), usun: id => R.usun(id),
   zmien: (id, z) => { const d = {}; if (typeof z.nazwa === 'string' && z.nazwa.trim()) d.nazwa = z.nazwa.trim().slice(0, 40); if (Number.isInteger(z.ram)) d.ram = Math.min(Math.max(z.ram, 1024), 32768); if (/^[a-z]{2,12}$/.test(z.scena ?? '')) d.scena = z.scena; return R.zmien(id, d); },
   szukaj: d => R.szukaj(d), instaluj: (id, p, t) => R.instaluj(id, p, t), zawartosc: id => R.zawartosc(id), przelacz: (...a) => R.przelacz(...a), wyrzuc: (...a) => R.wyrzuc(...a),
@@ -115,6 +118,6 @@ app.whenReady().then(() => {
   S = silnik({ dom, wersja: app.getVersion(), postep }); SK = skiny(dom);
   K = konto({ clientId: process.env.FH_CLIENT_ID ?? require('./klient.json').clientId, otworz: u => shell.openExternal(u), schowek: { czytaj: () => safeStorage.decryptString(fs.readFileSync(klucz)), zapisz: t => { if (t === null) fs.rmSync(klucz, { force: true }); else if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(klucz, safeStorage.encryptString(t)); } } });
   Z = serwery({ dom, S, mod: R.modDo, mody: R.MODY, nazwy: N, postep, na: (co, x) => co === 'log' ? doKonsoli(x.id, x.t) : doOkna('serwery') });
-  app.getGPUInfo('basic').then(g => { nvidia = (g.gpuDevice ?? []).some(d => d.vendorId === 0x10de); }).catch(() => {});
+  app.getGPUInfo('basic').then(g => { const k = (g.gpuDevice ?? []).map(d => d.vendorId); nvidia = k.includes(0x10de); wbudowana = k.length > 0 && k.every(v => v === 0x8086 || v === 0x1414); }).catch(() => {});
   pokazOkno(); aktualizuj();
 });

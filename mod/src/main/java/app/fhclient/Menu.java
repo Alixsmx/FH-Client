@@ -73,13 +73,16 @@ final class Menu extends Ekran {
 			}
 			case 4 -> {
 				akcja(Ikony.ROCKET_LAUNCH, t("Najwięcej FPS", "Most FPS"), 3, () -> tryb(8, 5, .5, 2, 0, false, 0)); akcja(Ikony.SLIDERS_HORIZONTAL, t("Zrównoważony", "Balanced"), 3, () -> tryb(12, 6, 1, 1, 1, false, 1)); akcja(Ikony.SPARKLE, t("Najładniejszy", "Best looking"), 3, () -> tryb(32, 10, 1.5, 0, 2, true, 3));
+				akcja(Ikony.GAUGE, t("Zmierz, co daje FPS (45 s)", "Measure what boosts FPS (45 s)"), 2, () -> { if (minecraft.player != null) TestFps.start(minecraft); }); suwak(t("Pilnuj FPS (0: wyłączone)", "Keep FPS above (0: off)"), 0, 240, "", () -> u.cel, v -> u.cel = Math.round(v / 10f) * 10); pola.get(pola.size() - 2).h = 50;
+				if (!TestFps.wyniki.isEmpty()) { for (TestFps.Proba p : TestFps.wyniki) info(p.nazwa, () -> (p.zysk > 0 ? "+" : "") + p.zysk + "% FPS"); akcja(Ikony.CHECK, t("Włącz to, co pomaga", "Apply what helps"), 2, () -> { TestFps.zastosuj(); o.save(); zbuduj(); }); }
 				suwak(t("Zasięg renderowania", "Render distance"), 2, 32, "", () -> o.renderDistance().get(), v -> zmien(o.renderDistance(), v));
 				suwak(t("Zasięg symulacji", "Simulation distance"), 5, 32, "", () -> o.simulationDistance().get(), v -> zmien(o.simulationDistance(), v));
 				suwak(t("Zasięg bytów", "Entity distance"), 50, 500, "%", () -> (int) Math.round(o.entityDistanceScaling().get() * 100), v -> zmien(o.entityDistanceScaling(), Math.round(v / 25.0) * .25));
 				suwak(t("Limit postaci", "Entity limit"), 0, 300, "", () -> u.limitBytow, v -> u.limitBytow = Math.round(v / 10f) * 10); suwak(t("Zasięg ozdób i przedmiotów", "Decoration range"), 0, 128, "", () -> u.zasiegOzdob, v -> u.zasiegOzdob = Math.round(v / 8f) * 8);
 				suwak(t("Limit FPS", "FPS limit"), 3, 26, "0", () -> o.framerateLimit().get() / 10, v -> zmien(o.framerateLimit(), v * 10));
 				wl(t("Cienie bytów", "Entity shadows"), () -> o.entityShadows().get(), b -> zmien(o.entityShadows(), b)); wl("V-Sync", () -> o.enableVsync().get(), b -> zmien(o.enableVsync(), b));
-				wybor(t("Licznik FPS", "FPS counter"), () -> u.szczyt ? t("Szczyt", "Peak") : t("Średnia", "Average"), k -> u.szczyt = !u.szczyt);
+				wl(t("Światło na rogach (AO)", "Smooth lighting"), () -> o.ambientOcclusion().get(), b -> zmien(o.ambientOcclusion(), b)); suwak(t("Mieszanie biomów", "Biome blend"), 0, 7, "", () -> o.biomeBlendRadius().get(), v -> zmien(o.biomeBlendRadius(), v)); pola.get(pola.size() - 2).h = 50;
+				wybor(t("Licznik FPS", "FPS counter"), () -> u.podbity ? t("Podbity, na pokaz", "Boosted, for show") : u.szczyt ? t("Szczyt", "Peak") : t("Średnia", "Average"), k -> { int i = Math.floorMod((u.podbity ? 2 : u.szczyt ? 1 : 0) + k, 3); u.podbity = i == 2; u.szczyt = i == 1; });
 				wybor(t("Cząsteczki", "Particles"), () -> new String[]{t("Wszystkie", "All"), t("Mniej", "Decreased"), t("Minimum", "Minimal")}[o.particles().get().ordinal()], k -> zmien(o.particles(), kolejny(o.particles().get(), k)));
 				wybor(t("Chmury", "Clouds"), () -> new String[]{t("Brak", "Off"), t("Szybkie", "Fast"), t("Ładne", "Fancy")}[o.cloudStatus().get().ordinal()], k -> zmien(o.cloudStatus(), kolejny(o.cloudStatus().get(), k)));
 			}

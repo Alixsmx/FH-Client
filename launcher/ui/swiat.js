@@ -52,7 +52,7 @@ const swiat = (() => {
   }
   const spokoj = matchMedia('(prefers-reduced-motion:reduce)');
   setInterval(() => { // drobinki w powietrzu, 20 razy na sekundę i tylko w aktywnym oknie
-    if (!el || spokoj.matches || document.hidden || !document.hasFocus() || document.body.dataset.widok !== 'graj') return; const c = $('[data-w="pyl"]', el), g = c.getContext('2d'), [k, vx, vy] = sw === 'swieta' ? ['#ffffff', -.15, .55] : SCENY[ktory.slice(12).split('|')[0]].pyl, t = performance.now() / 1000; g.clearRect(0, 0, W, H); g.fillStyle = k;
+    if (!el || window.cisza || spokoj.matches || document.hidden || !document.hasFocus() || document.body.dataset.widok !== 'graj') return; const c = $('[data-w="pyl"]', el), g = c.getContext('2d'), [k, vx, vy] = sw === 'swieta' ? ['#ffffff', -.15, .55] : SCENY[ktory.slice(12).split('|')[0]].pyl, t = performance.now() / 1000; g.clearRect(0, 0, W, H); g.fillStyle = k;
     for (const q of pyl) { q.x = (q.x + vx * q.m + Math.sin(t + q.f) * .12 + W) % W; q.y = (q.y + vy * q.m + H) % H; g.globalAlpha = .25 + .55 * Math.abs(Math.sin(t * .8 + q.f)); g.fillRect(q.x | 0, q.y | 0, q.m > 1.1 ? 2 : 1, q.m > 1.1 ? 2 : 1); }
     g.globalAlpha = 1; if (sw === 'swieta') choinka.forEach(([x, y], i) => { g.globalAlpha = Math.sin(t * 3 + i * 1.7) > -.2 ? 1 : .35; g.fillStyle = LAMPKI[i % 5]; g.fillRect(x | 0, y | 0, 3, 3); });
     if (sw === 'nowyrok') {

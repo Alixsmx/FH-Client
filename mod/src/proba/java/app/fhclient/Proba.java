@@ -12,7 +12,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 /** Test: tworzy świat, przechodzi przez menu i czeka na zrzuty. Nie wchodzi do wydania. */
 final class Proba {
-	private static int t = -1, krok;
+	private static int t = -1, krok, koniec;
 	static void start() { if (Boolean.getBoolean("fhclient.pomiar")) { Pomiar.start(); net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, d) -> Pomiar.klatka()); return; } ClientTickEvents.END_CLIENT_TICK.register(Proba::tick); }
 	private static void zrzut(String n) { System.out.println("FH-ZRZUT " + n); Minecraft mc = Minecraft.getInstance(); net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> { }); }
 
@@ -46,6 +46,11 @@ final class Proba {
 		if (t == 550) zrzut("lista");
 		if (t == 580) mc.setScreen(new PauseScreen(true));
 		if (t == 600) zrzut("pauza");
-		if (t == 640) { System.out.println("FH-PROBA-OK"); mc.stop(); }
+		if (t == 610) { mc.setScreen(null); Ustawienia.u.cel = 240; }
+		if (t == 700) { System.out.println("FH-PLYNNOSC stopien " + Byty.stopien()); Ustawienia.u.cel = 0; TestFps.start(mc); }
+		if (t == 740) zrzut("test-fps");
+		if (t > 740 && !TestFps.trwa() && koniec == 0) { koniec = t; ((Menu) mc.screen).pokaz(4, null); }
+		if (koniec > 0 && t == koniec + 20) { zrzut("wyniki"); for (TestFps.Proba p : TestFps.wyniki) System.out.println("FH-TEST " + p.nazwa + " " + p.zysk + "%"); }
+		if (koniec > 0 && t == koniec + 30) { System.out.println(Byty.stopien() == 0 && TestFps.wyniki.size() == 7 ? "FH-PROBA-OK" : "FH-PROBA-ZLE"); mc.stop(); }
 	}
 }

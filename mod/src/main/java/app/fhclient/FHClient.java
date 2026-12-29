@@ -82,7 +82,7 @@ public final class FHClient implements ClientModInitializer {
 	private static Plotno HUD = new Plotno(); private static Modul postac; private static long zlozony; private static int szer, wys;
 	private static void rysujHud(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return;
-		Staty.klatka(mc);
+		Staty.klatka(mc); TestFps.klatka(mc); TestFps.pasek(g, mc); if (TestFps.chowaHud()) return;
 		if (mc.options.hideGui || mc.screen instanceof EdytorHud) return;
 		Ustawienia u = Ustawienia.u;
 		if (u.niskieHp && mc.player.getHealth() <= 6 && mc.player.isAlive()) ramka(g);

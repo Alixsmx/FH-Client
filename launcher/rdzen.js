@@ -8,15 +8,17 @@ const FOLDERY = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpac
 const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra'];
 // Nvidium rysuje świat na kartach NVIDIA (GTX 16xx, RTX) dużo szybciej, ale wymaga konkretnej wersji Sodium. Włącza go gracz w ustawieniach profilu.
 const TURBO = 'nvidium';
-const MAKS_OPCJE = { simulationDistance: 5, particles: 2, renderClouds: '"false"', entityShadows: false, ao: false, biomeBlendRadius: 0, entityDistanceScaling: 0.5, graphicsMode: 0, graphicsPreset: '"custom"', cutoutLeaves: false, maxAnisotropyBit: 0, weatherRadius: 3, enableVsync: false, maxFps: 260 };
+const MAKS_OPCJE = { simulationDistance: 5, particles: 2, renderClouds: '"false"', entityShadows: false, ao: false, biomeBlendRadius: 0, entityDistanceScaling: 0.5, graphicsMode: 0, graphicsPreset: '"custom"', cutoutLeaves: false, maxAnisotropyBit: 0, weatherRadius: 3, inactivityFpsLimit: '"minimized"', enableVsync: false, maxFps: 260 };
 // Rzeczy, które Sodium i Sodium Extra potrafią wyłączyć, a gra bez nich dalej wygląda normalnie.
 const MAKS_SODIUM = { quality: { weather_quality: 'FAST', leaves_quality: 'FAST', enable_vignette: false }, performance: { animate_only_visible_textures: true, use_entity_culling: true, use_fog_occlusion: true, use_block_face_culling: true } };
 const MAKS_EXTRA = { animation_settings: { animation: false }, particle_settings: { rain_splash: false }, detail_settings: { stars: false, rain_snow: false } };
 const MAKS_BEZ = /^(iris|entitytexturefeatures|entity_texture_features)/i;
-const JVM = '-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+ParallelRefProcEnabled -XX:+PerfDisableSharedMem';
+// Przy małej pamięci mniejsze regiony, bo duże się w niej nie mieszczą.
+const JVM = ram => `-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=${ram < 4096 ? 8 : 32}M -XX:+ParallelRefProcEnabled -XX:+PerfDisableSharedMem`;
 // Wygląd całego HUD-u: [domyślnie, od, do], te same nazwy co w Ustawienia.java.
-const HUD_OGOLNE = { wielkosc: [100, 50, 200], tlo: [70, 0, 100], ramka: [true], ramkaStyl: [0, 0, 3], kolorHud: [0, 0, 7], kolorRamki: [0, 0, 7], kolorTla: [0, 0, 5], tecza: [false], cien: [true], szczyt: [true] };
+const HUD_OGOLNE = { wielkosc: [100, 50, 200], tlo: [70, 0, 100], ramka: [true], ramkaStyl: [0, 0, 3], kolorHud: [0, 0, 7], kolorRamki: [0, 0, 7], kolorTla: [0, 0, 5], tecza: [false], cien: [true], szczyt: [true], podbity: [false], cel: [0, 0, 240], limitBytow: [100, 0, 300], zasiegOzdob: [48, 0, 128] };
 const TRYBY = {
+  slaby: { renderDistance: 5, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 1, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.5, renderClouds: '"false"', graphicsMode: 0, inactivityFpsLimit: '"minimized"' },
   fps: { renderDistance: 8, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 2, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.75 },
   pvp: { renderDistance: 12, simulationDistance: 6, entityShadows: false, particles: 1, mipmapLevels: 4, biomeBlendRadius: 1, entityDistanceScaling: 1.0 },
   ladny: { renderDistance: 32, simulationDistance: 10, entityShadows: true, particles: 0, mipmapLevels: 4, biomeBlendRadius: 2, entityDistanceScaling: 1.0 },
@@ -65,7 +67,10 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     try { fs.copyFileSync(path.join(minecraft, 'servers.dat'), path.join(d, 'servers.dat')); } catch {}
     zapisz(PLIK, [...profile(), p]);
     const brak = fabric ? await dolozPaczke(id, fps ? PACZKA_FPS : ['fabric-api']) : [];
-    postep(null); return { profil: p, brak };
+    if (tryb === 'slaby') { // stare i słabe komputery: niższa rozdzielczość świata, mniej postaci i pilnowanie 60 FPS
+      zapiszHud(id, {}, { cel: 60, limitBytow: 30, zasiegOzdob: 16 }); if (fabric && fps) { await maks(id, true); await skala(id, 70).catch(() => {}); }
+    }
+    postep(null); return { profil: profil(id), brak };
   }
 
   // Dokłada mody, których profil jeszcze nie dostał. Usuniętych przez gracza nie przywraca, a nowe z aktualizacji FH Client trafią też do starych profili.
@@ -181,6 +186,16 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   /** Gra poprosiła o ponowne włączenie, bo pobrała mody serwera. */
   function wraca(id) { const f = path.join(gdzie(id), DOLACZ); try { const [n, t, co] = fs.readFileSync(f, 'utf8').split('\n'); if (co !== 'restart' || Date.now() - t > 600000) return null; fs.writeFileSync(f, `${n}\n${Date.now()}\n`); return n; } catch { return null; } }
 
+  /** Rozdzielczość samego świata w procentach, napisy i menu zostają ostre. Robi to mod RenderScale. */
+  async function skala(id, ile) {
+    ile = Math.min(100, Math.max(40, Math.round(+ile) || 100)); const f = path.join(gdzie(id), 'config', 'renderscale.json5'), jest = () => zawartosc(id).find(x => /^renderscale/i.test(x.plik));
+    if (ile < 100) {
+      if (!profil(id).fabric) throw new Error('Ten profil jest bez modów (Vanilla)'); if (!jest()) { await instaluj(id, 'renderscale', 'mod').catch(e => { throw /^Brak wersji/.test(e.message) ? new Error(`Na Minecraft ${profil(id).mc} nie ma moda RenderScale`) : e; }); await pogodz(id); }
+      const x = jest(); if (x && !x.wlaczony) { await wyrzuc(id, 'mod', x.plik); postep(null); throw new Error('RenderScale nie pasuje do modów na tej wersji gry'); }
+    } else { const x = jest(); if (x) await wyrzuc(id, 'mod', x.plik); }
+    if (ile < 100 || fs.existsSync(f)) zapisz(f, { ...czytaj(f, {}), scale: ile / 100, fsr: ile < 100 }); postep(null); return zmien(id, { skala: ile });
+  }
+
   /** Sam mod do wskazanego folderu, dla serwerów. */
   async function modDo(slug, mc, folder, bylo = new Set()) { const w = await najnowsza(slug, 'mod', mc); if (!w || bylo.has(w.project_id)) return; bylo.add(w.project_id); const f = w.files.find(f => f.primary) ?? w.files[0]; await pobierzPlik(f, path.join(folder, bezpieczna(f.filename))); for (const d of w.dependencies ?? []) if (d.dependency_type === 'required' && d.project_id) await modDo(d.project_id, mc, folder, bylo); }
 
@@ -284,7 +299,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       const d = czytaj(f, null); if (!d) throw new Error('Nie mogę odczytać ' + path.basename(f));
       if (!fs.existsSync(f + '.fh-kopia')) fs.copyFileSync(f, f + '.fh-kopia');
       const s = d.profiles?.['fhclient-' + id];
-      d.profiles = { ...d.profiles, ['fhclient-' + id]: { created: s?.created ?? teraz, icon: 'Grass', ...s, name: 'FH Client: ' + p.nazwa, type: 'custom', gameDir: gdzie(id), lastVersionId: wersjaGry, lastUsed: teraz, javaArgs: `-Xmx${p.ram}M ${JVM}` } }; zapisz(f, d);
+      d.profiles = { ...d.profiles, ['fhclient-' + id]: { created: s?.created ?? teraz, icon: 'Grass', ...s, name: 'FH Client: ' + p.nazwa, type: 'custom', gameDir: gdzie(id), lastVersionId: wersjaGry, lastUsed: teraz, javaArgs: `-Xmx${p.ram}M ${JVM(p.ram)}` } }; zapisz(f, d);
     }
     zmien(id, { grany: Date.now() }); return { menu, uwagi };
   }
@@ -332,6 +347,6 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
   async function przedStartem(id) { const p = profil(id); const naprawione = await uzupelnij(id), uwagi = [...naprawione, ...p.fabric ? await pogodz(id) : []]; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
 
-  return { napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  return { skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS };

@@ -42,7 +42,7 @@ const postac = (() => {
   const spokoj = matchMedia('(prefers-reduced-motion:reduce)');
   function petla(t) {
     const s = stan; if (!s || !s.c.isConnected) { stan = null; return; } requestAnimationFrame(petla);
-    if (t - s.ost < 32 || document.hidden || (!document.hasFocus() && s.narysowany && !s.trzyma)) return; const dt = Math.min(.1, (t - s.ost) / 1000); s.ost = t; if (spokoj.matches && s.narysowany && !s.trzyma) return;
+    if (t - s.ost < 32 || document.hidden || window.cisza || (!document.hasFocus() && s.narysowany && !s.trzyma)) return; const dt = Math.min(.1, (t - s.ost) / 1000); s.ost = t; if (spokoj.matches && s.narysowany && !s.trzyma) return;
     s.obroc *= Math.pow(.02, dt); rysuj(s, spokoj.matches ? 0 : t / 1000); s.narysowany = !!s.czesci;
   }
   const rysujPostac = async (c, skin, poza, efekt) => {

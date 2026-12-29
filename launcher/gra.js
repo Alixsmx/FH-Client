@@ -6,7 +6,7 @@ const JAVY = 'https://piston-meta.mojang.com/v1/products/java-runtime/2ec0cc96c4
 const DOZWOLONE = new Set(['piston-meta.mojang.com', 'launchermeta.mojang.com', 'piston-data.mojang.com', 'launcher.mojang.com', 'libraries.minecraft.net', 'resources.download.minecraft.net', 'maven.fabricmc.net', 'meta.fabricmc.net', 'repo1.maven.org', 'repo.maven.apache.org']);
 const SYSTEM = { win32: 'windows', darwin: 'osx', linux: 'linux' }[process.platform], CP = path.delimiter;
 // Stały rozmiar pamięci i krótkie przerwy sprzątania: mniej przycięć przy wysokich FPS-ach.
-const JVM = ram => [`-Xmx${ram}M`, `-Xms${Math.min(ram, 4096)}M`, '-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=37', '-XX:G1HeapRegionSize=16M', '-XX:+ParallelRefProcEnabled', '-XX:+DisableExplicitGC', '-XX:+PerfDisableSharedMem'];
+const JVM = ram => [`-Xmx${ram}M`, `-Xms${Math.min(ram, 4096)}M`, '-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=37', `-XX:G1HeapRegionSize=${ram < 4096 ? 8 : 16}M`, '-XX:+ParallelRefProcEnabled', '-XX:+DisableExplicitGC', '-XX:+PerfDisableSharedMem'];
 
 const sha1 = b => crypto.createHash('sha1').update(b).digest('hex');
 const zasada = (r, cechy = {}) => { if (!r) return true; let ok = false; for (const x of r) { const s = !x.os || ((!x.os.name || x.os.name === SYSTEM) && (!x.os.arch || x.os.arch === (process.arch === 'ia32' ? 'x86' : process.arch)) && (!x.os.version || new RegExp(x.os.version).test(os.release()))), c = !x.features || Object.entries(x.features).every(([k, v]) => !!cechy[k] === v); if (s && c) ok = x.action === 'allow'; } return ok; };

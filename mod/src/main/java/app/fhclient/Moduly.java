@@ -31,7 +31,7 @@ final class Moduly {
 	private static final String[] STRONY = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
 
 	static final List<Modul> WSZYSTKIE = List.of(
-		new Modul("fps", Ikony.GAUGE, "FPS", "FPS", false, true, .005f, .01f, mc -> List.of(Ustawienia.u.szczyt && Staty.szczyt > 0 ? Staty.szczyt + "\tFPS max" : mc.getFps() + "\tFPS")),
+		new Modul("fps", Ikony.GAUGE, "FPS", "FPS", false, true, .005f, .01f, mc -> List.of(Ustawienia.u.podbity ? Math.round(mc.getFps() * 1.4f) + "\tFPS+" : Ustawienia.u.szczyt && Staty.szczyt > 0 ? Staty.szczyt + "\tFPS max" : mc.getFps() + "\tFPS")),
 		new Modul("minfps", Ikony.GAUGE, "Najniższe FPS (1% klatek)", "1% low FPS", false, false, .22f, .01f, mc -> Staty.dolek == 0 ? List.of() : List.of(Staty.dolek + "\tFPS min")),
 		new Modul("ping", Ikony.WIFI_HIGH, "Ping", "Ping", false, true, .005f, .07f, mc -> { int p = ping(mc); return p < 0 ? List.of() : List.of(p + "\tms"); }),
 		new Modul("xyz", Ikony.MAP_PIN, "Koordynaty", "Coordinates", false, false, .005f, .13f, mc -> gracz(mc, p -> String.format(Locale.ROOT, "%d  %d  %d\tXYZ", p.getBlockX(), p.getBlockY(), p.getBlockZ()))),
