@@ -1,0 +1,134 @@
+package app.fhclient;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** Lista wszystkich elementów HUD-u. */
+final class Moduly {
+	private static final DateTimeFormatter GODZINA = DateTimeFormatter.ofPattern("HH:mm");
+	private static final EquipmentSlot[] ZBROJA = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
+	private static final Item[] ZAPASY = {Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, Items.ENDER_PEARL, Items.ARROW};
+	private static final String[] STRONY = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+
+	static final List<Modul> WSZYSTKIE = List.of(
+		new Modul("fps", "FPS", "FPS", false, true, .005f, .01f, mc -> List.of(mc.getFps() + " FPS")),
+		new Modul("ping", "Ping", "Ping", false, true, .005f, .07f, mc -> { int p = ping(mc); return p < 0 ? List.of() : List.of(p + " ms"); }),
+		new Modul("xyz", "Koordynaty", "Coordinates", false, false, .005f, .13f, mc -> gracz(mc, p -> String.format(Locale.ROOT, "XYZ %d %d %d", p.getBlockX(), p.getBlockY(), p.getBlockZ()))),
+		new Kompas(),
+		new Modul("sesja", "Czas sesji", "Session time", false, false, .005f, .19f, mc -> { long s = (System.currentTimeMillis() - Staty.START) / 1000; return List.of(String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)); }),
+		new Modul("zegar", "Zegar", "Clock", false, false, .995f, .01f, mc -> List.of(LocalTime.now().format(GODZINA))),
+		new Modul("dzien", "Dzień w świecie", "World day", false, false, .995f, .07f, mc -> mc.level == null ? List.of() : List.of(Ustawienia.t("Dzień ", "Day ") + mc.level.getDayTime() / 24000)),
+		new Modul("predkosc", "Prędkość", "Speed", false, false, .005f, .25f, mc -> gracz(mc, p -> String.format(Locale.ROOT, "%.1f m/s", Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) * 20))),
+		new Modul("ram", "Pamięć RAM", "Memory", false, false, .995f, .13f, mc -> { Runtime r = Runtime.getRuntime(); return List.of("RAM " + (r.totalMemory() - r.freeMemory()) * 100 / r.maxMemory() + "%"); }),
+		new Modul("serwer", "Adres serwera", "Server address", false, false, .995f, .19f, mc -> mc.getCurrentServer() == null ? List.of() : List.of(mc.getCurrentServer().ip)),
+		new Modul("efekty", "Efekty mikstur", "Potion effects", false, true, .995f, .5f, Moduly::efekty),
+		new Przedmioty("zbroja", "Zbroja i broń", "Armor and weapon", true, .995f, .98f) {
+			@Override void zbierz(LocalPlayer p) { for (EquipmentSlot s : ZBROJA) { ItemStack i = p.getItemBySlot(s); if (!i.isEmpty() && i.isDamageableItem()) dodaj(i, (i.getMaxDamage() - i.getDamageValue()) * 100 / i.getMaxDamage() + "%"); } }
+		},
+		new Przedmioty("zapasy", "Zapasy (totemy, jabłka, perły)", "Supplies (totems, apples, pearls)", false, .005f, .98f) {
+			@Override void zbierz(LocalPlayer p) {
+				int[] n = new int[ZAPASY.length]; var inv = p.getInventory();
+				for (int i = 0; i < inv.getContainerSize(); i++) { ItemStack s = inv.getItem(i); for (int j = 0; j < n.length; j++) if (s.is(ZAPASY[j])) n[j] += s.getCount(); }
+				for (int j = 0; j < n.length; j++) if (n[j] > 0) dodaj(new ItemStack(ZAPASY[j]), String.valueOf(n[j]));
+			}
+		},
+		new Klawisze(),
+		new Modul("cps", "CPS", "CPS", true, true, .005f, .31f, mc -> List.of(Staty.cps(0) + " | " + Staty.cps(1) + " CPS")),
+		new Modul("combo", "Combo", "Combo", true, false, .5f, .62f, mc -> Staty.combo < 2 ? List.of() : List.of(Staty.combo + " combo")),
+		new Modul("zasieg", "Zasięg ostatniego ciosu", "Last hit reach", true, false, .5f, .68f, mc -> Staty.zasieg == 0 ? List.of() : List.of(String.format(Locale.ROOT, "%.2f m", Staty.zasieg))),
+		new Modul("cios", "Naładowanie ciosu", "Attack charge", true, false, .5f, .56f, mc -> { float a = mc.player == null ? 1 : mc.player.getAttackStrengthScale(0); return a >= 1 ? List.of() : List.of(Math.round(a * 100) + "%"); }),
+		new Modul("odnowienie", "Odnowienie przedmiotu", "Item cooldown", true, false, .5f, .74f, mc -> {
+			if (mc.player == null) return List.of();
+			float a = Math.max(Przerwa.ile(mc.player, mc.player.getMainHandItem()), Przerwa.ile(mc.player, mc.player.getOffhandItem()));
+			return a <= 0 ? List.of() : List.of(Ustawienia.t("Gotowe w ", "Ready in ") + Math.round(a * 100) + "%");
+		})
+	);
+
+	private static List<String> gracz(Minecraft mc, java.util.function.Function<LocalPlayer, String> f) { return mc.player == null ? List.of() : List.of(f.apply(mc.player)); }
+
+	private static int ping(Minecraft mc) {
+		if (mc.player == null || mc.getConnection() == null || mc.isLocalServer()) return -1;
+		PlayerInfo i = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+		return i == null ? -1 : i.getLatency();
+	}
+
+	private static List<String> efekty(Minecraft mc) {
+		if (mc.player == null || mc.player.getActiveEffects().isEmpty()) return List.of();
+		List<String> l = new ArrayList<>();
+		for (MobEffectInstance e : mc.player.getActiveEffects()) {
+			int s = e.getDuration() / 20;
+			l.add(e.getEffect().value().getDisplayName().getString() + (e.getAmplifier() > 0 ? " " + (e.getAmplifier() + 1) : "") + " " + (e.isInfiniteDuration() ? "∞" : String.format("%d:%02d", s / 60, s % 60)));
+		}
+		return l;
+	}
+
+	private static final class Kompas extends Modul {
+		Kompas() { super("kompas", "Kompas", "Compass", false, false, .5f, .01f, null); w = 180; h = 18; }
+		@Override boolean pusty() { return Minecraft.getInstance().player == null; }
+		@Override void odswiez(Minecraft mc, boolean podglad) { }
+		@Override void maluj(GuiGraphics g, Minecraft mc) {
+			tlo(g, 0, 0, w, h);
+			float yaw = mc.player.getYRot();
+			for (int k = 0; k < 360; k += 15) {
+				float r = ((k - yaw) % 360 + 540) % 360 - 180; if (Math.abs(r) > 84) continue;
+				int x = Math.round(w / 2f + r);
+				if (k % 45 == 0) { String s = STRONY[k / 45]; napis(g, mc.font, s, x - mc.font.width(s) / 2, 6, s.length() == 1 ? Ustawienia.akcent() : 0xFFAAAAAA); }
+				else g.fill(x, 8, x + 1, 13, 0x99FFFFFF);
+			}
+			g.fill(w / 2, 0, w / 2 + 1, 4, Ustawienia.akcent());
+		}
+	}
+
+	private static final class Klawisze extends Modul {
+		private final float[] sila = new float[6]; private long ost;
+		Klawisze() { super("klawisze", "Klawisze (WASD)", "Keystrokes", true, true, .005f, .5f, null); w = 62; h = 74; }
+		@Override boolean pusty() { return false; }
+		@Override void odswiez(Minecraft mc, boolean podglad) { }
+		@Override void maluj(GuiGraphics g, Minecraft mc) {
+			long t = System.currentTimeMillis(); float d = Math.min(1, (t - ost) / 90f); ost = t;
+			var o = mc.options;
+			klawisz(g, mc, 0, znak(o.keyUp), o.keyUp.isDown(), 21, 0, 20, 20, d); klawisz(g, mc, 1, znak(o.keyLeft), o.keyLeft.isDown(), 0, 21, 20, 20, d);
+			klawisz(g, mc, 2, znak(o.keyDown), o.keyDown.isDown(), 21, 21, 20, 20, d); klawisz(g, mc, 3, znak(o.keyRight), o.keyRight.isDown(), 42, 21, 20, 20, d);
+			klawisz(g, mc, 4, "LMB", Staty.WCISNIETE[0], 0, 42, 30, 20, d); klawisz(g, mc, 5, "RMB", Staty.WCISNIETE[1], 31, 42, 31, 20, d);
+			tlo(g, 0, 63, w, 11); if (o.keyJump.isDown()) g.fill(0, 63, w, 74, Ustawienia.akcent());
+			g.fill(20, 68, 42, 69, o.keyJump.isDown() ? 0xFF000000 : Ustawienia.akcent());
+		}
+		private static String znak(KeyMapping k) { String s = k.getTranslatedKeyMessage().getString(); return s.length() > 3 ? s.substring(0, 3) : s.toUpperCase(Locale.ROOT); }
+		private void klawisz(GuiGraphics g, Minecraft mc, int i, String s, boolean w, int x, int y, int sz, int wy, float d) {
+			sila[i] += ((w ? 1 : 0) - sila[i]) * d;
+			tlo(g, x, y, sz, wy); int a = Math.round(sila[i] * 255); if (a > 3) g.fill(x, y, x + sz, y + wy, a << 24 | Ustawienia.akcent() & 0xFFFFFF);
+			g.drawString(mc.font, s, x + (sz - mc.font.width(s)) / 2 + 1, y + (wy - 7) / 2, sila[i] > .5f ? 0xFF000000 : Ustawienia.akcent(), false);
+		}
+	}
+
+	private abstract static class Przedmioty extends Modul {
+		private final List<ItemStack> ikony = new ArrayList<>(); private final List<String> opisy = new ArrayList<>();
+		Przedmioty(String id, String pl, String en, boolean wl, float x, float y) { super(id, pl, en, false, wl, x, y, null); }
+		abstract void zbierz(LocalPlayer p);
+		void dodaj(ItemStack i, String s) { ikony.add(i); opisy.add(s); }
+		@Override boolean pusty() { return ikony.isEmpty(); }
+		@Override void odswiez(Minecraft mc, boolean podglad) {
+			ikony.clear(); opisy.clear(); if (mc.player != null) zbierz(mc.player);
+			if (ikony.isEmpty() && podglad) dodaj(new ItemStack(Items.DIAMOND_CHESTPLATE), nazwa());
+			w = 0; for (String s : opisy) w = Math.max(w, mc.font.width(s) + 25);
+			h = ikony.size() * 17 + 1;
+		}
+		@Override void maluj(GuiGraphics g, Minecraft mc) {
+			tlo(g, 0, 0, w, h);
+			for (int i = 0; i < ikony.size(); i++) { g.renderItem(ikony.get(i), 2, 1 + i * 17); napis(g, mc.font, opisy.get(i), 21, 5 + i * 17, Ustawienia.akcent()); }
+		}
+	}
+}

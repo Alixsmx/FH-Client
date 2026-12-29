@@ -1,0 +1,168 @@
+// Cała logika launchera bez Electrona, żeby dało się ją testować zwykłym node.
+const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto');
+
+const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
+const FABRIC = 'https://meta.fabricmc.net/v2/versions/loader', MODRINTH = 'https://api.modrinth.com/v2';
+const FOLDERY = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpacks' };
+const PACZKA_FPS = ['fabric-api', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'badoptimizations'];
+const JVM = '-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M';
+const TRYBY = {
+  fps: { renderDistance: 8, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 2, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.75 },
+  pvp: { renderDistance: 12, simulationDistance: 6, entityShadows: false, particles: 1, mipmapLevels: 4, biomeBlendRadius: 1, entityDistanceScaling: 1.0 },
+  ladny: { renderDistance: 32, simulationDistance: 10, entityShadows: true, particles: 0, mipmapLevels: 4, biomeBlendRadius: 2, entityDistanceScaling: 1.0 },
+};
+
+const bezpieczna = n => { const b = path.basename(String(n).replace(/\\/g, '/')); if (!b || b.startsWith('.') || /[<>:"|?*\x00-\x1f]/.test(b)) throw new Error('Zła nazwa pliku: ' + n); return b; };
+const czytaj = (p, brak) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return brak; } };
+// Zapis przez plik tymczasowy: zanik prądu nie zostawi połowy pliku.
+const zapisz = (p, d) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p + '.tmp', JSON.stringify(d, null, 2)); fs.renameSync(p + '.tmp', p); };
+
+function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = () => {} }) {
+  const PLIK = path.join(dom, 'profile.json'), gdzie = id => path.join(dom, 'profile', id);
+  const pamiec = new Map();
+  const zapytaj = async (url, opcje = {}) => {
+    const r = await pobierz(url, { ...opcje, headers: { 'User-Agent': `Alixsmx/FH-Client/${wersja}`, ...opcje.headers }, signal: AbortSignal.timeout(opcje.czas ?? 20000) });
+    if (!r.ok) { const e = new Error(`${new URL(url).host} odpowiedział ${r.status}`); e.status = r.status; throw e; }
+    return r;
+  };
+  const json = async (url, ile = 300000) => {
+    const p = pamiec.get(url); if (p && Date.now() - p.kiedy < ile) return p.dane;
+    const dane = await (await zapytaj(url)).json(); if (pamiec.size > 200) pamiec.clear(); pamiec.set(url, { dane, kiedy: Date.now() }); return dane;
+  };
+
+  const profile = () => czytaj(PLIK, []);
+  const profil = id => { const p = profile().find(p => p.id === id); if (!p) throw new Error('Nie ma takiego profilu'); return p; };
+  const zmien = (id, z) => { const l = profile(), p = l.find(p => p.id === id); if (!p) throw new Error('Nie ma takiego profilu'); Object.assign(p, z); zapisz(PLIK, l); return p; };
+  const spis = id => czytaj(path.join(gdzie(id), 'fh.json'), {});
+  const zapiszSpis = (id, s) => zapisz(path.join(gdzie(id), 'fh.json'), s);
+
+  async function wersje() {
+    const kopia = path.join(dom, 'wersje.json');
+    try {
+      const [m, f] = await Promise.all([json(MANIFEST), json('https://meta.fabricmc.net/v2/versions/game').catch(() => [])]), z = new Set(f.map(v => v.version));
+      const w = m.versions.map(v => ({ id: v.id, typ: v.type, data: v.releaseTime, fabric: z.has(v.id) })); zapisz(kopia, w); return w;
+    } catch (e) { const w = czytaj(kopia, null); if (w) return w; throw e; }
+  }
+
+  async function utworz({ nazwa, mc, fabric = true, tryb = 'pvp', ram = 4096, fps = true }) {
+    nazwa = String(nazwa || '').trim().slice(0, 40) || 'FH ' + mc;
+    if (!/^[\w.+ -]{1,60}$/.test(mc)) throw new Error('Zła wersja gry');
+    const id = crypto.randomBytes(6).toString('hex'), p = { id, nazwa, mc, fabric, ram, tryb, utworzony: Date.now(), grany: 0 };
+    if (fabric) p.loader = await loader(mc);
+    const d = gdzie(id); for (const f of Object.values(FOLDERY)) fs.mkdirSync(path.join(d, f), { recursive: true });
+    fs.writeFileSync(path.join(d, 'options.txt'), Object.entries({ maxFps: 260, enableVsync: false, lang: 'pl_pl', ...TRYBY[tryb] }).map(([k, v]) => `${k}:${v}`).join('\n') + '\n');
+    try { fs.copyFileSync(path.join(minecraft, 'servers.dat'), path.join(d, 'servers.dat')); } catch {}
+    zapisz(PLIK, [...profile(), p]);
+    const brak = [], paczka = !fabric ? [] : fps ? PACZKA_FPS : ['fabric-api'];
+    for (const [i, slug] of paczka.entries()) {
+      postep({ tekst: 'Paczka FPS: ' + slug, ile: i / paczka.length });
+      try { await instaluj(id, slug, 'mod'); } catch (e) { brak.push(slug); }
+    }
+    postep(null); return { profil: p, brak };
+  }
+
+  const usun = async id => { profil(id); await fsp.rm(gdzie(id), { recursive: true, force: true }); zapisz(PLIK, profile().filter(p => p.id !== id)); usunZLaunchera(id); };
+
+  async function loader(mc) {
+    const l = await json(`${FABRIC}/${encodeURIComponent(mc)}`).catch(e => { if (e.status === 400 || e.status === 404) return []; throw e; });
+    const w = l.find(x => x.loader.stable) ?? l[0]; if (!w) throw new Error(`Fabric nie obsługuje wersji ${mc}. Utwórz profil bez modów.`); return w.loader.version;
+  }
+
+  // ── Modrinth ──
+  function szukaj({ co = '', typ = 'mod', mc, sort = 'relevance', od = 0, kategoria }) {
+    const f = [[`project_type:${typ}`]]; if (mc) f.push([`versions:${mc}`]); if (typ === 'mod') f.push(['categories:fabric']); if (kategoria) f.push([`categories:${kategoria}`]);
+    return json(`${MODRINTH}/search?${new URLSearchParams({ query: co, facets: JSON.stringify(f), index: sort, offset: od, limit: 24 })}`, 60000);
+  }
+  async function najnowsza(projekt, typ, mc) {
+    const q = new URLSearchParams({ game_versions: JSON.stringify([mc]) }); if (typ === 'mod') q.set('loaders', '["fabric"]');
+    const w = await json(`${MODRINTH}/project/${encodeURIComponent(projekt)}/version?${q}`);
+    return w.find(v => v.version_type === 'release') ?? w[0];
+  }
+  async function pobierzPlik(plik, cel) {
+    const u = new URL(plik.url); if (u.protocol !== 'https:' || u.host !== 'cdn.modrinth.com') throw new Error('Plik spoza Modrintha: ' + u.host);
+    const b = Buffer.from(await (await zapytaj(plik.url, { czas: 180000 })).arrayBuffer());
+    if (crypto.createHash('sha512').update(b).digest('hex') !== plik.hashes.sha512) throw new Error('Plik uszkodzony, spróbuj ponownie');
+    await fsp.writeFile(cel + '.tmp', b); await fsp.rename(cel + '.tmp', cel);
+  }
+  async function instaluj(id, projekt, typ, odwiedzone = new Set()) {
+    const p = profil(id); if (!FOLDERY[typ]) throw new Error('Nieznany typ');
+    if (typ === 'mod' && !p.fabric) throw new Error('Ten profil jest bez modów (Vanilla)');
+    const w = await najnowsza(projekt, typ, p.mc); if (!w) throw new Error(`Brak wersji dla Minecrafta ${p.mc}`);
+    if (odwiedzone.has(w.project_id)) return; odwiedzone.add(w.project_id);
+    let s = spis(id); const stary = s[w.project_id];
+    if (!stary || stary.wersja !== w.id) {
+      const plik = w.files.find(f => f.primary) ?? w.files[0], nazwa = bezpieczna(plik.filename), f = path.join(gdzie(id), FOLDERY[typ]), info = await json(`${MODRINTH}/project/${w.project_id}`);
+      fs.mkdirSync(f, { recursive: true });
+      await pobierzPlik(plik, path.join(f, nazwa));
+      if (stary && stary.plik !== nazwa) for (const k of ['', '.disabled']) await fsp.rm(path.join(f, stary.plik + k), { force: true });
+      s = spis(id); s[w.project_id] = { typ, plik: nazwa, wersja: w.id, numer: w.version_number, tytul: info.title, ikona: info.icon_url, slug: info.slug }; zapiszSpis(id, s);
+    }
+    for (const d of w.dependencies ?? []) if (d.dependency_type === 'required' && d.project_id) await instaluj(id, d.project_id, 'mod', odwiedzone);
+  }
+
+  // ── Pliki w profilu (też te dodane ręcznie) ──
+  function zawartosc(id) {
+    const s = Object.entries(spis(id)), wynik = [];
+    for (const [typ, f] of Object.entries(FOLDERY)) {
+      let l; try { l = fs.readdirSync(path.join(gdzie(id), f), { withFileTypes: true }); } catch { continue; }
+      for (const x of l) {
+        const wl = !x.name.endsWith('.disabled'), plik = wl ? x.name : x.name.slice(0, -9);
+        if (!/\.(jar|zip)$/i.test(plik) || plik.startsWith('fhclient-')) continue;
+        const z = s.find(([, m]) => m.plik === plik && m.typ === typ);
+        wynik.push({ typ, plik, wlaczony: wl, projekt: z?.[0], tytul: z?.[1].tytul ?? plik, ikona: z?.[1].ikona, numer: z?.[1].numer ?? 'z pliku' });
+      }
+    }
+    return wynik.sort((a, b) => a.tytul.localeCompare(b.tytul, 'pl'));
+  }
+  const sciezka = (id, typ, plik) => { profil(id); if (!FOLDERY[typ]) throw new Error('Nieznany typ'); return path.join(gdzie(id), FOLDERY[typ], bezpieczna(plik)); };
+  const przelacz = async (id, typ, plik, wl) => { const a = sciezka(id, typ, plik); await fsp.rename(wl ? a + '.disabled' : a, wl ? a : a + '.disabled'); };
+  const wyrzuc = async (id, typ, plik) => {
+    const a = sciezka(id, typ, plik); for (const k of ['', '.disabled']) await fsp.rm(a + k, { force: true });
+    const s = spis(id); for (const k in s) if (s[k].plik === plik && s[k].typ === typ) delete s[k]; zapiszSpis(id, s);
+  };
+  async function wrzuc(id, pliki, typZip = 'resourcepack') {
+    let ile = 0; for (const p of pliki) { const typ = /\.jar$/i.test(p) ? 'mod' : /\.zip$/i.test(p) ? typZip : null; if (!typ) continue; const cel = sciezka(id, typ, p); await fsp.mkdir(path.dirname(cel), { recursive: true }); await fsp.copyFile(p, cel); ile++; } return ile;
+  }
+  async function aktualizuj(id) {
+    let ile = 0; const l = zawartosc(id).filter(x => x.projekt && x.wlaczony);
+    for (const [i, x] of l.entries()) {
+      postep({ tekst: 'Sprawdzam: ' + x.tytul, ile: i / l.length }); const przed = spis(id)[x.projekt]?.wersja;
+      try { await instaluj(id, x.projekt, x.typ); } catch {} if (spis(id)[x.projekt]?.wersja !== przed) ile++;
+    }
+    postep(null); return ile;
+  }
+
+  // ── Uruchamianie przez oficjalny launcher: on loguje i pilnuje premium ──
+  const LISTY = ['launcher_profiles.json', 'launcher_profiles_microsoft_store.json'].map(f => path.join(minecraft, f));
+  const usunZLaunchera = id => { for (const f of LISTY) { const d = czytaj(f, null); if (d?.profiles?.['fhclient-' + id]) { delete d.profiles['fhclient-' + id]; zapisz(f, d); } } };
+  const modDla = mc => czytaj(path.join(mody, 'wersje.json'), {})[mc];
+  const maApi = id => zawartosc(id).some(x => x.typ === 'mod' && x.wlaczony && /^fabric-api/i.test(x.plik));
+  async function wgrajMod(p) {
+    const f = path.join(gdzie(p.id), 'mods'); fs.mkdirSync(f, { recursive: true });
+    for (const n of fs.readdirSync(f)) if (n.startsWith('fhclient-')) fs.rmSync(path.join(f, n), { force: true });
+    const m = p.fabric && modDla(p.mc); if (!m) return false;
+    // Bez Fabric API gra by się nie włączyła, więc wtedy lepiej grać bez menu.
+    if (!maApi(p.id)) { await instaluj(p.id, 'fabric-api', 'mod').catch(() => {}); if (!maApi(p.id)) return false; }
+    fs.copyFileSync(path.join(mody, m), path.join(f, m)); return true;
+  }
+  async function przygotuj(id) {
+    const p = profil(id), pliki = LISTY.filter(f => fs.existsSync(f));
+    if (!pliki.length) throw new Error('BRAK_LAUNCHERA');
+    let wersjaGry = p.mc;
+    if (p.fabric) {
+      wersjaGry = `fabric-loader-${p.loader}-${p.mc}`; const cel = path.join(minecraft, 'versions', wersjaGry, wersjaGry + '.json');
+      if (!fs.existsSync(cel)) { const d = await json(`${FABRIC}/${encodeURIComponent(p.mc)}/${p.loader}/profile/json`); wersjaGry = bezpieczna(d.id); zapisz(path.join(minecraft, 'versions', wersjaGry, wersjaGry + '.json'), d); }
+    }
+    const menu = await wgrajMod(p), teraz = new Date().toISOString();
+    for (const f of pliki) {
+      const d = czytaj(f, null); if (!d) throw new Error('Nie mogę odczytać ' + path.basename(f));
+      if (!fs.existsSync(f + '.fh-kopia')) fs.copyFileSync(f, f + '.fh-kopia');
+      const s = d.profiles?.['fhclient-' + id];
+      d.profiles = { ...d.profiles, ['fhclient-' + id]: { created: s?.created ?? teraz, icon: 'Grass', ...s, name: 'FH Client: ' + p.nazwa, type: 'custom', gameDir: gdzie(id), lastVersionId: wersjaGry, lastUsed: teraz, javaArgs: `-Xmx${p.ram}M ${JVM}` } }; zapisz(f, d);
+    }
+    zmien(id, { grany: Date.now() }); return { menu };
+  }
+
+  return { wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+}
+module.exports = { rdzen, bezpieczna, PACZKA_FPS };

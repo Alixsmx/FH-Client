@@ -1,0 +1,10 @@
+node_modules/
+gotowe/
+.gradle/
+build/
+run/
+launcher/mod/*.jar
+zrzuty/
+launcher/mod/wersje.json
+*.log
+mod/wynik/

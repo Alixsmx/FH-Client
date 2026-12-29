@@ -1,0 +1,40 @@
+// Jeden kod na wszystkie wersje: ./gradlew build -Pmc=1.21.1. Różnice między wersjami gry są tylko w warianty/.
+plugins { id 'net.fabricmc.fabric-loom-remap' version '1.20-SNAPSHOT' }
+
+// [Fabric API, najstarsza i najnowsza obsługiwana wersja gry]
+def WERSJE = [
+	'1.21.1' : ['0.116.19', '1.21', '1.21.1'],
+	'1.21.3' : ['0.114.1', '1.21.2', '1.21.3'],
+	'1.21.4' : ['0.119.4', '1.21.4', '1.21.4'],
+	'1.21.5' : ['0.128.2', '1.21.5', '1.21.5'],
+	'1.21.8' : ['0.136.1', '1.21.6', '1.21.8'],
+	'1.21.10': ['0.138.4', '1.21.9', '1.21.10'],
+	'1.21.11': ['0.141.7', '1.21.11', '1.21.11'],
+]
+def mcv = project.mc
+def (api, od, doo) = WERSJE[mcv]
+def nr = mcv.split('\\.')[2] as int
+version = project.findProperty('wersja') ?: '1.0.0'
+base { archivesName = "fhclient-$mcv" }
+
+sourceSets.main.java.srcDirs += [
+	"warianty/wejscie-${nr >= 9 ? 'nowe' : 'stare'}", "warianty/poza-${nr >= 6 ? 'nowa' : 'stara'}", "warianty/przerwa-${nr >= 2 ? 'nowa' : 'stara'}",
+]
+// Automatyczny spacer po grze ze zrzutami, tylko do testów: -Pproba
+if (project.hasProperty('proba')) {
+	sourceSets.main.java.srcDirs += 'src/proba/java'
+	loom.runs.client.programArgs '--width', '1280', '--height', '720'
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:$mcv"
+	mappings loom.officialMojangMappings()
+	modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+	modImplementation "net.fabricmc.fabric-api:fabric-api:$api+$mcv"
+}
+processResources {
+	def d = [wersja: version, od: od, doo: doo]
+	inputs.properties d
+	filesMatching('fabric.mod.json') { expand d }
+}
+tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }

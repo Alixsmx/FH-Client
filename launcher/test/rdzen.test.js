@@ -1,0 +1,39 @@
+const { test, beforeEach } = require('node:test'), a = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path');
+const { rdzen, bezpieczna } = require('../rdzen'), atrapa = require('./atrapa');
+let d, mc, R; const json = p => JSON.parse(fs.readFileSync(p));
+beforeEach(() => {
+  d = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-')); mc = path.join(d, '.minecraft'); fs.mkdirSync(mc); fs.mkdirSync(path.join(d, 'mody')); atrapa.nr = 1; atrapa.zly = null;
+  fs.writeFileSync(path.join(mc, 'launcher_profiles.json'), JSON.stringify({ profiles: { moj: { name: 'Mój', lastVersionId: '1.8.9' } }, settings: { x: 1 }, version: 3 })); fs.writeFileSync(path.join(mc, 'servers.dat'), 'S');
+  fs.writeFileSync(path.join(d, 'mody', 'wersje.json'), '{"1.21.1":"fhclient-1.21.1.jar"}'); fs.writeFileSync(path.join(d, 'mody', 'fhclient-1.21.1.jar'), 'M');
+  R = rdzen({ dom: d, minecraft: mc, mody: path.join(d, 'mody'), pobierz: atrapa });
+});
+test('nowy profil ma paczkę FPS, serwery i ustawienia', async () => {
+  const w = await R.utworz({ nazwa: ' PvP ', mc: '1.21.1', tryb: 'fps' }), f = R.folder(w.profil.id);
+  a.equal(w.profil.nazwa, 'PvP'); a.deepEqual(w.brak, ['moreculling', 'badoptimizations']); a.equal(fs.readdirSync(path.join(f, 'mods')).length, 6); a.equal(fs.readFileSync(path.join(f, 'servers.dat'), 'utf8'), 'S'); a.match(fs.readFileSync(path.join(f, 'options.txt'), 'utf8'), /renderDistance:8/);
+});
+test('graj dopisuje profil do oficjalnego launchera i nie rusza cudzych', async () => {
+  const { profil } = await R.utworz({ mc: '1.21.1' }), w = await R.przygotuj(profil.id), l = json(path.join(mc, 'launcher_profiles.json')), p = l.profiles['fhclient-' + profil.id];
+  a.equal(w.menu, true); a.equal(l.profiles.moj.name, 'Mój'); a.equal(l.settings.x, 1); a.equal(p.lastVersionId, 'fabric-loader-0.20.1-1.21.1'); a.match(p.javaArgs, /-Xmx4096M/); a.ok(fs.existsSync(path.join(mc, 'versions', p.lastVersionId, p.lastVersionId + '.json'))); a.ok(fs.existsSync(path.join(p.gameDir, 'mods', 'fhclient-1.21.1.jar')));
+  a.ok(!R.zawartosc(profil.id).some(x => x.plik.startsWith('fhclient-'))); await R.usun(profil.id); a.deepEqual(Object.keys(json(path.join(mc, 'launcher_profiles.json')).profiles), ['moj']); a.ok(!fs.existsSync(p.gameDir));
+});
+test('menu FH nie trafia do gry bez Fabric API', async () => {
+  const { profil } = await R.utworz({ mc: '1.21.1', fps: false }); atrapa.zly = 'fabric-api'; await R.wyrzuc(profil.id, 'mod', 'fabric-api-1.jar'); R = rdzen({ dom: d, minecraft: mc, mody: path.join(d, 'mody'), pobierz: atrapa }); a.equal((await R.przygotuj(profil.id)).menu, false);
+  R = rdzen({ dom: d, minecraft: mc, mody: path.join(d, 'mody'), pobierz: (atrapa.zly = null, atrapa) }); a.equal((await R.przygotuj(profil.id)).menu, true);
+});
+test('mody: zależności, wyłączanie, aktualizacja, usuwanie', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }); await R.instaluj(id, 'AAAAzmod', 'mod'); a.deepEqual(R.zawartosc(id).map(x => x.tytul), ['Fabric API', 'Przykładowy Zoom']);
+  await R.przelacz(id, 'mod', 'zoom-1.jar', false); a.equal(R.zawartosc(id)[1].wlaczony, false); await R.przelacz(id, 'mod', 'zoom-1.jar', true);
+  atrapa.nr = 2; R = rdzen({ dom: d, minecraft: mc, mody: path.join(d, 'mody'), pobierz: atrapa }); a.equal(await R.aktualizuj(id), 2); a.deepEqual(fs.readdirSync(path.join(R.folder(id), 'mods')).sort(), ['fabric-api-2.jar', 'zoom-2.jar']);
+  await R.wyrzuc(id, 'mod', 'zoom-2.jar'); a.equal(R.zawartosc(id).length, 1);
+});
+test('podmieniony plik i zła wersja są odrzucane', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.11', fps: false }); await a.rejects(R.instaluj(id, 'zoom', 'mod'), /Brak wersji/); atrapa.zly = 'sodium'; await a.rejects(R.instaluj(id, 'sodium', 'mod'), /uszkodzony/); a.equal(R.zawartosc(id).length, 1);
+});
+test('Vanilla, brak launchera i niebezpieczne nazwy', async () => {
+  await a.rejects(R.utworz({ mc: '1.8.9' }), /nie obsługuje/); const { profil: { id } } = await R.utworz({ mc: '1.8.9', fabric: false }); a.equal((await R.przygotuj(id)).menu, false); await a.rejects(R.instaluj(id, 'sodium', 'mod'), /bez modów/);
+  fs.rmSync(path.join(mc, 'launcher_profiles.json')); await a.rejects(R.przygotuj(id), /BRAK_LAUNCHERA/); a.throws(() => bezpieczna('..')); a.equal(bezpieczna('..\\..\\a.jar'), 'a.jar'); a.throws(() => R.folder('../x'));
+});
+test('pliki z dysku i lista wersji bez internetu', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }); const p = path.join(d, 'x.jar'), z = path.join(d, 'y.zip'); fs.writeFileSync(p, ''); fs.writeFileSync(z, ''); a.equal(await R.wrzuc(id, [p, z, 'a.exe'], 'shader'), 2); a.deepEqual(R.zawartosc(id).map(x => x.typ).sort(), ['mod', 'mod', 'shader']);
+  a.ok((await R.wersje()).find(v => v.id === '1.21.1').fabric); const b = rdzen({ dom: d, minecraft: mc, mody: d, pobierz: async () => { throw new Error('fetch failed'); } }); a.equal((await b.wersje()).length, 19);
+});

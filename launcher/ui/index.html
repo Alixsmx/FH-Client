@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.modrinth.com; style-src 'self' 'unsafe-inline'">
+<title>FH Client</title>
+<link rel="stylesheet" href="styl.css">
+</head>
+<body>
+<div id="start" role="status"><svg viewBox="28 42 48 28"><path class="znak" fill="#fff"/></svg><p>Sprawdzam aktualizacje</p><i><b></b></i></div>
+<header><button id="domek"><svg viewBox="28 42 48 28"><path class="znak" fill="#fff"/></svg><b>FH Client</b></button></header>
+<nav aria-label="Profile">
+  <button class="poz" data-w="odkrywaj"><svg data-i="magnifying-glass"></svg>Mody i paczki</button>
+  <div class="dzial"><span>Twoje profile</span><button id="nowy" class="ikonka" title="Nowy profil" aria-label="Nowy profil"><svg data-i="plus"></svg></button></div>
+  <div id="profile"></div>
+  <small id="wersja"></small>
+</nav>
+<main id="tresc" tabindex="-1"></main>
+<div id="postep" role="status" hidden><span></span><i><b></b></i></div>
+<div id="dymek" role="alert" hidden></div>
+<dialog id="okno"></dialog>
+<script src="ikony.js"></script><script src="app.js"></script>
+</body>
+</html>

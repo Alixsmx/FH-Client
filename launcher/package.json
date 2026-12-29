@@ -1,0 +1,31 @@
+{
+  "name": "fhclient",
+  "productName": "FH Client",
+  "version": "1.0.0",
+  "description": "FH Client",
+  "author": "Alixsmx",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "windows": "electron-builder --win --publish never"
+  },
+  "dependencies": { "electron-updater": "^6.8.11" },
+  "devDependencies": { "electron": "^45.8.2", "electron-builder": "^26.18.0", "playwright-core": "^1.56.0" },
+  "build": {
+    "appId": "app.fhclient.launcher",
+    "files": ["main.js", "preload.js", "rdzen.js", "ui/**"],
+    "extraResources": [{ "from": "mod", "to": "mod" }],
+    "directories": { "output": "gotowe" },
+    "electronLanguages": ["pl", "en-US"],
+    "publish": { "provider": "github", "owner": "Alixsmx", "repo": "FH-Client" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "ui/ikona.png", "executableName": "FH Client" },
+    "nsis": {
+      "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": "always",
+      "artifactName": "FHClient-Setup-${version}.${ext}", "shortcutName": "FH Client", "uninstallDisplayName": "FH Client"
+    },
+    "copyright": "Copyright © 2026 Alixsmx"
+  }
+}

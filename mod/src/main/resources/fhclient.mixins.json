@@ -1,0 +1,1 @@
+{ "required": true, "package": "app.fhclient.mixin", "compatibilityLevel": "JAVA_21", "client": ["CelownikMixin"], "injectors": { "defaultRequire": 1 } }

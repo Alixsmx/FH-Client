@@ -1,0 +1,83 @@
+# Każda zmiana: buduje mod na wszystkie wersje gry, sprawdza go w prawdziwym Minecrafcie, buduje launcher i go testuje.
+# Na main, gdy wersja z launcher/package.json nie ma jeszcze wydania, publikuje je. Klienci aktualizują się sami.
+name: Wydanie
+
+on:
+  push:
+    branches: [main, test]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: { group: "wydanie-${{ github.ref }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+
+jobs:
+  mod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { mc: ["1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11"] }
+    defaults: { run: { working-directory: mod } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25 }
+      - name: Budowanie
+        run: |
+          chmod +x gradlew; V=$(node -p "require('../launcher/package.json').version")
+          ./gradlew build -Pmc=${{ matrix.mc }} -Pwersja=$V --console=plain 2>&1 | tee budowa.log; test ${PIPESTATUS[0]} = 0
+          mkdir -p wynik; cp build/libs/fhclient-${{ matrix.mc }}-$V.jar wynik/fhclient-${{ matrix.mc }}.jar
+      - uses: actions/upload-artifact@v4
+        with: { name: "mod-${{ matrix.mc }}", path: mod/wynik/*.jar }
+      - name: Próba w prawdziwej grze
+        timeout-minutes: 14
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -yqq xvfb imagemagick libgl1-mesa-dri libglx-mesa0 >/dev/null
+          mkdir -p run zrzuty; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:4\nlang:pl_pl\nguiScale:2\nnarrator:0\nmaxFps:60\nsoundCategory_master:0.0\n' > run/options.txt
+          Xvfb :9 -screen 0 1280x720x24 +extension GLX & export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; sleep 2
+          (timeout 720 ./gradlew runClient -Pproba -Pmc=${{ matrix.mc }} --console=plain 2>&1 || true) | tee gra.log | while IFS= read -r l; do echo "$l"; case "$l" in *"FH-ZRZUT "*) n=${l##*FH-ZRZUT }; sleep 1; import -window root "zrzuty/${{ matrix.mc }}-$n.png" ;; esac; done
+          grep -q FH-PROBA-OK gra.log
+      - name: Zrzuty
+        if: always() && github.ref == 'refs/heads/test'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p zrzuty; tail -c 60000 gra.log > zrzuty/gra.log || true; tail -c 60000 budowa.log > zrzuty/budowa.log || true; cd zrzuty; git init -qb z; git config user.name FH; git config user.email fh@users.noreply.github.com; git add -A; git commit -qm zrzuty
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" z:zrzuty-${{ matrix.mc }}
+
+  launcher:
+    needs: mod
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/test' || needs.mod.result == 'success') }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults: { run: { shell: bash, working-directory: launcher } }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: launcher/package-lock.json }
+      - uses: actions/download-artifact@v5
+        continue-on-error: true
+        with: { pattern: mod-*, path: launcher/mod, merge-multiple: true }
+      - name: Budowanie
+        run: |
+          node test/spis.js; cat mod/wersje.json; npm ci; npm test; npx electron-builder --win --publish never; ls -la gotowe
+          echo "V=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+      - name: Test zainstalowanego programu
+        timeout-minutes: 8
+        run: |
+          "gotowe/FHClient-Setup-$V.exe" //S; P="$(cygpath "$LOCALAPPDATA")/Programs/fhclient/FH Client.exe"
+          for i in $(seq 60); do [ -f "$P" ] && break; sleep 1; done; sleep 5; taskkill //F //IM "FH Client.exe" || true
+          node test/calosc.js "$(cygpath -w "$P")"
+      - name: Zrzuty
+        if: always() && github.ref == 'refs/heads/test'
+        run: |
+          mkdir -p zrzuty; cd zrzuty; git init -qb z; git config user.name FH; git config user.email fh@users.noreply.github.com; git add -A; git commit -qm zrzuty --allow-empty
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" z:zrzuty-launcher
+      - name: Publikacja
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then echo "::notice::v$V już wydana"; exit 0; fi
+          awk -v v="$V" '/^## /{p=($2==v);next} p' ../CHANGELOG.md > opis.md
+          gh release create "v$V" "gotowe/FHClient-Setup-$V.exe" "gotowe/FHClient-Setup-$V.exe.blockmap" gotowe/latest.yml --target "$GITHUB_SHA" --title "FH Client $V" --notes-file opis.md --latest

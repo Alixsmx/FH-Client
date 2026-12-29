@@ -1,0 +1,97 @@
+package app.fhclient;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class FHClient implements ClientModInitializer {
+	static final Logger LOG = LoggerFactory.getLogger("FH Client");
+	private static KeyMapping menu, zoom;
+	private static int fovPrzed = -1;
+
+	@Override
+	public void onInitializeClient() {
+		Ustawienia.wczytaj();
+		menu = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.menu", GLFW.GLFW_KEY_RIGHT_SHIFT));
+		zoom = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zoom", GLFW.GLFW_KEY_C));
+
+		ClientTickEvents.END_CLIENT_TICK.register(FHClient::tick);
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Ustawienia.zapisz(); });
+		HudRenderCallback.EVENT.register((g, d) -> hud(g));
+		AttackEntityCallback.EVENT.register((gracz, swiat, reka, cel, trafienie) -> {
+			Minecraft mc = Minecraft.getInstance(); if (gracz == mc.player) Staty.atak(mc, cel);
+			return InteractionResult.PASS;
+		});
+		ScreenEvents.AFTER_INIT.register((mc, ekran, w, h) -> {
+			if (ekran instanceof PauseScreen && Screens.getButtons(ekran).size() > 1) dodajPrzycisk(mc, ekran);
+			else if (ekran instanceof TitleScreen) Screens.getButtons(ekran).add(przycisk(mc, ekran, w - 84, 4, 80));
+		});
+		if (FabricLoader.getInstance().isDevelopmentEnvironment()) try { Class.forName("app.fhclient.Proba").getDeclaredMethod("start").invoke(null); } catch (ReflectiveOperationException e) { LOG.info("Bez próby"); }
+	}
+
+	/** Pod ostatnim przyciskiem menu pauzy; gdy się nie mieści, w rogu. */
+	private static void dodajPrzycisk(Minecraft mc, Screen e) {
+		int dol = 0; for (AbstractWidget b : Screens.getButtons(e)) if (b instanceof Button) dol = Math.max(dol, b.getY() + b.getHeight());
+		boolean miesci = dol + 24 < e.height;
+		Screens.getButtons(e).add(miesci ? przycisk(mc, e, e.width / 2 - 102, dol + 4, 204) : przycisk(mc, e, 4, 4, 80));
+	}
+	private static Button przycisk(Minecraft mc, Screen e, int x, int y, int w) {
+		return Button.builder(Component.literal("FH Client"), b -> mc.setScreen(new Menu(e))).bounds(x, y, w, 20).build();
+	}
+
+	private static void tick(Minecraft mc) {
+		Staty.tick(mc);
+		while (menu.consumeClick()) if (mc.screen == null) mc.setScreen(new Menu(null));
+		if (mc.player != null && Ustawienia.u.sprint && mc.screen == null) mc.options.keySprint.setDown(true);
+		// Zoom zmienia zwykłe pole widzenia gry, bez ingerencji w silnik, więc działa razem z Sodium i shaderami.
+		boolean chce = mc.player != null && mc.screen == null && zoom.isDown();
+		if (chce && fovPrzed < 0) { fovPrzed = mc.options.fov().get(); mc.options.fov().set(30); }
+		else if (!chce) oddal(mc);
+	}
+	private static void oddal(Minecraft mc) { if (fovPrzed >= 0) { mc.options.fov().set(fovPrzed); fovPrzed = -1; } }
+
+	private static void hud(GuiGraphics g) {
+		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return;
+		Staty.klatka(mc);
+		if (mc.options.hideGui || mc.screen instanceof EdytorHud) return;
+		Ustawienia u = Ustawienia.u;
+		if (u.niskieHp && mc.player.getHealth() <= 6 && mc.player.isAlive()) ramka(g);
+		if (mc.getDebugOverlay().showDebugScreen()) return;
+		for (Modul m : Moduly.WSZYSTKIE) if (m.u().wl) m.rysuj(g, mc, false);
+		if (!mc.options.getCameraType().isFirstPerson()) return;
+		int x = g.guiWidth() / 2, y = g.guiHeight() / 2;
+		celownik(g, x, y, u.celownik);
+		if (u.znacznik && System.currentTimeMillis() - Staty.ostatnie < 180) for (int i = 4; i < 8; i++) for (int k = 0; k < 4; k++) { int a = k < 2 ? x - i : x + i - 1, b = (k & 1) == 0 ? y - i : y + i - 1; g.fill(a, b, a + 1, b + 1, 0xFFFFFFFF); }
+	}
+
+	static void celownik(GuiGraphics g, int x, int y, int typ) {
+		int k = Ustawienia.akcent(), d = Ustawienia.u.celownikWielkosc, p = Ustawienia.u.celownikPrzerwa;
+		if (typ == 1 || typ == 2) { if (typ == 1) g.fill(x, y, x + 1, y + 1, k); g.fill(x - p - d, y, x - p, y + 1, k); g.fill(x + p + 1, y, x + p + d + 1, y + 1, k); g.fill(x, y - p - d, x + 1, y - p, k); g.fill(x, y + p + 1, x + 1, y + p + d + 1, k); }
+		else if (typ == 3) g.fill(x - 1, y - 1, x + 2, y + 2, k);
+		else if (typ == 4) { int r = p + d; for (int a = 0; a < 48; a++) { int cx = x + (int) Math.round(Math.cos(a * Math.PI / 24) * r), cy = y + (int) Math.round(Math.sin(a * Math.PI / 24) * r); g.fill(cx, cy, cx + 1, cy + 1, k); } }
+	}
+
+	private static void ramka(GuiGraphics g) {
+		int w = g.guiWidth(), h = g.guiHeight();
+		for (int i = 0; i < 6; i++) { int k = (110 - i * 18) << 24 | 0xE01010, a = i * 2, b = a + 2; g.fill(a, a, w - a, b, k); g.fill(a, h - b, w - a, h - a, k); g.fill(a, b, b, h - b, k); g.fill(w - b, b, w - a, h - b, k); }
+	}
+}
