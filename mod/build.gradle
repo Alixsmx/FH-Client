@@ -23,7 +23,6 @@ sourceSets.main.java.srcDirs += [
 // Automatyczny spacer po grze ze zrzutami, tylko do testów: -Pproba
 if (project.hasProperty('proba')) {
 	sourceSets.main.java.srcDirs += 'src/proba/java'
-	loom.runs.client.programArgs '--width', '1280', '--height', '720'
 }
 
 dependencies {
@@ -36,5 +35,15 @@ processResources {
 	def d = [wersja: version, od: od, doo: doo]
 	inputs.properties d
 	filesMatching('fabric.mod.json') { expand d }
+}
+if (project.hasProperty('proba')) {
+	// Prawdziwa gra jak u gracza, nie środowisko programisty: te same pliki modów i ta sama Java.
+	dependencies { productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:$api+$mcv" }
+	tasks.register('proba', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+		useXVFB = true
+		jvmArgs.add('-Dfhclient.proba=true')
+		programArgs.addAll('--width', '1280', '--height', '720')
+		javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+	}
 }
 tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }

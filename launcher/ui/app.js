@@ -130,7 +130,7 @@ const AKCJE = {
     try {
       let w = await api('graj', W.id);
       if (w.otwarty) { if (!await pytanie('Launcher Minecrafta jest otwarty', 'Muszę go uruchomić ponownie, żeby zobaczył Twój profil. Jeśli grasz, najpierw wyjdź z gry.', 'Uruchom ponownie')) return; w = await api('graj', W.id, true); }
-      const p = profil(); okno(`<form method="dialog"><h2>Został jeden klik</h2><p>W launcherze Minecrafta jest już wybrany <b>FH Client: ${esc(p.nazwa)}</b>. Zaloguj się kontem Microsoft, jeśli o to poprosi, i kliknij <b>Graj</b>.</p>${w.menu ? '<p class="cichy">W grze menu FH Client otworzysz prawym Shiftem albo z menu pod Escape.</p>' : ''}<div class="koniec"><button class="guzik glowny">Jasne</button></div></form>`); await odswiez();
+      const p = profil(); okno(`<form method="dialog"><h2>Został jeden klik</h2><p>W launcherze Minecrafta jest już wybrany <b>FH Client: ${esc(p.nazwa)}</b>. Zaloguj się kontem Microsoft, jeśli o to poprosi, i kliknij <b>Graj</b>.</p>${w.uwagi?.length ? `<p class="cichy">${esc(w.uwagi.join('. '))}.</p>` : ''}${w.menu ? '<p class="cichy">W grze menu FH Client otworzysz prawym Shiftem albo z menu pod Escape.</p>' : ''}<div class="koniec"><button class="guzik glowny">Jasne</button></div></form>`); await odswiez();
     } catch (e) { if (e.message !== 'BRAK_LAUNCHERA') throw e; if (await pytanie('Potrzebny jest launcher Minecrafta', 'FH Client loguje Cię przez oficjalny launcher. Zainstaluj go, zaloguj się kontem premium i uruchom go raz.', 'Pobierz launcher')) api('strona'); }
   },
 };

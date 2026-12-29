@@ -14,7 +14,7 @@ const ok = (n, x, i = '') => { console.log(x ? 'OK ' : 'ŹLE', n, i); if (!x) pr
   }
   await o.click('[data-id] >> text=Test 1.21.11'); await zrzut('3'); await o.click('[data-w=odkrywaj]'); await o.fill('#szukaj [name=co]', 'mod menu'); await o.waitForSelector('.kafel >> text=Mod Menu', { timeout: 30000 }); await zrzut('4');
   await o.locator('.kafel', { hasText: 'Mod Menu' }).first().locator('[data-a=instaluj]').click(); await o.waitForSelector('.kafel >> text=Dodane', { timeout: 60000 }); ok('instalacja z Modrintha', true);
-  await o.click('[data-t=shader]'); await o.waitForSelector('.kafel'); await zrzut('5');
+  await o.fill('#szukaj [name=co]', ''); await o.waitForTimeout(800); await o.click('[data-t=shader]'); await o.waitForSelector('.kafel'); await zrzut('5');
   const id = await o.locator('[data-id]').first().getAttribute('data-id'), w = await o.evaluate(id => fh.api('graj', id, true), id), p = JSON.parse(fs.readFileSync(path.join(mc, 'launcher_profiles.json'))).profiles['fhclient-' + id];
   ok('profil w launcherze Minecrafta', p && fs.existsSync(path.join(mc, 'versions', p.lastVersionId, p.lastVersionId + '.json')), JSON.stringify(w) + p?.lastVersionId); ok('menu FH wgrane', w.ok?.menu && fs.readdirSync(path.join(p.gameDir, 'mods')).some(n => n.startsWith('fhclient-')));
   ok('bez błędów na stronie', !bl.length, bl.join()); await app.close();

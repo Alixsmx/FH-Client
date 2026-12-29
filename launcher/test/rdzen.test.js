@@ -9,7 +9,7 @@ beforeEach(() => {
 });
 test('nowy profil ma paczkę FPS, serwery i ustawienia', async () => {
   const w = await R.utworz({ nazwa: ' PvP ', mc: '1.21.1', tryb: 'fps' }), f = R.folder(w.profil.id);
-  a.equal(w.profil.nazwa, 'PvP'); a.equal(w.brak.length, 10); a.deepEqual(fs.readdirSync(path.join(f, 'mods')).filter(n => /iris|sodium/.test(n)), ['iris-1.jar', 'sodium-pin.jar']); a.equal(fs.readFileSync(path.join(f, 'servers.dat'), 'utf8'), 'S'); a.match(fs.readFileSync(path.join(f, 'options.txt'), 'utf8'), /renderDistance:8/);
+  a.equal(w.profil.nazwa, 'PvP'); a.equal(w.brak.length, 10); a.ok(w.brak.includes('modernfix')); a.deepEqual(fs.readdirSync(path.join(f, 'mods')).filter(n => /iris|sodium/.test(n)), ['iris-1.jar', 'sodium-pin.jar']); a.equal(fs.readFileSync(path.join(f, 'servers.dat'), 'utf8'), 'S'); a.match(fs.readFileSync(path.join(f, 'options.txt'), 'utf8'), /renderDistance:8/);
 });
 test('graj dopisuje profil do oficjalnego launchera i nie rusza cudzych', async () => {
   const { profil } = await R.utworz({ mc: '1.21.1' }), w = await R.przygotuj(profil.id), l = json(path.join(mc, 'launcher_profiles.json')), p = l.profiles['fhclient-' + profil.id];

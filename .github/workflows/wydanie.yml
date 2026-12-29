@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 25 }
+        with: { distribution: temurin, java-version: "21\n25" }
       - name: Budowanie
         run: |
           chmod +x gradlew; V=$(node -p "require('../launcher/package.json').version")
@@ -37,8 +37,8 @@ jobs:
           sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
           mkdir -p run zrzuty; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:4\nlang:pl_pl\nguiScale:2\nnarrator:0\nmaxFps:60\nsoundCategory_master:0.0\n' > run/options.txt
           node ../launcher/test/paczka.js ${{ matrix.mc }}; ls run/mods
-          Xvfb :9 -screen 0 1280x720x24 +extension GLX & export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; sleep 2
-          (timeout 720 ./gradlew runClient -Pproba -Pmc=${{ matrix.mc }} --console=plain 2>&1 || true) | tee gra.log | cut -c1-400
+          export LIBGL_ALWAYS_SOFTWARE=1 CI=true
+          (timeout 720 ./gradlew proba -Pproba -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Pmc=${{ matrix.mc }} --console=plain 2>&1 || true) | tee gra.log | cut -c1-400
           i=0; for f in run/screenshots/*.png; do cp "$f" "zrzuty/${{ matrix.mc }}-$i.png"; i=$((i+1)); done; cp run/crash-reports/* zrzuty/ 2>/dev/null || true
           grep -q FH-PROBA-OK gra.log
       - name: Zrzuty

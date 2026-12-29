@@ -1,11 +1,13 @@
 // Cała logika launchera bez Electrona, żeby dało się ją testować zwykłym node.
-const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto');
+const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto'), { konflikty } = require('./zgodnosc');
 
 const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 const FABRIC = 'https://meta.fabricmc.net/v2/versions/loader', MODRINTH = 'https://api.modrinth.com/v2';
 const FOLDERY = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpacks' };
 // Iris przed Sodium: wskazuje dokładną wersję Sodium, z którą działa.
-const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra', 'veinminer'];
+const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra', 'veinminer'];
+// Veinminer wysypuje świat na wersjach, na których brakuje mu biblioteki, więc trafia tylko tam, gdzie przeszedł próbę w grze.
+const TYLKO = { veinminer: ['1.21.1', '1.21.4', '1.21.8', '1.21.10', '1.21.11'] };
 const JVM = '-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M';
 const TRYBY = {
   fps: { renderDistance: 8, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 2, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.75 },
@@ -60,13 +62,28 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
 
   // Dokłada mody, których profil jeszcze nie dostał. Usuniętych przez gracza nie przywraca, a nowe z aktualizacji FH Client trafią też do starych profili.
   async function dolozPaczke(id, lista) {
-    const brak = [], mial = new Set(profil(id).mialPaczke), nowe = lista.filter(s => !mial.has(s));
+    const brak = [], mial = new Set(profil(id).mialPaczke), mc = profil(id).mc, nowe = lista.filter(s => !mial.has(s) && (TYLKO[s]?.includes(mc) ?? true));
     for (const [i, slug] of nowe.entries()) {
-      postep({ tekst: `Mody FPS: ${slug}`, ile: i / nowe.length });
-      if (Object.values(spis(id)).some(m => m.slug === slug)) { mial.add(slug); continue; }
-      try { await instaluj(id, slug, 'mod'); mial.add(slug); } catch (e) { brak.push(slug); if (/^Brak wersji/.test(e.message) || e.status === 404) mial.add(slug); }
+      const nazwy = slug.split('|'); postep({ tekst: `Mody FPS: ${nazwy[0]}`, ile: i / nowe.length });
+      if (Object.values(spis(id)).some(m => nazwy.includes(m.slug))) { mial.add(slug); continue; }
+      try { for (const [j, n] of nazwy.entries()) try { await instaluj(id, n, 'mod'); break; } catch (e) { if (j === nazwy.length - 1) throw e; } mial.add(slug); } catch (e) { brak.push(nazwy[0]); if (/^Brak wersji/.test(e.message) || e.status === 404) mial.add(slug); }
     }
-    zmien(id, { mialPaczke: [...mial] }); postep(null); return brak;
+    zmien(id, { mialPaczke: [...mial] }); if (nowe.length) await pogodz(id); postep(null); return brak;
+  }
+
+  // Gdy dwa mody się wykluczają, gra w ogóle by nie wstała. Szukamy starszej, zgodnej wersji, a w ostateczności wyłączamy jeden z nich.
+  async function pogodz(id) {
+    const uwagi = [], mody = () => { const s = spis(id); return zawartosc(id).filter(x => x.typ === 'mod' && x.wlaczony).map(x => ({ ...x, sciezka: path.join(gdzie(id), 'mods', x.plik), wersja: s[x.projekt]?.wersja })); };
+    for (let runda = 0; runda < 6; runda++) {
+      const [k] = konflikty(mody()).filter(k => k.kto.projekt && k.z.projekt); if (!k) break;
+      const { mc } = profil(id), q = new URLSearchParams({ game_versions: JSON.stringify([mc]), loaders: '["fabric"]' }), zle = () => konflikty(mody()).some(x => [x.kto.projekt, x.z.projekt].includes(k.kto.projekt) && [x.kto.projekt, x.z.projekt].includes(k.z.projekt));
+      postep({ tekst: `Dopasowuję: ${k.kto.tytul} i ${k.z.tytul}`, ile: runda / 6 });
+      const w = await json(`${MODRINTH}/project/${k.kto.projekt}/version?${q}`).catch(() => []); let ok = false;
+      for (const v of w.slice(w.findIndex(v => v.id === k.kto.wersja) + 1).slice(0, 8)) { try { await instaluj(id, k.kto.projekt, 'mod', new Set([k.z.projekt]), { wersja: v.id, przez: k.z.projekt }); } catch { continue; } if (!zle()) { ok = true; break; } }
+      if (ok) continue;
+      const x = /^(sodium|fabric-api)/i.test(k.z.plik) ? k.kto : k.z; await przelacz(id, 'mod', x.plik, false); uwagi.push(`${x.tytul} wyłączony, bo nie działa z ${(x === k.z ? k.kto : k.z).tytul}`);
+    }
+    return uwagi;
   }
 
   const usun = async id => { profil(id); await fsp.rm(gdzie(id), { recursive: true, force: true }); zapisz(PLIK, profile().filter(p => p.id !== id)); usunZLaunchera(id); };
@@ -163,6 +180,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       wersjaGry = `fabric-loader-${p.loader}-${p.mc}`; const cel = path.join(minecraft, 'versions', wersjaGry, wersjaGry + '.json');
       if (!fs.existsSync(cel)) { const d = await json(`${FABRIC}/${encodeURIComponent(p.mc)}/${p.loader}/profile/json`); wersjaGry = bezpieczna(d.id); zapisz(path.join(minecraft, 'versions', wersjaGry, wersjaGry + '.json'), d); }
     }
+    const uwagi = p.fabric ? await pogodz(id).catch(() => []) : []; postep(null);
     const menu = await wgrajMod(p), teraz = new Date().toISOString();
     for (const f of pliki) {
       const d = czytaj(f, null); if (!d) throw new Error('Nie mogę odczytać ' + path.basename(f));
@@ -170,7 +188,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       const s = d.profiles?.['fhclient-' + id];
       d.profiles = { ...d.profiles, ['fhclient-' + id]: { created: s?.created ?? teraz, icon: 'Grass', ...s, name: 'FH Client: ' + p.nazwa, type: 'custom', gameDir: gdzie(id), lastVersionId: wersjaGry, lastUsed: teraz, javaArgs: `-Xmx${p.ram}M ${JVM}` } }; zapisz(f, d);
     }
-    zmien(id, { grany: Date.now() }); return { menu };
+    zmien(id, { grany: Date.now() }); return { menu, uwagi };
   }
 
   // ── Skin: nick bierzemy z oficjalnego launchera (tylko nazwę i numer profilu, żadnych kluczy) albo wpisany ręcznie ──

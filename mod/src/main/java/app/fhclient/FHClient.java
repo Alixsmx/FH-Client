@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -45,7 +44,7 @@ public final class FHClient implements ClientModInitializer {
 			if (ekran instanceof PauseScreen && Screens.getButtons(ekran).size() > 1) dodajPrzycisk(mc, ekran);
 			else if (ekran instanceof TitleScreen) Screens.getButtons(ekran).add(przycisk(mc, ekran, w - 84, 4, 80));
 		});
-		if (FabricLoader.getInstance().isDevelopmentEnvironment()) try { Class.forName("app.fhclient.Proba").getDeclaredMethod("start").invoke(null); } catch (ReflectiveOperationException e) { LOG.info("Bez próby"); }
+		if (Boolean.getBoolean("fhclient.proba")) try { Class.forName("app.fhclient.Proba").getDeclaredMethod("start").invoke(null); } catch (ReflectiveOperationException e) { LOG.info("Bez próby"); }
 	}
 
 	/** Pod ostatnim przyciskiem menu pauzy; gdy się nie mieści, w rogu. */

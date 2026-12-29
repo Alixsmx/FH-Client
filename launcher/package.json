@@ -16,7 +16,7 @@
   "devDependencies": { "electron": "^45.8.2", "electron-builder": "^26.18.0", "playwright-core": "^1.56.0" },
   "build": {
     "appId": "app.fhclient.launcher",
-    "files": ["main.js", "preload.js", "rdzen.js", "ui/**"],
+    "files": ["main.js", "preload.js", "rdzen.js", "zgodnosc.js", "ui/**"],
     "extraResources": [{ "from": "mod", "to": "mod" }],
     "directories": { "output": "gotowe" },
     "electronLanguages": ["pl", "en-US"],
