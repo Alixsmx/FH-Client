@@ -1,9 +1,11 @@
 ## 2.3.0
 
 - Klipy: jeden klawisz zapisuje ostatnie sekundy gry. Sam wybierasz klawisz, długość od 15 sekund do 2 minut, jakość i dźwięk. Włączysz je w launcherze na stronie Klipy
-- Więcej FPS, najbardziej w stadach mobów i w tłumie graczy
+- Więcej FPS w tłumie graczy, najbardziej na 1.21.4 i 1.21.11
 - Jakość shadera jednym kliknięciem: niska, średnia albo wysoka, z podpowiedzią dla Twojej karty
 - Zgłaszanie błędów z launchera: opis i oczyszczony log trafiają prosto do twórcy, a przed wysłaniem widzisz, co wysyłasz
+
+Pobierz **FHClient-Setup-2.3.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
 
 ## 2.2.1
 
