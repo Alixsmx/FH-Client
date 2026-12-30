@@ -183,7 +183,7 @@ final class Moduly {
 		new Obrazek(),
 		new Myszka()
 	);
-	private static long ileModow() { return net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().stream().filter(m -> m.getContainingMod().isEmpty() && !m.getMetadata().getType().equals("builtin")).count(); }
+	private static long ileModow() { return net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().stream().filter(m -> m.getContainingMod().isEmpty() && !m.getMetadata().getId().startsWith("fabric-") && !m.getMetadata().getType().equals("builtin")).count(); }
 	private static String minuty(long s) { return s >= 3600 ? String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String.format("%d:%02d", s / 60, s % 60); }
 	private static int ile(LocalPlayer p, java.util.function.Predicate<ItemStack> f) { int n = 0; var inv = p.getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) { ItemStack s = inv.getItem(i); if (!s.isEmpty() && f.test(s)) n += s.getCount(); } return n; }
 	static Modul po(String id) { for (Modul m : WSZYSTKIE) if (m.id.equals(id)) return m; return null; }

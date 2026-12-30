@@ -39,9 +39,9 @@ public final class Glowny extends Okno {
 
 	/** Prawy górny róg: logo, napis, nick i głowa skina. */
 	private static void rog(Rys r, Minecraft mc) {
-		String n = mc.getUser().getName(); int wn = r.szerG(n), w = Math.max(wn, r.szerG("FH Client") + 20) + 58, x = r.w - w - 12, y = 12;
-		r.ramka(x, y, w, 44, 8, 0xE6101012, 0xFF6A6A74); r.wGrze(() -> Glowa.rysuj(r.g, mc, r.gra(x + 8), r.gra(y + 8), Math.max(8, r.gra(28))));
-		r.gruby(n, x + 46, y + 15, BIALY); r.g.drawString(r.f, Rys.t("\ue000", "znak", r.p), x + 46, y + 27, Ustawienia.akcent(), false); r.gruby("FH Client", x + 60, y + 31, CICHY);
+		String n = mc.getUser().getName(); int wn = r.szerG(n), w = Math.max(wn, r.szerG("FH Client") + 20) + 52, x = r.w - w - 10, y = 10;
+		r.ramka(x, y, w, 38, 8, 0xE6101012, 0xFF6A6A74); r.wGrze(() -> Glowa.rysuj(r.g, mc, r.gra(x + 7), r.gra(y + 7), Math.max(8, r.gra(24))));
+		r.gruby(n, x + 40, y + 13, BIALY); r.g.drawString(r.f, Rys.t("\ue000", "znak", r.p), x + 40, y + 23, Ustawienia.akcent(), false); r.gruby("FH Client", x + 54, y + 27, CICHY);
 	}
 	static void naklejka(GuiGraphics g, Minecraft mc, Screen e) {
 		if (mc.screen != e) return; Rys r = Rys.start(g, mc); if (r.w > 620) rog(r, mc); if (e instanceof PauseScreen) pauza(r, mc); r.koniec();
@@ -75,11 +75,11 @@ public final class Glowny extends Okno {
 	private static final Plotno PLOTNO = new Plotno();
 	/** Prawy górny róg: kliknięcie otwiera profil. */
 	private void gracz() {
-		String n = minecraft.getUser().getName(), c = Czas.opis(Czas.razem()) + t(" w kliencie", " in client"); int w = Math.max(r.szerG(n), r.szer(c)) + 84, x = r.w - w - 24, y = 20; boolean nad = strefa(x, y, w, 48, () -> minecraft.setScreen(new Profil(this))); float m = ruch("gracz", nad);
-		r.ramka(x, y, w, 48, 9, Rys.miks(0xE6101012, 0xF22A2A30, m), Rys.miks(0xFF4A4A52, BIALY, m)); r.wGrze(() -> Glowa.rysuj(r.g, minecraft, r.gra(x + 9), r.gra(y + 9), Math.max(8, r.gra(30)))); r.gruby(n, x + 49, y + 17, BIALY); r.tekst(c, x + 49, y + 32, CICHY); r.ikona(Ikony.CARET_RIGHT, x + w - 14, y + 24, Rys.miks(CICHY, BIALY, m));
+		String n = minecraft.getUser().getName(), c = Czas.opis(Czas.razem()) + t(" w kliencie", " in client"); int w = Math.max(r.szerG(n), r.szer(c)) + 72, x = r.w - w - 20, y = 16; boolean nad = strefa(x, y, w, 40, () -> minecraft.setScreen(new Profil(this))); float m = ruch("gracz", nad);
+		r.ramka(x, y, w, 40, 8, Rys.miks(0xE6101012, 0xF22A2A30, m), Rys.miks(0xFF4A4A52, BIALY, m)); r.wGrze(() -> Glowa.rysuj(r.g, minecraft, r.gra(x + 8), r.gra(y + 8), Math.max(8, r.gra(24)))); r.gruby(n, x + 41, y + 14, BIALY); r.tekst(c, x + 41, y + 27, CICHY); r.ikona(Ikony.CARET_RIGHT, x + w - 13, y + 20, Rys.miks(CICHY, BIALY, m));
 		// Skróty stoją w jednym rzędzie z profilem.
 		Object[][] k = {{Ikony.PUZZLE_PIECE, t("Mody i dodatki", "Mods and add-ons"), (Runnable) () -> minecraft.setScreen(new MenuMody(this, "mod"))}, {Ikony.SPARKLE, t("Shadery", "Shaders"), (Runnable) () -> minecraft.setScreen(new Shadery(this))}, {Ikony.LAYOUT, t("Układ HUD-u", "Arrange HUD"), (Runnable) () -> minecraft.setScreen(new EdytorHud(this))}, {Ikony.CROSSHAIR, t("Celownik", "Crosshair"), (Runnable) () -> minecraft.setScreen(new CelownikOkno(this, Ustawienia.u.celownik > Celownik.GOTOWYCH ? Ustawienia.u.celownik - 7 : -1))}, {Ikony.GAUGE, t("Test FPS", "FPS test"), (Runnable) () -> minecraft.setScreen(new TestOkno(this))}, {Ikony.TROPHY, t("Ranking FPS", "FPS ranking"), (Runnable) () -> minecraft.setScreen(new Ranking(this))}};
-		for (int i = 0; i < k.length; i++) ikonka((String) k[i][0], (String) k[i][1], x - (k.length - i) * 54, y, 48, false, (Runnable) k[i][2]);
+		for (int i = 0; i < k.length; i++) ikonka((String) k[i][0], (String) k[i][1], x - (k.length - i) * 45, y, 40, false, (Runnable) k[i][2]);
 	}
 	private void karty() {
 		int w = 236, x = r.w - w - 24, y = r.h - 40; Czas.Suma s = Czas.suma;

@@ -73,7 +73,7 @@ final class MenuMody extends Okno {
 	private static void wczytajMoje() {
 		mam = new ArrayList<>(); wylacz = new HashSet<>(); try { if (Files.exists(LISTA)) for (var e : com.google.gson.JsonParser.parseString(Files.readString(LISTA)).getAsJsonArray()) wylacz.add(e.getAsString()); } catch (Exception e) { FHClient.LOG.warn("Lista wyłączonych modów", e); }
 		for (ModContainer m : FabricLoader.getInstance().getAllMods()) {
-			if (m.getContainingMod().isPresent() || m.getMetadata().getType().equals("builtin") || m.getMetadata().getId().equals("fabricloader")) continue; String plik = ""; try { plik = m.getOrigin().getPaths().get(0).getFileName().toString(); } catch (RuntimeException e) { /* mod bez pliku */ }
+			String mid = m.getMetadata().getId(); if (m.getContainingMod().isPresent() || mid.startsWith("fabric-") && !mid.equals("fabric-api") || mid.startsWith("com_twelvemonkeys") || m.getMetadata().getType().equals("builtin") || m.getMetadata().getId().equals("fabricloader")) continue; String plik = ""; try { plik = m.getOrigin().getPaths().get(0).getFileName().toString(); } catch (RuntimeException e) { /* mod bez pliku */ }
 			Pliki.Rys ik = null; try { var s = m.getMetadata().getIconPath(64).flatMap(m::findPath); if (s.isPresent()) ik = Pliki.obraz("moj", Pliki.zmniejsz(Pliki.wczytaj(Files.readAllBytes(s.get())), 88)); } catch (Exception e) { /* zostaje litera */ }
 			mam.add(new Mam(m.getMetadata().getId(), m.getMetadata().getName(), m.getMetadata().getVersion().getFriendlyString(), m.getMetadata().getDescription().replaceAll("\\s+", " "), plik, ik));
 		}

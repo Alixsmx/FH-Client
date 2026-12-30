@@ -1,9 +1,9 @@
 // Silnik gry: pobiera Minecrafta i Javę prosto z serwerów Mojang, sprawdza sumy i uruchamia grę bez innego launchera.
-const fs = require('fs'), fsp = fs.promises, os = require('os'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process'), zlib = require('zlib');
+const fs = require('fs'), fsp = fs.promises, os = require('os'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process'), zlib = require('zlib'), { platformy } = require('./platformy');
 
 const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', ZASOBY = 'https://resources.download.minecraft.net';
 const JAVY = 'https://piston-meta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json';
-const DOZWOLONE = new Set(['piston-meta.mojang.com', 'launchermeta.mojang.com', 'piston-data.mojang.com', 'launcher.mojang.com', 'libraries.minecraft.net', 'resources.download.minecraft.net', 'maven.fabricmc.net', 'meta.fabricmc.net', 'repo1.maven.org', 'repo.maven.apache.org']);
+const DOZWOLONE = new Set(['piston-meta.mojang.com', 'launchermeta.mojang.com', 'piston-data.mojang.com', 'launcher.mojang.com', 'libraries.minecraft.net', 'resources.download.minecraft.net', 'maven.fabricmc.net', 'meta.fabricmc.net', 'repo1.maven.org', 'repo.maven.apache.org', 'meta.quiltmc.org', 'maven.quiltmc.org', 'maven.neoforged.net', 'maven.minecraftforge.net', 'files.minecraftforge.net', 'maven.creeperhost.net', 'fill.papermc.io', 'fill-data.papermc.io', 'api.purpurmc.org']);
 const SYSTEM = { win32: 'windows', darwin: 'osx', linux: 'linux' }[process.platform], CP = path.delimiter;
 // Stały rozmiar pamięci i krótkie przerwy sprzątania: mniej przycięć przy wysokich FPS-ach.
 const JVM = ram => [`-Xmx${ram}M`, `-Xms${Math.min(ram, 4096)}M`, '-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=37', `-XX:G1HeapRegionSize=${ram < 4096 ? 8 : 16}M`, '-XX:+ParallelRefProcEnabled', '-XX:+DisableExplicitGC', '-XX:+PerfDisableSharedMem'];
@@ -18,7 +18,7 @@ function silnik({ dom, wersja = '0', pobierz = fetch, postep = () => {} }) {
     const u = new URL(url); if (u.protocol === 'http:') u.protocol = 'https:'; if (!DOZWOLONE.has(u.host)) throw new Error('Nieznane źródło plików: ' + u.host);
     for (let i = 1; ; i++) try {
       const r = await pobierz(u.href, { headers: { 'User-Agent': `Alixsmx/FH-Client/${wersja}` }, signal: AbortSignal.timeout(180000) }); if (!r.ok) throw new Error(`${u.host} odpowiedział ${r.status}`);
-      const b = Buffer.from(await r.arrayBuffer()); if (suma && sha1(b) !== suma) throw new Error('Plik uszkodzony: ' + path.basename(cel));
+      const b = Buffer.from(await r.arrayBuffer()); if (suma && (suma.startsWith('sha256:') ? 'sha256:' + crypto.createHash('sha256').update(b).digest('hex') : sha1(b)) !== suma) throw new Error('Plik uszkodzony: ' + path.basename(cel));
       await fsp.mkdir(path.dirname(cel), { recursive: true }); const t = `${cel}.${crypto.randomBytes(3).toString('hex')}.tmp`; await fsp.writeFile(t, b); await fsp.rename(t, cel); return b;
     } catch (e) { if (i >= proby) throw e; await new Promise(r => setTimeout(r, 500 * i)); }
   }
@@ -28,14 +28,15 @@ function silnik({ dom, wersja = '0', pobierz = fetch, postep = () => {} }) {
     const do_ = lista.filter(x => !jest(x.cel, x.size)), suma = do_.reduce((a, x) => a + (x.size || 20000), 0) || 1; let zrobione = 0, nr = 0; if (!do_.length) return;
     await Promise.all(Array.from({ length: 16 }, async () => { while (nr < do_.length) { const x = do_[nr++]; const b = await sciagnij(x.url, x.cel, x.sha1); if (x.po) await x.po(b); zrobione += x.size || 20000; postep({ tekst: `${tekst}: ${(zrobione / 2 ** 20).toFixed(0)} z ${(suma / 2 ** 20).toFixed(0)} MB`, ile: od + (doo - od) * zrobione / suma }); } }));
   }
-  const json = async (url, cel, suma) => { if (cel && jest(cel)) { const b = await fsp.readFile(cel); if (!suma || sha1(b) === suma) return JSON.parse(b); } if (cel) return JSON.parse(await sciagnij(url, cel, suma)); const r = await pobierz(url, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(`${new URL(url).host} odpowiedział ${r.status}`); return r.json(); };
+  const json = async (url, cel, suma) => { if (cel && jest(cel)) { const b = await fsp.readFile(cel); if (!suma || sha1(b) === suma) return JSON.parse(b); } if (cel) return JSON.parse(await sciagnij(url, cel, suma)); const r = await pobierz(url, { headers: { 'User-Agent': `Alixsmx/FH-Client/${wersja}` }, signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`${new URL(url).host} odpowiedział ${r.status}`); return r.json(); };
 
-  async function opisWersji(mc, loader) {
+  async function opisWersji(mc, loader, platforma = 'fabric') {
     const plik = P('versions', mc, mc + '.json'); let baza;
     try { const v = (await json(MANIFEST)).versions.find(v => v.id === mc); if (!v) throw new Error('Nie ma takiej wersji: ' + mc); baza = await json(v.url, plik, v.sha1); } catch (e) { if (!jest(plik)) throw e; baza = JSON.parse(await fsp.readFile(plik)); }
     if (!loader) return baza;
-    const f = await json(`https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(mc)}/${loader}/profile/json`, P('versions', `fabric-${loader}-${mc}.json`));
-    return { ...baza, mainClass: f.mainClass, id: f.id, jarId: mc, libraries: [...f.libraries, ...baza.libraries], arguments: { game: [...(baza.arguments?.game ?? []), ...(f.arguments?.game ?? [])], jvm: [...(baza.arguments?.jvm ?? []), ...(f.arguments?.jvm ?? [])] } };
+    const id = await PL.klient(platforma, mc, loader, G, t => postep({ tekst: t, ile: .3 })), f = JSON.parse(await fsp.readFile(P('versions', id, id + '.json'), 'utf8')), stare = f.minecraftArguments ?? (f.arguments ? null : baza.minecraftArguments);
+    // Forge i NeoForge pomijają plik gry o nazwie wersji, a u nas nazywa się on tak jak sama gra.
+    return { ...baza, mainClass: f.mainClass, id: f.id, jarId: mc, nazwa: ['forge', 'neoforge'].includes(platforma) ? mc : f.id, libraries: [...f.libraries, ...baza.libraries], ...(stare ? { minecraftArguments: stare } : { arguments: { game: [...(baza.arguments?.game ?? []), ...(f.arguments?.game ?? [])], jvm: [...(baza.arguments?.jvm ?? []), ...(f.arguments?.jvm ?? [])] } }) };
   }
 
   async function java(komponent = 'jre-legacy') {
@@ -49,13 +50,13 @@ function silnik({ dom, wersja = '0', pobierz = fetch, postep = () => {} }) {
   }
 
   /** Pobiera wszystko, czego brakuje. Zwraca opis potrzebny do uruchomienia. */
-  async function przygotuj(mc, loader) {
-    const v = await opisWersji(mc, loader), javaExe = await java(v.javaVersion?.component), lib = [], cp = [], natywne = [], klucze = new Set();
+  async function przygotuj(mc, loader, platforma) {
+    const v = await opisWersji(mc, loader, platforma), javaExe = await java(v.javaVersion?.component), lib = [], cp = [], natywne = [], klucze = new Set();
     for (const l of v.libraries) {
       if (!zasada(l.rules)) continue; const a = l.downloads?.artifact, [g, n, , kl] = l.name.split(':'), klucz = [g, n, kl].join(':');
       const kla = l.natives?.[SYSTEM]?.replace('${arch}', process.arch === 'ia32' ? '32' : '64'), na = kla && l.downloads?.classifiers?.[kla]; if (na) { const cel = P('libraries', na.path); lib.push({ ...na, cel }); natywne.push({ cel, bez: l.extract?.exclude ?? [] }); }
       if (l.downloads && !a) continue; if (klucze.has(klucz)) continue; klucze.add(klucz); // Fabric stoi pierwszy, więc jego wersja biblioteki wygrywa
-      const p = a?.path ?? maven(l.name), cel = P('libraries', p); if (a) lib.push({ url: a.url, sha1: a.sha1, size: a.size, cel }); else lib.push({ url: (l.url ?? 'https://libraries.minecraft.net/').replace(/\/?$/, '/') + p, sha1: l.sha1, size: l.size, cel }); cp.push(cel);
+      const p = a?.path ?? maven(l.name), cel = P('libraries', p); if (a && !a.url) { if (!jest(cel)) throw new Error('Brakuje pliku po instalacji: ' + path.basename(cel)); } else if (a) lib.push({ url: a.url, sha1: a.sha1, size: a.size, cel }); else lib.push({ url: (l.url ?? 'https://libraries.minecraft.net/').replace(/\/?$/, '/') + p, sha1: l.sha1, size: l.size, cel }); cp.push(cel);
     }
     const id = v.jarId ?? v.id, jar = P('versions', id, id + '.jar'); lib.push({ ...v.downloads.client, cel: jar }); cp.push(jar);
     await wszystkie(lib, 'Pobieram Minecrafta', .3, .5);
@@ -73,10 +74,10 @@ function silnik({ dom, wersja = '0', pobierz = fetch, postep = () => {} }) {
   }
 
   /** konto: { id, nazwa, token }. Bez zalogowanego konta premium gry nie uruchamiamy. */
-  async function uruchom({ mc, loader, folder, ram = 4096, konto, serwer, demo, na = () => {} }) {
+  async function uruchom({ mc, loader, platforma, folder, ram = 4096, konto, serwer, demo, na = () => {} }) {
     if (!konto?.token || !konto.id) throw new Error('Najpierw zaloguj się kontem Microsoft');
-    const x = await przygotuj(mc, loader), { v } = x, nat = P('natives', `${x.id}-${process.pid}`); await fsp.rm(nat, { recursive: true, force: true }); await fsp.mkdir(nat, { recursive: true }); for (const z of x.natywne) await rozpakuj(z, nat);
-    const w = { auth_player_name: konto.nazwa, version_name: v.id, game_directory: folder, assets_root: P('assets'), assets_index_name: v.assetIndex.id, game_assets: x.wirt ?? P('assets'), auth_uuid: konto.id, auth_access_token: konto.token, auth_session: `token:${konto.token}:${konto.id}`, clientid: '', auth_xuid: konto.xuid ?? '', user_type: 'msa', user_properties: '{}', version_type: 'FH Client', natives_directory: nat, launcher_name: 'FH-Client', launcher_version: wersja, classpath: x.cp.join(CP), classpath_separator: CP, library_directory: P('libraries'), quickPlayMultiplayer: serwer ?? '' };
+    const x = await przygotuj(mc, loader, platforma), { v } = x, nat = P('natives', `${x.id}-${process.pid}`); await fsp.rm(nat, { recursive: true, force: true }); await fsp.mkdir(nat, { recursive: true }); for (const z of x.natywne) await rozpakuj(z, nat);
+    const w = { auth_player_name: konto.nazwa, version_name: v.nazwa ?? v.id, game_directory: folder, assets_root: P('assets'), assets_index_name: v.assetIndex.id, game_assets: x.wirt ?? P('assets'), auth_uuid: konto.id, auth_access_token: konto.token, auth_session: `token:${konto.token}:${konto.id}`, clientid: '', auth_xuid: konto.xuid ?? '', user_type: 'msa', user_properties: '{}', version_type: 'FH Client', natives_directory: nat, launcher_name: 'FH-Client', launcher_version: wersja, classpath: x.cp.join(CP), classpath_separator: CP, library_directory: P('libraries'), quickPlayMultiplayer: serwer ?? '' };
     const cechy = { is_quick_play_multiplayer: !!serwer, is_demo_user: !!demo }, wstaw = s => s.replace(/\$\{(\w+)\}/g, (_, k) => w[k] ?? ''), plaskie = l => l.flatMap(a => typeof a === 'string' ? [a] : zasada(a.rules, cechy) ? [].concat(a.value) : []).map(wstaw);
     const jvm = v.arguments?.jvm?.length ? plaskie(v.arguments.jvm) : [`-Djava.library.path=${nat}`, '-cp', w.classpath], gra = v.minecraftArguments ? v.minecraftArguments.split(' ').map(wstaw) : plaskie(v.arguments.game); if (v.minecraftArguments && serwer) { const [h, p = '25565'] = serwer.split(':'); gra.push('--server', h, '--port', p); }
     await fsp.mkdir(folder, { recursive: true });
@@ -85,7 +86,8 @@ function silnik({ dom, wersja = '0', pobierz = fetch, postep = () => {} }) {
     await new Promise((ok, zle) => { p.once('spawn', ok); p.once('error', zle); }); try { os.setPriority(p.pid, os.constants.priority.PRIORITY_ABOVE_NORMAL); } catch {}
     linie(p.stdout, s => na('log', czysc(s))); linie(p.stderr, s => na('log', czysc(s))); p.on('exit', kod => { fsp.rm(nat, { recursive: true, force: true }).catch(() => {}); na('koniec', kod); }); return p;
   }
-  return { przygotuj, uruchom, java, sciagnij, json, manifest: () => json(MANIFEST), G };
+  const PL = platformy({ json, sciagnij, java, manifest: () => json(MANIFEST), dom });
+  return { przygotuj, uruchom, java, sciagnij, json, manifest: () => json(MANIFEST), platformy: PL, G };
 }
 
 /** Dzieli wyjście programu na wiersze i zamienia zapis XML gry na zwykły tekst. */

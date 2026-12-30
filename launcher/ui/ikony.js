@@ -97,6 +97,7 @@ const IKONY = {
 "wind": "\ue5d2",
 "chat-circle": "\ue168",
 "film-strip": "\ue792",
+"book-open": "\ue0e6",
 "drop": "\ue210",
 "carrot": "\ued38",
 "eraser": "\ue21e",

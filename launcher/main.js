@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, nativeImage, safeStorage } =
 const { autoUpdater } = require('electron-updater');
 const { execFile, spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { rdzen } = require('./rdzen'), { silnik } = require('./gra'), { konto } = require('./konto'), { serwery } = require('./serwer'), { skiny } = require('./skiny'), { discord } = require('./discord'), { nazwy } = require('./nazwy');
+const { rdzen } = require('./rdzen'), { silnik } = require('./gra'), { konto } = require('./konto'), { serwery } = require('./serwer'), { skiny } = require('./skiny'), { discord, numer } = require('./discord'), { nazwy } = require('./nazwy');
 
 app.setName('FH Client'); app.setAppUserModelId('app.fhclient.launcher');
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -41,7 +41,7 @@ function aktualizuj() {
 }
 
 // ── Status na Discordzie ──
-const DISCORD_ID = process.env.FH_DISCORD_ID ?? require('./klient.json').discordId, DC = discord({ na: t => doOkna('blad', t) });
+const DISCORD_ID = process.env.FH_DISCORD_ID ?? numer(require('./klient.json').status), DC = discord({ na: t => doOkna('blad', t) });
 const wersjaGry = id => R.profile().find(p => p.id === id)?.mc;
 const javaDziala = () => new Promise(ok => execFile('tasklist', ['/FI', 'IMAGENAME eq javaw.exe', '/FO', 'CSV', '/NH'], { windowsHide: true }, (e, o) => ok(!!e || /javaw\.exe/i.test(o))));
 
@@ -59,7 +59,7 @@ async function otworz() {
 }
 
 // ── Gra: z kontem w FH Client uruchamia ją nasz silnik, bez innego launchera ──
-const doKonsoli = (skad, t) => doOkna('log', { skad, t });
+const doKonsoli = (skad, t) => { if (skad === 'gra') DC.log(t); doOkna('log', { skad, t }); };
 function sledzLog(id) { // gdy grę uruchamia oficjalny launcher, konsola czyta jej plik z logiem
   clearInterval(sledzenie); const f = path.join(R.folder(id), 'logs', 'latest.log'), od = Date.now(); let poz = 0, reszta = '', tik = 0; DC.stop();
   sledzenie = setInterval(() => { if (WIN && ++tik % 20 === 0) javaDziala().then(j => { if (!j) { DC.stop(); doOkna('cisza', false); } }); try { const s = fs.statSync(f); if (s.mtimeMs < od) return; if (s.size < poz) poz = 0; if (s.size === poz) return; const d = fs.openSync(f, 'r'), b = Buffer.alloc(Math.min(s.size - poz, 1 << 20)); fs.readSync(d, b, 0, b.length, poz); fs.closeSync(d); poz += b.length; const l = (reszta + b.toString('utf8')).split(/\r?\n/); reszta = l.pop(); for (const t of l) { doKonsoli('gra', t); if (/Setting user: /.test(t)) { DC.start(wersjaGry(id)); tik = 0; doOkna('cisza', true); pierwszenstwo(id); } else if (/\]: Stopping!$/.test(t)) { DC.stop(); doOkna('cisza', false); setTimeout(() => powrot(id), 2500); } } } catch {} }, 1000);
@@ -71,7 +71,7 @@ async function graj(id, { serwer, sila } = {}) {
   if (!K.gotowe()) { if (await dziala()) { if (!sila) return { otwarty: true }; await zamknij(); } const w = await R.przygotuj(id); await otworz(); sledzLog(id); return { ...w, launcher: true }; }
   const k = await K.aktualne(); if (!k) throw new Error('ZALOGUJ'); gra = { id }; doOkna('gra', { stan: 'przygotowuje', id }); const od = Date.now();
   try {
-    const p = await R.przedStartem(id); gra.p = await S.uruchom({ mc: p.mc, loader: p.fabric ? p.loader : null, folder: R.folder(id), ram: p.ram, konto: k, serwer, na: (co, x) => { if (co === 'log') return doKonsoli('gra', x); gra = null; DC.stop(); doOkna('gra', { stan: 'koniec', id, kod: x, czas: Date.now() - od }); if (okno && !okno.isDestroyed()) okno.show(); if (!x) powrot(id); } });
+    const p = await R.przedStartem(id); gra.p = await S.uruchom({ mc: p.mc, loader: p.loader ?? null, platforma: p.platforma ?? 'fabric', folder: R.folder(id), ram: p.ram, konto: k, serwer, na: (co, x) => { if (co === 'log') return doKonsoli('gra', x); gra = null; DC.stop(); doOkna('gra', { stan: 'koniec', id, kod: x, czas: Date.now() - od }); if (okno && !okno.isDestroyed()) okno.show(); if (!x) powrot(id); } });
     doOkna('postep', null); doOkna('gra', { stan: 'dziala', id }); if (gra) { clearInterval(sledzenie); DC.start(p.mc); } return { menu: p.menu, uwagi: p.uwagi };
   } catch (e) { gra = null; doOkna('gra', { stan: 'koniec', id, kod: null }); throw e; }
 }
@@ -83,13 +83,16 @@ const API = {
   skinNick: async n => { const s = await R.skin(n); if (!s?.obraz) throw new Error('Ten gracz nie ma własnego skina'); return SK.dodaj(Buffer.from(s.obraz.split(',')[1], 'base64'), s.nazwa, s.smukly); }, skinZmien: (id, z) => SK.zmien(id, z), skinUsun: id => SK.usun(id),
   skinZaloz: async id => { const s = SK.wez(id); await K.skin(s.png, s.smukly); R.zapomnij(); },
   serwery: () => Z.lista(), serwerUtworz: d => Z.utworz(d), serwerStart: id => Z.start(id), serwerStop: id => Z.stop(id), serwerPolecenie: (id, t) => Z.polecenie(id, t), serwerZmien: (id, z) => Z.zmien(id, z), serwerUsun: id => Z.usun(id), serwerFolder: id => shell.openPath(Z.folder(id)),
-  serwerMod: (id, p) => Z.dodajMod(id, p), serwerModUsun: (id, p) => Z.usunMod(id, p), serwerNazwa: (id, n) => Z.zmienNazwe(id, n),
-  serwerModPlik: async id => { const r = await dialog.showOpenDialog(okno, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Mody', extensions: ['jar'] }] }); return r.canceled ? 0 : Z.wrzucMody(id, r.filePaths); }, serwerWrzuc: (id, l) => Z.wrzucMody(id, l),
-  wejscie: async n => { const r = Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n), p = R.planWejscia(r); return { ...r, profil: p.profil?.nazwa ?? null, pobrac: p.pobrac.map(m => m.nazwa), reczne: p.reczne.map(m => m.nazwa), menu: !!R.modDla(r.mc) }; },
+  serwerOpcje: id => Z.opcje(id), serwerZapisz: (id, z) => Z.zapiszOpcje(id, z), serwerGracze: id => Z.gracze(id), serwerGracz: (id, co, n, wl) => Z.gracz(id, co, String(n).trim(), wl), serwerAutomat: (id, z) => Z.automat(id, z), serwerZasada: (id, k, v) => Z.zasada(id, k, v), serwerKopie: id => Z.kopie(id), serwerKopia: id => Z.zrobKopie(id), serwerPrzywroc: (id, n) => Z.przywrocKopie(id, n), serwerUsunKopie: (id, n) => Z.usunKopie(id, n), serwerNowySwiat: (id, z, t) => Z.nowySwiat(id, z, t), serwerSprawdz: id => Z.sprawdz(id),
+  serwerSwiat: async id => { const d = R.profile().map(p => path.join(R.folder(p.id), 'saves')).find(f => fs.existsSync(f)), r = await dialog.showOpenDialog(okno, { title: 'Wybierz folder świata', defaultPath: d, properties: ['openDirectory'] }); if (r.canceled) return false; await Z.wczytajSwiat(id, r.filePaths[0]); return true; },
+  serwerIkona: async (id, usun) => { if (usun) { Z.zmienIkone(id, null); return null; } const r = await dialog.showOpenDialog(okno, { properties: ['openFile'], filters: [{ name: 'Obrazek', extensions: ['png', 'jpg', 'jpeg'] }] }); if (r.canceled) return Z.ikona(id); const i = nativeImage.createFromPath(r.filePaths[0]), { width: w, height: h } = i.getSize(), b = Math.min(w, h); if (!b) throw new Error('Nie da się odczytać tego obrazka'); Z.zmienIkone(id, i.crop({ x: Math.floor((w - b) / 2), y: Math.floor((h - b) / 2), width: b, height: b }).resize({ width: 64, height: 64, quality: 'best' }).toPNG()); return Z.ikona(id); }, serwerIkonaDaj: id => Z.ikona(id),
+  platformy: (mc, serwer) => S.platformy.dostepne(mc, serwer), projekt: (p, t, id) => R.opisProjektu(p, t, id), serwerMody: (id, l) => Z.dodajMody(id, l), serwerMod: (id, p) => Z.dodajMod(id, p), serwerModUsun: (id, p) => Z.usunMod(id, p), serwerNazwa: (id, n) => Z.zmienNazwe(id, n),
+  serwerModPlik: async id => { const r = await dialog.showOpenDialog(okno, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Mody i pluginy', extensions: ['jar'] }] }); return r.canceled ? 0 : Z.wrzucMody(id, r.filePaths); }, serwerWrzuc: (id, l) => Z.wrzucMody(id, l),
+  wejscie: async n => { const r = Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n), p = R.planWejscia(r), [mc, pl] = String(r.mc).split('+'); return { ...r, profil: p.profil?.nazwa ?? null, pobrac: p.pobrac.map(m => m.nazwa), reczne: p.reczne.map(m => m.nazwa), mc, platforma: pl ?? null, menu: !pl && !!R.modDla(mc) }; },
   wejdz: async n => { const p = await R.wejdz(Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n)); doOkna('postep', null); return p.id; }, napraw: async log => { if (!ostatnia) throw new Error('Najpierw włącz grę'); try { return await R.napraw(ostatnia, String(log).slice(0, 60000)); } catch (e) { throw /EPERM|EBUSY|EACCES/.test(e.code) ? new Error('Zamknij okno Fabrica z błędem i kliknij jeszcze raz') : e; } }, maks: (id, wl) => R.maks(id, !!wl), skala: (id, n) => R.skala(id, n),
   raport: id => { const f = path.join(R.folder(id), 'crash-reports'); shell.openPath(fs.existsSync(f) ? f : R.folder(id)); },
-  discord: (wl, id) => DC.ustaw(wl ? DISCORD_ID || id : ''),
-  start: () => ({ discord: !!DISCORD_ID, logowanie: K.gotowe(), konto: K.publiczne(), nvidia, slaby: wbudowana || os.totalmem() < 9 * 2 ** 30 || os.cpus().length <= 4, wersja: app.getVersion(), akt, ram: Math.floor(os.totalmem() / 2 ** 20), profile: R.profile() }),
+  discord: wl => { DC.menu(true); DC.ustaw(wl ? DISCORD_ID : ''); },
+  start: () => ({ logowanie: K.gotowe(), konto: K.publiczne(), nvidia, slaby: wbudowana || os.totalmem() < 9 * 2 ** 30 || os.cpus().length <= 4, wersja: app.getVersion(), akt, ram: Math.floor(os.totalmem() / 2 ** 20), profile: R.profile() }),
   wersje: () => R.wersje(), profile: () => R.profile(), utworz: d => R.utworz(d), usun: id => R.usun(id),
   zmien: (id, z) => { const d = {}; if (typeof z.nazwa === 'string' && z.nazwa.trim()) d.nazwa = z.nazwa.trim().slice(0, 40); if (Number.isInteger(z.ram)) d.ram = Math.min(Math.max(z.ram, 1024), 32768); if (/^[a-z]{2,12}$/.test(z.scena ?? '')) d.scena = z.scena; return R.zmien(id, d); },
   szukaj: d => R.szukaj(d), instalujWiele: (id, l, t) => R.instalujWiele(id, l, t), statystyki: () => R.statystyki((K.publiczne() ?? R.konto())?.id), testy: () => R.testy(), ranking: () => R.ranking(),
@@ -98,7 +101,7 @@ const API = {
   skinPobierz: async id => { const s = SK.wez(id), f = path.join(app.getPath('downloads'), `skin-${s.nazwa.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'FH'}.png`); fs.writeFileSync(f, s.png); shell.showItemInFolder(f); await shell.openExternal('https://www.minecraft.net/pl-pl/msaprofile/mygames/editskin'); return path.basename(f); }, instaluj: (id, p, t) => R.instaluj(id, p, t), zawartosc: id => R.zawartosc(id), przelacz: (...a) => R.przelacz(...a), wyrzuc: (...a) => R.wyrzuc(...a),
   wrzuc: (id, pliki, typ) => R.wrzuc(id, pliki, typ), aktualizuj: id => R.aktualizuj(id), menu: mc => !!R.modDla(mc),
   folder: id => shell.openPath(R.folder(id)),
-  wybierz: async (id, typ) => { const r = await dialog.showOpenDialog(okno, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Mody i paczki', extensions: typ === 'mod' ? ['jar'] : ['zip'] }] }); return r.canceled ? 0 : R.wrzuc(id, r.filePaths, typ); },
+  wybierz: async (id, typ) => { const r = await dialog.showOpenDialog(okno, { title: 'Możesz zaznaczyć kilka plików naraz', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Mody, shadery i paczki', extensions: ['jar', 'zip'] }] }); return r.canceled ? null : R.wrzuc(id, r.filePaths, typ); },
   graj: (id, o) => graj(id, o === true ? { sila: true } : o),
   hud: id => R.hud(id), hudZapisz: (id, h, o) => R.zapiszHud(id, h, o),
   nowosci: () => { const [, v, t] = /^## ([\d.]+)\n+([\s\S]*?)(?=\n## |\nPobierz |$)/m.exec(fs.readFileSync(app.isPackaged ? path.join(process.resourcesPath, 'CHANGELOG.md') : path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8').replace(/\r/g, '')) ?? []; return { wersja: v, lista: [...(t ?? '').matchAll(/^- (.+)/gm)].map(m => m[1]) }; },
@@ -116,11 +119,10 @@ app.on('second-instance', () => { if (okno) { if (okno.isMinimized()) okno.resto
 app.on('window-all-closed', () => app.quit());
 let sprzatam = false; app.on('before-quit', e => { if (sprzatam || !Z?.lista().some(s => s.stan !== 'stoi')) return; e.preventDefault(); sprzatam = true; Z.stopWszystkie().finally(() => app.quit()); }); // świat serwera zapisuje się przed wyjściem
 app.whenReady().then(() => {
-  R = rdzen({ dom: TEST ?? app.getPath('userData'), minecraft, mody, wersja: app.getVersion(), postep: p => doOkna('postep', p) });
   const dom = TEST ?? app.getPath('userData'), klucz = path.join(dom, 'konto.bin'), postep = p => doOkna('postep', p);
-  S = silnik({ dom, wersja: app.getVersion(), postep }); SK = skiny(dom);
+  S = silnik({ dom, wersja: app.getVersion(), postep }); SK = skiny(dom); R = rdzen({ dom, minecraft, mody, wersja: app.getVersion(), postep, platformy: S.platformy });
   K = konto({ clientId: process.env.FH_CLIENT_ID ?? require('./klient.json').clientId, otworz: u => shell.openExternal(u), schowek: { czytaj: () => safeStorage.decryptString(fs.readFileSync(klucz)), zapisz: t => { if (t === null) fs.rmSync(klucz, { force: true }); else if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(klucz, safeStorage.encryptString(t)); } } });
-  Z = serwery({ dom, S, mod: R.modDo, mody: R.MODY, nazwy: N, postep, na: (co, x) => co === 'log' ? doKonsoli(x.id, x.t) : doOkna('serwery') });
+  Z = serwery({ dom, S, mod: R.modDo, mody: R.MODY, nazwy: N, postep, uuid: async n => { const s = await R.skin(n); return s && { id: s.id ?? (await R.numer(n)), nazwa: s.nazwa }; }, na: (co, x) => co === 'log' ? doKonsoli(x.id, x.t) : doOkna('serwery') });
   app.getGPUInfo('basic').then(g => { const k = (g.gpuDevice ?? []).map(d => d.vendorId); nvidia = k.includes(0x10de); wbudowana = k.length > 0 && k.every(v => v === 0x8086 || v === 0x1414); }).catch(() => {});
   pokazOkno(); aktualizuj();
 });

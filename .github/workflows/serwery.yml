@@ -2,12 +2,12 @@
 name: Serwery
 on:
   workflow_dispatch:
-  push: { branches: [test, main], paths: ["launcher/serwer.js", "launcher/test/wejscie.js", ".github/workflows/serwery.yml"] }
+  push: { branches: [test, main, silnik], paths: ["launcher/serwer.js", "launcher/platformy.js", "launcher/test/wejscie.js", ".github/workflows/serwery.yml"] }
 jobs:
   wejscie:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11"] } }
+    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11", "1.21.1 neoforge", "1.21.11 neoforge", "1.21.1 forge", "1.21.11 paper", "1.21.11 purpur", "1.21.11 vanilla"] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

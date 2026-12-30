@@ -31,6 +31,7 @@ final class Proba {
 		}
 		if (SCENY.contains("swiat")) {
 			krok(1, () -> mc.createWorldOpenFlows().createFreshLevel("proba" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null));
+			for (int i = 0; i < 2; i++) krok(5, () -> zrzut("wczytuje-swiat"));
 			krok(1, () -> { if (mc.player == null || mc.screen != null) { nr--; return; } for (String s : new String[]{"mapa", "punkt", "godzina", "noc", "ksiezyc", "pogoda", "hp", "pancerz", "podniesione"}) Moduly.WSZYSTKIE.stream().filter(m -> m.id.equals(s)).forEach(m -> m.u().wl = true); Moduly.po("wykresfps").u().wl = true; Moduly.po("stabilnosc").u().wl = true; Moduly.po("stabilnosc").u().widok = 3; Moduly.po("ram").u().wl = true; Moduly.po("ram").u().widok = 2; Ustawienia.u.celownik = 5; });
 			krok(30, () -> { mc.getSingleplayerServer().execute(() -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0); p.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD)); p.getInventory().setItem(1, new ItemStack(Items.TOTEM_OF_UNDYING)); p.getInventory().setItem(2, new ItemStack(Items.ENDER_PEARL, 16)); });
 				String[] n = {"Baza", "Kopalnia", "Wioska"}; for (int i = 0; i < 3; i++) { Punkty.Punkt p = Punkty.nowy(mc); double q = Math.toRadians(mc.player.getYRot() + i * 34 - 34); p.x += (int) (-Math.sin(q) * 40); p.z += (int) (Math.cos(q) * 40); p.nazwa = n[i]; p.kolor = i * 2; p.ikona = i * 3; p.podpis = i == 2; p.promien = i == 1; if (i == 0) p.opis = "Skrzynie i farma"; Punkty.l.add(p); } });
@@ -86,7 +87,7 @@ final class Proba {
 		if (t == 610) { mc.setScreen(null); Ustawienia.u.cel = 240; }
 		if (t == 700) { System.out.println("FH-PLYNNOSC stopien " + Byty.stopien()); Ustawienia.u.cel = 0; TestFps.start(mc); }
 		if (t == 740) zrzut("test-fps");
-		if (t > 740 && !TestFps.trwa() && koniec == 0) { koniec = t; ((Menu) mc.screen).pokaz(4, null); }
+		if (t > 740 && !TestFps.trwa() && koniec == 0) { koniec = t; ((Menu) mc.screen).pokaz(5, null); }
 		if (koniec > 0 && t == koniec + 20) { zrzut("wyniki"); for (TestFps.Proba p : TestFps.wyniki) System.out.println("FH-TEST " + p.nazwa + " " + p.zysk + "%"); }
 		if (koniec > 0 && t == koniec + 30) { System.out.println(Byty.stopien() == 0 && TestFps.wyniki.size() == 7 ? "FH-PROBA-OK" : "FH-PROBA-ZLE"); mc.stop(); }
 	}

@@ -9,10 +9,10 @@ test('status pojawia się przy starcie gry, znika po wyjściu i wraca po restarc
   let s = udawany(d); await czekaj(() => s.l.length === 2);
   a.equal(s.l[0].client_id, ID); a.equal(s.l[1].cmd, 'SET_ACTIVITY'); a.equal(s.l[1].args.activity.details, 'Minecraft 1.21.11'); const od = s.l[1].args.activity.timestamps.start;
   s.zamknij(); await new Promise(r => setTimeout(r, 60)); s = udawany(d); await czekaj(() => s.l.length === 2); a.equal(s.l[1].args.activity.timestamps.start, od);
-  D.stop(); await czekaj(() => s.l.length === 3); a.equal(s.l[2].args.activity, null); s.zamknij();
+  D.log('[Render thread/INFO]: Connecting to play.example.pl, 25565'); await czekaj(() => s.l.length === 3); a.equal(s.l[2].args.activity.state, 'Gra na serwerze'); a.ok(!JSON.stringify(s.l[2]).includes('example')); D.menu(true); D.stop(); await czekaj(() => s.l.length >= 4); a.match(s.l.at(-1).args.activity.details, /launcherze/); D.menu(false); await czekaj(() => s.l.at(-1).args.activity === null); s.zamknij();
 });
 test('wyłączony status nie łączy się z Discordem, a złe ID daje jasny błąd', win, async () => {
   const d = dom(), bl = [], s = udawany(d, () => ({ op: 2, x: { code: 4000, message: 'Invalid Client ID' } })), D = discord({ coIle: 20, na: b => bl.push(b) });
   D.ustaw('abc'); D.start('1.21.1'); await new Promise(r => setTimeout(r, 80)); a.equal(s.l.length, 0);
-  D.ustaw(ID); await czekaj(() => bl.length); a.match(bl[0], /Application ID/); await new Promise(r => setTimeout(r, 80)); a.equal(s.l.length, 1); s.zamknij();
+  D.ustaw(ID); await czekaj(() => bl.length); a.match(bl[0], /nie przyjął/); await new Promise(r => setTimeout(r, 80)); a.equal(s.l.length, 1); s.zamknij();
 });

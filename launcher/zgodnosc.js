@@ -10,6 +10,13 @@ function zZipa(b, nazwa) {
   }
   return null;
 }
+/** Nazwy plików w paczce, bez rozpakowywania. */
+function spis(b) { let k = b.length - 22; while (k >= 0 && b.readUInt32LE(k) !== 0x06054b50) k--; if (k < 0) return []; const w = []; for (let p = b.readUInt32LE(k + 16), i = b.readUInt16LE(k + 10); i-- && p + 46 <= b.length;) { const n = b.readUInt16LE(p + 28); w.push(b.toString('utf8', p + 46, p + 46 + n)); p += 46 + n + b.readUInt16LE(p + 30) + b.readUInt16LE(p + 32); } return w; }
+/** Mod, shader czy paczka zasobów, a przy modzie: na jakie platformy. */
+function coToJest(sciezka) {
+  let l; try { l = new Set(spis(fs.readFileSync(sciezka))); } catch { l = new Set(); } const loadery = [['fabric', 'fabric.mod.json'], ['quilt', 'quilt.mod.json'], ['neoforge', 'META-INF/neoforge.mods.toml'], ['forge', 'META-INF/mods.toml'], ['forge', 'mcmod.info']].filter(([, n]) => l.has(n)).map(([x]) => x);
+  if (loadery.length) return { typ: 'mod', loadery: [...new Set(loadery)] }; for (const n of l) if (/^([^/]+\/)?shaders\//.test(n)) return { typ: 'shader', loadery: [] }; return { typ: l.has('pack.mcmeta') ? 'resourcepack' : null, loadery: [] };
+}
 function opis(sciezka) {
   const s = fs.statSync(sciezka), k = `${sciezka}:${s.size}:${s.mtimeMs}`; if (!pamiec.has(k)) { let o = null; try { o = JSON.parse(zZipa(fs.readFileSync(sciezka), 'fabric.mod.json').toString().replace(/[\x00-\x1f]+/g, ' ')); } catch {} pamiec.set(k, o); } return pamiec.get(k);
 }
@@ -38,4 +45,4 @@ function konflikty(mody, srodowisko = {}) {
   }
   return w;
 }
-module.exports = { opis, konflikty, pasuje, porownaj };
+module.exports = { opis, konflikty, pasuje, porownaj, coToJest };

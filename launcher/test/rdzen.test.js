@@ -1,5 +1,5 @@
 const { test, beforeEach } = require('node:test'), a = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path');
-const { rdzen, bezpieczna } = require('../rdzen'), atrapa = require('./atrapa');
+const { rdzen, bezpieczna } = require('../rdzen'), atrapa = require('./atrapa'), { platformy } = require('../platformy');
 let d, mc, R; const json = p => JSON.parse(fs.readFileSync(p));
 beforeEach(() => {
   d = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-')); mc = path.join(d, '.minecraft'); fs.mkdirSync(mc); fs.mkdirSync(path.join(d, 'mody')); atrapa.nr = 1; atrapa.zly = null;
@@ -34,7 +34,7 @@ test('Vanilla, brak launchera i niebezpieczne nazwy', async () => {
   fs.rmSync(path.join(mc, 'launcher_profiles.json')); await a.rejects(R.przygotuj(id), /BRAK_LAUNCHERA/); a.throws(() => bezpieczna('..')); a.equal(bezpieczna('..\\..\\a.jar'), 'a.jar'); a.throws(() => R.folder('../x'));
 });
 test('pliki z dysku i lista wersji bez internetu', async () => {
-  const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }); const p = path.join(d, 'x.jar'), z = path.join(d, 'y.zip'); fs.writeFileSync(p, ''); fs.writeFileSync(z, ''); a.equal(await R.wrzuc(id, [p, z, 'a.exe'], 'shader'), 2); a.deepEqual(R.zawartosc(id).map(x => x.typ).sort(), ['mod', 'mod', 'shader']);
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }); const p = path.join(d, 'x.jar'), z = path.join(d, 'y.zip'); fs.writeFileSync(p, ''); fs.writeFileSync(z, ''); { const w = await R.wrzuc(id, [p, z, 'a.exe'], 'shader'); a.equal(w.ile, 2); a.match(w.nie[0], /a\.exe: to nie jest/); } a.deepEqual(R.zawartosc(id).map(x => x.typ).sort(), ['mod', 'mod', 'shader']);
   a.ok((await R.wersje()).find(v => v.id === '1.21.1').fabric); const b = rdzen({ dom: d, minecraft: mc, mody: d, pobierz: async () => { throw new Error('fetch failed'); } }); a.equal((await b.wersje()).length, 19);
 });
 test('stary profil dostaje nowe mody z paczki, a usunięte nie wracają', async () => {
@@ -49,12 +49,12 @@ test('skin z konta w launcherze i z nicku, kopia profilu', async () => {
 });
 test('układ HUD-u zapisuje się tam, gdzie czyta go gra, i nie psuje reszty ustawień', async () => {
   const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }), p = path.join(R.folder(id), 'config', 'fhclient.json'); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, '{"kolor":4,"hud":{"ping":{"wl":true,"x":0.1,"y":0.2,"s":1}}}');
-  R.zapiszHud(id, { fps: { wl: true, x: 7, y: 'zle', s: 99, kolor: 3 }, '__proto__x': { wl: true } }); const d = json(p); a.equal(d.kolor, 4); a.equal(d.hud.ping.x, .1); a.deepEqual(d.hud.fps, { wl: true, x: 1, y: 0, s: 3, kolor: 3, bezTla: false }); a.deepEqual(Object.keys(d.hud), ['ping', 'fps']); a.equal(R.hud(id).hud.fps.x, 1);
+  R.zapiszHud(id, { fps: { wl: true, x: 7, y: 'zle', s: 99, kolor: 3 }, '__proto__x': { wl: true } }); const d = json(p); a.equal(d.kolor, 4); a.equal(d.hud.ping.x, .1); a.deepEqual(d.hud.fps, { wl: true, x: 1, y: 0, s: 6, kolor: 3, bezTla: false }); a.deepEqual(Object.keys(d.hud), ['ping', 'fps']); a.equal(R.hud(id).hud.fps.x, 1);
 });
 test('lista elementów HUD-u jest taka sama w launcherze i w modzie', () => {
   const j = fs.readFileSync(path.join(__dirname, '../../mod/src/main/java/app/fhclient/Moduly.java'), 'utf8'), HUD = new Function(fs.readFileSync(path.join(__dirname, '../ui/hud.js'), 'utf8') + ';return HUD')();
-  const m = [...j.matchAll(/(new Modul|new Przedmioty|super)\("(\w+)", Ikony\.\w+, "([^"]+)", "[^"]+", (true|false)(?:, (true|false))?, ([.\d]+)f, ([.\d]+)f/g)].map(([, r, id, n, x, y, px, py]) => [id, n, r === 'new Przedmioty' ? false : x === 'true', (r === 'new Przedmioty' ? x : y) === 'true', +px, +py]);
-  a.deepEqual(HUD.map(h => [h[0], h[2], h[3], h[4], h[5], h[6]]), m); a.equal(m.length, 52);
+  const m = [...j.matchAll(/(new Modul|new Przedmioty|new Wlasny|super)\("(\w+)", Ikony\.\w+, "([^"]+)", "[^"]+", (true|false)(?:, (true|false))?, ([.\d]+)f, ([.\d]+)f/g)].map(([, r, id, n, x, y, px, py]) => [id, n, r === 'new Przedmioty' ? false : x === 'true', (r === 'new Przedmioty' ? x : y) === 'true', +px, +py]);
+  a.deepEqual(HUD.map(h => [h[0], h[2], h[3], h[4], h[5], h[6]]), m); a.equal(m.length, 123); a.ok(HUD.every(h => h[8].length > 8 && h[8].length < 130), 'każdy element ma krótki opis');
 });
 test('Veinminer dodany kiedyś automatycznie znika przed startem', async () => {
   const { profil: { id } } = await R.utworz({ mc: '1.21.1' }), f = path.join(R.folder(id), 'mods'); fs.writeFileSync(path.join(f, 'veinminer-fabric-2.jar'), 'x'); fs.writeFileSync(path.join(f, 'silk-all-1.jar'), 'x'); R.zmien(id, { mialPaczke: [...R.profil(id).mialPaczke, 'veinminer'] });
@@ -72,3 +72,19 @@ test('statystyki ze światów, wyniki testu i profil do porównania', async () =
   const z = await R.zwyklyProfil('1.21.1'); a.equal(await R.zwyklyProfil('1.21.1'), z); a.ok(!R.zawartosc(z).some(x => /sodium/i.test(x.plik))); R.testPrzyStarcie(z); a.ok(fs.existsSync(path.join(R.folder(z), 'config', 'fhclient-autotest')));
 });
 test('szukanie skinów pomija kawałki ciała i obce adresy', async () => { const w = await R.szukajSkina('dark'); a.deepEqual(w.lista.map(x => x.nazwa), ['Dark Steve', 'Dark Knight', 'Dark Alex']); a.match(w.lista[0].obraz, /^data:image\/png/); a.equal(w.dalej, false); a.deepEqual(await R.ranking(), []); });
+
+test('platformy: NeoForge, Forge i Quilt dostają swoje mody, a cudzych nie przyjmują', async () => {
+  const PL = platformy({ json: u => atrapa(u).then(r => { if (!r.ok) throw new Error('' + r.status); return r.json(); }), dom: d }), Q = rdzen({ dom: d, minecraft: mc, mody: d, pobierz: atrapa, platformy: PL });
+  a.equal(await PL.wersja('neoforge', '1.21.1'), '21.1.95'); a.equal(await PL.wersja('neoforge', '1.21.8'), '21.8.3-beta'); a.equal(await PL.wersja('neoforge', '1.20.1'), null); a.equal(await PL.wersja('neoforge', '26.4'), '26.4.0.2-beta'); a.equal(await PL.wersja('forge', '1.21.1'), '52.1.0'); a.equal(await PL.wersja('forge', '1.8.9'), null); a.equal(await PL.wersja('quilt', '1.21.1'), '0.29.1');
+  a.deepEqual(await PL.dostepne('1.21.1'), { fabric: '0.20.1', neoforge: '21.1.95', forge: '52.1.0', quilt: '0.29.1', vanilla: 'vanilla' }); a.equal((await PL.dostepne('1.21.1', true)).paper, '130');
+  const { profil: p } = await Q.utworz({ mc: '1.21.1', platforma: 'neoforge' }); a.equal(p.loader, '21.1.95'); a.equal(p.fabric, false); a.ok(Q.zawartosc(p.id).some(x => /^sodium/.test(x.plik))); a.ok(!Q.zawartosc(p.id).some(x => /^fabric-api/.test(x.plik)));
+  a.ok(atrapa.pytania.some(u => u.includes('loaders=%5B%22neoforge%22%5D')), 'pyta o wersje na NeoForge'); await Q.szukaj({ co: 'zoom', mc: '1.21.1', platforma: 'neoforge' }); a.match(decodeURIComponent(atrapa.pytania.at(-1)), /categories:neoforge/);
+  const f = path.join(d, 'cudzy.jar'); fs.writeFileSync(f, zip({ 'fabric.mod.json': '{"id":"cudzy","version":"1","depends":{"minecraft":">=1.21.9"}}' })); const w = await Q.wrzuc(p.id, [f]); a.equal(w.ile, 0); a.match(w.nie[0], /mod na Fabric, a profil działa na NeoForge/);
+  const { profil: q } = await Q.utworz({ mc: '1.21.1', platforma: 'quilt', fps: false }); a.equal(q.fabric, true); a.match((await Q.wrzuc(q.id, [f])).nie[0], /jest na Minecraft/); await a.rejects(Q.utworz({ mc: '1.21.1', platforma: 'cos' }), /Nieznana/);
+  const sh = path.join(d, 'cien.zip'); fs.writeFileSync(sh, zip({ 'shaders/final.fsh': 'x' })); a.deepEqual((await Q.wrzuc(p.id, [sh])).typy, { shader: 1 });
+});
+test('mod wyłączony w menu gry wyłącza się przed następnym startem', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }); await R.instaluj(id, 'zoom', 'mod'); const f = path.join(R.folder(id), 'config', 'fhclient-wylacz.json'), plik = R.zawartosc(id).find(x => /^zoom/.test(x.plik)).plik; fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify([plik, '../../zly.jar'])); await R.przedStartem(id); a.equal(R.zawartosc(id).find(x => x.plik === plik).wlaczony, false); a.ok(!fs.existsSync(f));
+});
+/** Najprostsza paczka zip bez kompresji. */
+function zip(pliki) { const l = [], c = []; let poz = 0; for (const [n, t] of Object.entries(pliki)) { const N = Buffer.from(n), T = Buffer.from(t), h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt32LE(T.length, 18); h.writeUInt32LE(T.length, 22); h.writeUInt16LE(N.length, 26); const k = Buffer.alloc(46); k.writeUInt32LE(0x02014b50, 0); k.writeUInt32LE(T.length, 20); k.writeUInt32LE(T.length, 24); k.writeUInt16LE(N.length, 28); k.writeUInt32LE(poz, 42); l.push(h, N, T); c.push(k, N); poz += 30 + N.length + T.length; } const C = Buffer.concat(c), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(Object.keys(pliki).length, 8); e.writeUInt16LE(Object.keys(pliki).length, 10); e.writeUInt32LE(C.length, 12); e.writeUInt32LE(poz, 16); return Buffer.concat([...l, C, e]); }

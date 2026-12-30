@@ -33,6 +33,8 @@
       "skiny.js",
       "discord.js",
       "nazwy.js",
+      "platformy.js",
+      "siec.js",
       "klient.json",
       "ui/**"
     ],

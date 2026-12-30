@@ -8,7 +8,7 @@ import org.lwjgl.glfw.GLFW;
 /** Tworzenie i zmiana punktu: nazwa, opis, kolor i to, czy świeci promieniem do nieba. */
 final class PunktOkno extends Okno {
 	private final Punkty.Punkt p; private final boolean nowy; private String[] xyz;
-	PunktOkno(Screen wroc, Punkty.Punkt p, boolean nowy) { super(wroc, nowy ? t("Nowy punkt", "New point") : t("Zmień punkt", "Edit point"), Ikony.MAP_PIN); this.p = p; this.nowy = nowy; maksW = 700; maksH = 452; xyz = new String[]{"" + p.x, "" + p.y, "" + p.z}; }
+	PunktOkno(Screen wroc, Punkty.Punkt p, boolean nowy) { super(wroc, nowy ? t("Nowy punkt", "New point") : t("Zmień punkt", "Edit point"), Ikony.MAP_PIN); this.p = p; this.nowy = nowy; maksW = 700; maksH = 408; xyz = new String[]{"" + p.x, "" + p.y, "" + p.z}; }
 	private static int liczba(String s, int d) { try { return Math.max(-30_000_000, Math.min(30_000_000, Integer.parseInt(s.trim()))); } catch (NumberFormatException e) { return d; } }
 	private void zXyz() { p.x = liczba(xyz[0], p.x); p.y = liczba(xyz[1], p.y); p.z = liczba(xyz[2], p.z); }
 
