@@ -17,7 +17,7 @@ jobs:
         with: { node-version: 24 }
       - run: |
           set +e; sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 libgl-dev >/dev/null; gcc -shared -fPIC -O2 -o /tmp/pusty.so narzedzia/pustygl.c -ldl -lGL
-          git worktree add ../stary "$(cat .github/stary)" >/dev/null 2>&1; cp mod/src/main/java/app/fhclient/Sceny.java ../stary/mod/src/main/java/app/fhclient/; # te same sceny testu w obu wersjach cp launcher/test/paczka.js ../stary/launcher/test/; NOWY=$PWD; STARY=$(cd ../stary; pwd); chmod +x */gradlew ../stary/mod/gradlew
+          git worktree add ../stary "$(cat .github/stary)" >/dev/null 2>&1; cp mod/src/main/java/app/fhclient/Sceny.java ../stary/mod/src/main/java/app/fhclient/; cp launcher/test/paczka.js ../stary/launcher/test/; NOWY=$PWD; STARY=$(cd ../stary; pwd); chmod +x */gradlew ../stary/mod/gradlew
           G1="-Xmx4G -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+ParallelRefProcEnabled -XX:+PerfDisableSharedMem"
           SC=test; [ ${{ matrix.co }} = chunki ] && SC=chunki
           bieg() { cd $2/mod; rm -rf run; mkdir -p run; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:8\nlang:pl_pl\nguiScale:3\nnarrator:0\nmaxFps:260\nenableVsync:false\ninactivityFpsLimit:"minimized"\nsoundCategory_master:0.0\n' > run/options.txt
