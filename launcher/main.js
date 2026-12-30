@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, nativeImage, safeStorage } =
 const { autoUpdater } = require('electron-updater');
 const { execFile, spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { rdzen, TEST: TEST_FPS } = require('./rdzen'), { silnik } = require('./gra'), { konto } = require('./konto'), { serwery } = require('./serwer'), { skiny } = require('./skiny'), { discord, numer } = require('./discord'), { nazwy } = require('./nazwy'), { domyslnyRam } = require('./java');
+const { rdzen, TEST: TEST_FPS } = require('./rdzen'), { silnik } = require('./gra'), { konto } = require('./konto'), { serwery } = require('./serwer'), { skiny } = require('./skiny'), { discord, numer } = require('./discord'), { nazwy } = require('./nazwy'), { domyslnyRam } = require('./java'), { klipy } = require('./klipy'), { oczyscLog, zglos } = require('./zgloszenie');
 
 app.setName('FH Client'); app.setAppUserModelId('app.fhclient.launcher');
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -10,8 +10,11 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const WIN = process.platform === 'win32', TEST = process.env.FH_TEST;
 const minecraft = TEST ? path.join(TEST, '.minecraft') : WIN ? path.join(process.env.APPDATA, '.minecraft') : path.join(os.homedir(), '.minecraft');
 const mody = app.isPackaged ? path.join(process.resourcesPath, 'mod') : path.join(__dirname, 'mod');
-let okno, R, S, K, Z, SK, gra = null, sledzenie = null, nvidia = false, wbudowana = false, ostatnia = null; const N = nazwy();
+let okno, R, S, K, Z, SK, KL, karta = '', gra = null, sledzenie = null, nvidia = false, wbudowana = false, ostatnia = null; const N = nazwy();
 const doOkna = (k, d) => okno && !okno.isDestroyed() && okno.webContents.send(k, d);
+
+/** Po zamknięciu okna launcher zostaje w tle tylko wtedy, gdy nagrywa klipy z działającej gry. */
+const nagrywa = () => !!KL && KL.daj().wl && KL.gra();
 
 function pokazOkno() {
   okno = new BrowserWindow({
@@ -19,6 +22,7 @@ function pokazOkno() {
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ffffff', height: 56 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, spellcheck: false },
   });
+  okno.on('closed', () => { okno = null; if (!nagrywa()) app.quit(); });
   okno.once('ready-to-show', () => okno.show());
   okno.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) shell.openExternal(url); return { action: 'deny' }; });
   okno.webContents.on('will-navigate', e => e.preventDefault());
@@ -67,7 +71,7 @@ function sledzLog(id) { // gdy grę uruchamia oficjalny launcher, konsola czyta 
 // Po pobraniu modów serwera gra zamyka się i wraca od razu na ten serwer.
 function powrot(id) { const n = R.wraca(id); if (!n) return; if (okno && !okno.isDestroyed()) okno.show(); if (K.gotowe()) return void graj(id).catch(e => doOkna('blad', e.message)); otworz(); sledzLog(id); doOkna('blad', `Kliknij Graj w launcherze Minecrafta, a wejdziesz na ${n}`); }
 async function graj(id, { serwer, sila } = {}) {
-  if (gra) throw new Error('Gra jest już włączona'); ostatnia = id;
+  if (gra) throw new Error('Gra jest już włączona'); ostatnia = id; KL.dlaGry(R.folder(id));
   if (!K.gotowe()) { if (await dziala()) { if (!sila) return { otwarty: true }; await zamknij(); } const w = await R.przygotuj(id); await otworz(); sledzLog(id); return { ...w, launcher: true }; }
   const k = await K.aktualne(); if (!k) throw new Error('ZALOGUJ'); gra = { id }; doOkna('gra', { stan: 'przygotowuje', id }); const od = Date.now();
   try {
@@ -114,21 +118,26 @@ const API = {
   konto: () => K.publiczne() ?? R.konto(), skin: n => R.skin(n, K.publiczne()), skinGracza: u => R.skinGracza(u), duplikuj: id => R.duplikuj(id),
   zrzuty: async id => { const l = []; for (const f of R.zrzuty(id)) { const i = nativeImage.createFromPath(f); if (!i.isEmpty()) l.push({ nazwa: path.basename(f), obraz: 'data:image/jpeg;base64,' + i.resize({ width: 420 }).toJPEG(80).toString('base64') }); } return l; },
   zrzut: (id, n) => { const f = R.zrzuty(id).find(f => path.basename(f) === n); if (f) shell.openPath(f); },
+  klipy: async () => ({ ...KL.daj(), lista: await KL.lista() }), klipyZmien: z => KL.zmien(z), klipOtworz: n => KL.otworz(n), klipPokaz: n => KL.pokaz(n), klipUsun: n => KL.usun(n), klipyFolder: () => KL.otworzFolder(),
+  logDoZgloszenia: log => oczyscLog(String(log ?? '').slice(-400000), { nick: (K.publiczne() ?? R.konto())?.nazwa ?? '' }),
+  zglos: ({ opis, kontakt, log, mc }) => zglos({ opis, kontakt, log: log ? oczyscLog(log, { nick: (K.publiczne() ?? R.konto())?.nazwa ?? '' }) : '', dane: { fh: app.getVersion(), mc: String(mc ?? ''), gpu: karta, cpu: os.cpus()[0]?.model.trim() ?? '', ram: Math.round(os.totalmem() / 2 ** 30) + ' GB', system: `${os.type()} ${os.release()}` } }),
   dc: () => shell.openExternal('https://discord.gg/XzfYe2DfhC'), strona: () => shell.openExternal('https://www.minecraft.net/pl-pl/download'),
 };
 ipcMain.handle('api', async (e, co, ...a) => {
-  if (e.senderFrame !== okno.webContents.mainFrame || !Object.hasOwn(API, co)) return { blad: 'Niedozwolone' };
+  if (!okno || e.senderFrame !== okno.webContents.mainFrame || !Object.hasOwn(API, co)) return { blad: 'Niedozwolone' };
   try { return { ok: await API[co](...a) }; } catch (e) { return { blad: e.name === 'TimeoutError' || e.message === 'fetch failed' ? 'Brak połączenia z internetem' : e.message }; }
 });
 
-app.on('second-instance', () => { if (okno) { if (okno.isMinimized()) okno.restore(); okno.focus(); } });
-app.on('window-all-closed', () => app.quit());
+app.on('second-instance', () => { if (!okno) return R && pokazOkno(); if (okno) { if (okno.isMinimized()) okno.restore(); okno.focus(); } });
+app.on('window-all-closed', () => { if (!nagrywa()) app.quit(); });
 let sprzatam = false; app.on('before-quit', e => { if (sprzatam || !Z?.lista().some(s => s.stan !== 'stoi')) return; e.preventDefault(); sprzatam = true; Z.stopWszystkie().finally(() => app.quit()); }); // świat serwera zapisuje się przed wyjściem
 app.whenReady().then(() => {
   const dom = TEST ?? app.getPath('userData'), klucz = path.join(dom, 'konto.bin'), postep = p => doOkna('postep', p);
   S = silnik({ dom, wersja: app.getVersion(), postep }); SK = skiny(dom); R = rdzen({ dom, minecraft, mody, wersja: app.getVersion(), postep, platformy: S.platformy });
   K = konto({ clientId: process.env.FH_CLIENT_ID ?? require('./klient.json').clientId, otworz: u => shell.openExternal(u), schowek: { czytaj: () => safeStorage.decryptString(fs.readFileSync(klucz)), zapisz: t => { if (t === null) fs.rmSync(klucz, { force: true }); else if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(klucz, safeStorage.encryptString(t)); } } });
   Z = serwery({ dom, S, mod: R.modDo, mody: R.MODY, nazwy: N, postep, uuid: async n => { const s = await R.skin(n); return s && { id: s.id ?? (await R.numer(n)), nazwa: s.nazwa }; }, na: (co, x) => co === 'log' ? doKonsoli(x.id, x.t) : doOkna('serwery') });
+  KL = klipy({ dom, filmy: TEST ? path.join(TEST, 'filmy') : app.getPath('videos'), na: (k, d) => { doOkna(k, d); if (!okno && !KL.gra()) app.quit(); } });
+  app.getGPUInfo('complete').then(g => { karta = String(g.auxAttributes?.glRenderer ?? '').replace(/^ANGLE \([^,]*, ?/, '').replace(/ \(0x.*| Direct3D.*/, '').slice(0, 80); }).catch(() => {});
   app.getGPUInfo('basic').then(g => { const k = (g.gpuDevice ?? []).map(d => d.vendorId); nvidia = k.includes(0x10de); wbudowana = k.length > 0 && k.every(v => v === 0x8086 || v === 0x1414); }).catch(() => {});
   pokazOkno(); aktualizuj();
 });

@@ -38,6 +38,9 @@
       "nazwy.js",
       "platformy.js",
       "siec.js",
+      "klipy.js",
+      "klipy-preload.js",
+      "zgloszenie.js",
       "klient.json",
       "ui/**"
     ],
