@@ -15,7 +15,7 @@ jobs:
     name: ${{ matrix.o.n }}
     strategy: { fail-fast: false, matrix: { o: "${{ fromJSON(needs.lista.outputs.l) }}" } }
     defaults: { run: { working-directory: mod } }
-    env: { GH_TOKEN: "${{ github.token }}", IRIS: "1", MAKS: "0", SKALA: "", DODAJ: "${{ matrix.o.dodaj }}", MC: "${{ matrix.o.mc }}" }
+    env: { GH_TOKEN: "${{ github.token }}", IRIS: "1", MAKS: "0", SKALA: "", DODAJ: "${{ matrix.o.dodaj }}", BEZ: "${{ matrix.o.bezmodow }}", TYLKO: "${{ matrix.o.tylko }}", MC: "${{ matrix.o.mc }}" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5

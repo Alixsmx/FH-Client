@@ -1,66 +1,90 @@
 [
  {
-  "n": "fh",
-  "mc": "1.21.1"
- },
- {
-  "n": "jego",
+  "n": "m-sodium-iris",
   "mc": "1.21.1",
-  "dodaj": "continuity,entity-model-features,debugify,modelfix,appleskin,chunky,clumps,fast-ip-ping,language-reload,mouse-tweaks",
-  "opcje": "YW86ZmFsc2UKYmlvbWVCbGVuZFJhZGl1czowCmVudGl0eURpc3RhbmNlU2NhbGluZzowLjUKZW50aXR5U2hhZG93czpmYWxzZQpncmFwaGljc01vZGU6MAptaXBtYXBMZXZlbHM6MgpwYXJ0aWNsZXM6MgpyZW5kZXJDbG91ZHM6ImZhbHNlIgpyZW5kZXJEaXN0YW5jZTo4CnNpbXVsYXRpb25EaXN0YW5jZTo1CnNjcmVlbkVmZmVjdFNjYWxlOjEuMAo=",
-  "sodium": "ewogICJxdWFsaXR5IjogewogICAgIndlYXRoZXJfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJsZWF2ZXNfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJlbmFibGVfdmlnbmV0dGUiOiBmYWxzZSwKICAgICJ1c2VfY2xvc2VzdF9wb2ludF9lbnRpdHlfc29ydCI6IGZhbHNlCiAgfSwKICAiYWR2YW5jZWQiOiB7CiAgICAiZW5hYmxlX21lbW9yeV90cmFjaW5nIjogZmFsc2UsCiAgICAidXNlX2FkdmFuY2VkX3N0YWdpbmdfYnVmZmVycyI6IHRydWUsCiAgICAiY3B1X3JlbmRlcl9haGVhZF9saW1pdCI6IDMKICB9LAogICJwZXJmb3JtYW5jZSI6IHsKICAgICJjaHVua19idWlsZGVyX3RocmVhZHMiOiAwLAogICAgImNodW5rX2J1aWxkX2RlZmVyX21vZGUiOiAiQUxXQVlTIiwKICAgICJhbmltYXRlX29ubHlfdmlzaWJsZV90ZXh0dXJlcyI6IHRydWUsCiAgICAidXNlX2VudGl0eV9jdWxsaW5nIjogdHJ1ZSwKICAgICJ1c2VfZm9nX29jY2x1c2lvbiI6IHRydWUsCiAgICAidXNlX2Jsb2NrX2ZhY2VfY3VsbGluZyI6IHRydWUsCiAgICAidXNlX25vX2Vycm9yX2dfbF9jb250ZXh0IjogdHJ1ZSwKICAgICJxdWFkX3NwbGl0dGluZ19tb2RlIjogIlNBRkUiCiAgfSwKICAibm90aWZpY2F0aW9ucyI6IHsKICAgICJoYXNfY2xlYXJlZF9kb25hdGlvbl9idXR0b24iOiBmYWxzZSwKICAgICJoYXNfc2Vlbl9kb25hdGlvbl9wcm9tcHQiOiBmYWxzZQogIH0sCiAgImRlYnVnIjogewogICAgInRlcnJhaW5fc29ydGluZ19lbmFibGVkIjogdHJ1ZQogIH0KfQ=="
+  "tylko": "sodium,iris"
  },
  {
-  "n": "jego-opcje",
+  "n": "m-bez-bbe",
   "mc": "1.21.1",
-  "opcje": "YW86ZmFsc2UKYmlvbWVCbGVuZFJhZGl1czowCmVudGl0eURpc3RhbmNlU2NhbGluZzowLjUKZW50aXR5U2hhZG93czpmYWxzZQpncmFwaGljc01vZGU6MAptaXBtYXBMZXZlbHM6MgpwYXJ0aWNsZXM6MgpyZW5kZXJDbG91ZHM6ImZhbHNlIgpyZW5kZXJEaXN0YW5jZTo4CnNpbXVsYXRpb25EaXN0YW5jZTo1CnNjcmVlbkVmZmVjdFNjYWxlOjEuMAo=",
-  "sodium": "ewogICJxdWFsaXR5IjogewogICAgIndlYXRoZXJfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJsZWF2ZXNfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJlbmFibGVfdmlnbmV0dGUiOiBmYWxzZSwKICAgICJ1c2VfY2xvc2VzdF9wb2ludF9lbnRpdHlfc29ydCI6IGZhbHNlCiAgfSwKICAiYWR2YW5jZWQiOiB7CiAgICAiZW5hYmxlX21lbW9yeV90cmFjaW5nIjogZmFsc2UsCiAgICAidXNlX2FkdmFuY2VkX3N0YWdpbmdfYnVmZmVycyI6IHRydWUsCiAgICAiY3B1X3JlbmRlcl9haGVhZF9saW1pdCI6IDMKICB9LAogICJwZXJmb3JtYW5jZSI6IHsKICAgICJjaHVua19idWlsZGVyX3RocmVhZHMiOiAwLAogICAgImNodW5rX2J1aWxkX2RlZmVyX21vZGUiOiAiQUxXQVlTIiwKICAgICJhbmltYXRlX29ubHlfdmlzaWJsZV90ZXh0dXJlcyI6IHRydWUsCiAgICAidXNlX2VudGl0eV9jdWxsaW5nIjogdHJ1ZSwKICAgICJ1c2VfZm9nX29jY2x1c2lvbiI6IHRydWUsCiAgICAidXNlX2Jsb2NrX2ZhY2VfY3VsbGluZyI6IHRydWUsCiAgICAidXNlX25vX2Vycm9yX2dfbF9jb250ZXh0IjogdHJ1ZSwKICAgICJxdWFkX3NwbGl0dGluZ19tb2RlIjogIlNBRkUiCiAgfSwKICAibm90aWZpY2F0aW9ucyI6IHsKICAgICJoYXNfY2xlYXJlZF9kb25hdGlvbl9idXR0b24iOiBmYWxzZSwKICAgICJoYXNfc2Vlbl9kb25hdGlvbl9wcm9tcHQiOiBmYWxzZQogIH0sCiAgImRlYnVnIjogewogICAgInRlcnJhaW5fc29ydGluZ19lbmFibGVkIjogdHJ1ZQogIH0KfQ=="
+  "bezmodow": "bbe"
  },
  {
-  "n": "bez-sodium",
+  "n": "m-bez-particle",
   "mc": "1.21.1",
-  "bez": "ObszaryMixin,OdpinanieMixin,PaczkaMixin,PetlaMixin,SwiatMixin,WidokMixin,KolorMixin",
-  "opcje": "YW86ZmFsc2UKYmlvbWVCbGVuZFJhZGl1czowCmVudGl0eURpc3RhbmNlU2NhbGluZzowLjUKZW50aXR5U2hhZG93czpmYWxzZQpncmFwaGljc01vZGU6MAptaXBtYXBMZXZlbHM6MgpwYXJ0aWNsZXM6MgpyZW5kZXJDbG91ZHM6ImZhbHNlIgpyZW5kZXJEaXN0YW5jZTo4CnNpbXVsYXRpb25EaXN0YW5jZTo1CnNjcmVlbkVmZmVjdFNjYWxlOjEuMAo=",
-  "sodium": "ewogICJxdWFsaXR5IjogewogICAgIndlYXRoZXJfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJsZWF2ZXNfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJlbmFibGVfdmlnbmV0dGUiOiBmYWxzZSwKICAgICJ1c2VfY2xvc2VzdF9wb2ludF9lbnRpdHlfc29ydCI6IGZhbHNlCiAgfSwKICAiYWR2YW5jZWQiOiB7CiAgICAiZW5hYmxlX21lbW9yeV90cmFjaW5nIjogZmFsc2UsCiAgICAidXNlX2FkdmFuY2VkX3N0YWdpbmdfYnVmZmVycyI6IHRydWUsCiAgICAiY3B1X3JlbmRlcl9haGVhZF9saW1pdCI6IDMKICB9LAogICJwZXJmb3JtYW5jZSI6IHsKICAgICJjaHVua19idWlsZGVyX3RocmVhZHMiOiAwLAogICAgImNodW5rX2J1aWxkX2RlZmVyX21vZGUiOiAiQUxXQVlTIiwKICAgICJhbmltYXRlX29ubHlfdmlzaWJsZV90ZXh0dXJlcyI6IHRydWUsCiAgICAidXNlX2VudGl0eV9jdWxsaW5nIjogdHJ1ZSwKICAgICJ1c2VfZm9nX29jY2x1c2lvbiI6IHRydWUsCiAgICAidXNlX2Jsb2NrX2ZhY2VfY3VsbGluZyI6IHRydWUsCiAgICAidXNlX25vX2Vycm9yX2dfbF9jb250ZXh0IjogdHJ1ZSwKICAgICJxdWFkX3NwbGl0dGluZ19tb2RlIjogIlNBRkUiCiAgfSwKICAibm90aWZpY2F0aW9ucyI6IHsKICAgICJoYXNfY2xlYXJlZF9kb25hdGlvbl9idXR0b24iOiBmYWxzZSwKICAgICJoYXNfc2Vlbl9kb25hdGlvbl9wcm9tcHQiOiBmYWxzZQogIH0sCiAgImRlYnVnIjogewogICAgInRlcnJhaW5fc29ydGluZ19lbmFibGVkIjogdHJ1ZQogIH0KfQ=="
+  "bezmodow": "particle_core"
  },
  {
-  "n": "bez-gl",
+  "n": "m-bez-moreculling",
   "mc": "1.21.1",
-  "bez": "GlMixin,NieboMixin,ShaderMixin,UniformMixin,SwiatloMixin",
-  "opcje": "YW86ZmFsc2UKYmlvbWVCbGVuZFJhZGl1czowCmVudGl0eURpc3RhbmNlU2NhbGluZzowLjUKZW50aXR5U2hhZG93czpmYWxzZQpncmFwaGljc01vZGU6MAptaXBtYXBMZXZlbHM6MgpwYXJ0aWNsZXM6MgpyZW5kZXJDbG91ZHM6ImZhbHNlIgpyZW5kZXJEaXN0YW5jZTo4CnNpbXVsYXRpb25EaXN0YW5jZTo1CnNjcmVlbkVmZmVjdFNjYWxlOjEuMAo=",
-  "sodium": "ewogICJxdWFsaXR5IjogewogICAgIndlYXRoZXJfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJsZWF2ZXNfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJlbmFibGVfdmlnbmV0dGUiOiBmYWxzZSwKICAgICJ1c2VfY2xvc2VzdF9wb2ludF9lbnRpdHlfc29ydCI6IGZhbHNlCiAgfSwKICAiYWR2YW5jZWQiOiB7CiAgICAiZW5hYmxlX21lbW9yeV90cmFjaW5nIjogZmFsc2UsCiAgICAidXNlX2FkdmFuY2VkX3N0YWdpbmdfYnVmZmVycyI6IHRydWUsCiAgICAiY3B1X3JlbmRlcl9haGVhZF9saW1pdCI6IDMKICB9LAogICJwZXJmb3JtYW5jZSI6IHsKICAgICJjaHVua19idWlsZGVyX3RocmVhZHMiOiAwLAogICAgImNodW5rX2J1aWxkX2RlZmVyX21vZGUiOiAiQUxXQVlTIiwKICAgICJhbmltYXRlX29ubHlfdmlzaWJsZV90ZXh0dXJlcyI6IHRydWUsCiAgICAidXNlX2VudGl0eV9jdWxsaW5nIjogdHJ1ZSwKICAgICJ1c2VfZm9nX29jY2x1c2lvbiI6IHRydWUsCiAgICAidXNlX2Jsb2NrX2ZhY2VfY3VsbGluZyI6IHRydWUsCiAgICAidXNlX25vX2Vycm9yX2dfbF9jb250ZXh0IjogdHJ1ZSwKICAgICJxdWFkX3NwbGl0dGluZ19tb2RlIjogIlNBRkUiCiAgfSwKICAibm90aWZpY2F0aW9ucyI6IHsKICAgICJoYXNfY2xlYXJlZF9kb25hdGlvbl9idXR0b24iOiBmYWxzZSwKICAgICJoYXNfc2Vlbl9kb25hdGlvbl9wcm9tcHQiOiBmYWxzZQogIH0sCiAgImRlYnVnIjogewogICAgInRlcnJhaW5fc29ydGluZ19lbmFibGVkIjogdHJ1ZQogIH0KfQ=="
+  "bezmodow": "moreculling"
  },
  {
-  "n": "bez-hud",
+  "n": "m-bez-if",
   "mc": "1.21.1",
-  "bez": "CelMixin,GuiMixin,GuiZywoMixin,HudMixin,MieszanieMixin,SiatkaMixin",
-  "opcje": "YW86ZmFsc2UKYmlvbWVCbGVuZFJhZGl1czowCmVudGl0eURpc3RhbmNlU2NhbGluZzowLjUKZW50aXR5U2hhZG93czpmYWxzZQpncmFwaGljc01vZGU6MAptaXBtYXBMZXZlbHM6MgpwYXJ0aWNsZXM6MgpyZW5kZXJDbG91ZHM6ImZhbHNlIgpyZW5kZXJEaXN0YW5jZTo4CnNpbXVsYXRpb25EaXN0YW5jZTo1CnNjcmVlbkVmZmVjdFNjYWxlOjEuMAo=",
-  "sodium": "ewogICJxdWFsaXR5IjogewogICAgIndlYXRoZXJfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJsZWF2ZXNfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJlbmFibGVfdmlnbmV0dGUiOiBmYWxzZSwKICAgICJ1c2VfY2xvc2VzdF9wb2ludF9lbnRpdHlfc29ydCI6IGZhbHNlCiAgfSwKICAiYWR2YW5jZWQiOiB7CiAgICAiZW5hYmxlX21lbW9yeV90cmFjaW5nIjogZmFsc2UsCiAgICAidXNlX2FkdmFuY2VkX3N0YWdpbmdfYnVmZmVycyI6IHRydWUsCiAgICAiY3B1X3JlbmRlcl9haGVhZF9saW1pdCI6IDMKICB9LAogICJwZXJmb3JtYW5jZSI6IHsKICAgICJjaHVua19idWlsZGVyX3RocmVhZHMiOiAwLAogICAgImNodW5rX2J1aWxkX2RlZmVyX21vZGUiOiAiQUxXQVlTIiwKICAgICJhbmltYXRlX29ubHlfdmlzaWJsZV90ZXh0dXJlcyI6IHRydWUsCiAgICAidXNlX2VudGl0eV9jdWxsaW5nIjogdHJ1ZSwKICAgICJ1c2VfZm9nX29jY2x1c2lvbiI6IHRydWUsCiAgICAidXNlX2Jsb2NrX2ZhY2VfY3VsbGluZyI6IHRydWUsCiAgICAidXNlX25vX2Vycm9yX2dfbF9jb250ZXh0IjogdHJ1ZSwKICAgICJxdWFkX3NwbGl0dGluZ19tb2RlIjogIlNBRkUiCiAgfSwKICAibm90aWZpY2F0aW9ucyI6IHsKICAgICJoYXNfY2xlYXJlZF9kb25hdGlvbl9idXR0b24iOiBmYWxzZSwKICAgICJoYXNfc2Vlbl9kb25hdGlvbl9wcm9tcHQiOiBmYWxzZQogIH0sCiAgImRlYnVnIjogewogICAgInRlcnJhaW5fc29ydGluZ19lbmFibGVkIjogdHJ1ZQogIH0KfQ=="
+  "bezmodow": "immediatelyfast"
  },
  {
-  "n": "bez-reszty",
+  "n": "m-bez-badopt",
   "mc": "1.21.1",
-  "bez": "KrawedzieMixin,WidacMixin,StworyMixin,WybranyMixin,BytyMixin,BiomMixin,MglaMixin,RenderMixin,PaczkaChunkowMixin,KolejkaMixin",
-  "opcje": "YW86ZmFsc2UKYmlvbWVCbGVuZFJhZGl1czowCmVudGl0eURpc3RhbmNlU2NhbGluZzowLjUKZW50aXR5U2hhZG93czpmYWxzZQpncmFwaGljc01vZGU6MAptaXBtYXBMZXZlbHM6MgpwYXJ0aWNsZXM6MgpyZW5kZXJDbG91ZHM6ImZhbHNlIgpyZW5kZXJEaXN0YW5jZTo4CnNpbXVsYXRpb25EaXN0YW5jZTo1CnNjcmVlbkVmZmVjdFNjYWxlOjEuMAo=",
-  "sodium": "ewogICJxdWFsaXR5IjogewogICAgIndlYXRoZXJfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJsZWF2ZXNfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJlbmFibGVfdmlnbmV0dGUiOiBmYWxzZSwKICAgICJ1c2VfY2xvc2VzdF9wb2ludF9lbnRpdHlfc29ydCI6IGZhbHNlCiAgfSwKICAiYWR2YW5jZWQiOiB7CiAgICAiZW5hYmxlX21lbW9yeV90cmFjaW5nIjogZmFsc2UsCiAgICAidXNlX2FkdmFuY2VkX3N0YWdpbmdfYnVmZmVycyI6IHRydWUsCiAgICAiY3B1X3JlbmRlcl9haGVhZF9saW1pdCI6IDMKICB9LAogICJwZXJmb3JtYW5jZSI6IHsKICAgICJjaHVua19idWlsZGVyX3RocmVhZHMiOiAwLAogICAgImNodW5rX2J1aWxkX2RlZmVyX21vZGUiOiAiQUxXQVlTIiwKICAgICJhbmltYXRlX29ubHlfdmlzaWJsZV90ZXh0dXJlcyI6IHRydWUsCiAgICAidXNlX2VudGl0eV9jdWxsaW5nIjogdHJ1ZSwKICAgICJ1c2VfZm9nX29jY2x1c2lvbiI6IHRydWUsCiAgICAidXNlX2Jsb2NrX2ZhY2VfY3VsbGluZyI6IHRydWUsCiAgICAidXNlX25vX2Vycm9yX2dfbF9jb250ZXh0IjogdHJ1ZSwKICAgICJxdWFkX3NwbGl0dGluZ19tb2RlIjogIlNBRkUiCiAgfSwKICAibm90aWZpY2F0aW9ucyI6IHsKICAgICJoYXNfY2xlYXJlZF9kb25hdGlvbl9idXR0b24iOiBmYWxzZSwKICAgICJoYXNfc2Vlbl9kb25hdGlvbl9wcm9tcHQiOiBmYWxzZQogIH0sCiAgImRlYnVnIjogewogICAgInRlcnJhaW5fc29ydGluZ19lbmFibGVkIjogdHJ1ZQogIH0KfQ=="
+  "bezmodow": "badoptimizations"
  },
  {
-  "n": "bez-wszystkiego",
+  "n": "m-bez-etf",
   "mc": "1.21.1",
-  "bez": "ObszaryMixin,OdpinanieMixin,PaczkaMixin,PetlaMixin,SwiatMixin,WidokMixin,KolorMixin,GlMixin,NieboMixin,ShaderMixin,UniformMixin,SwiatloMixin,CelMixin,GuiMixin,GuiZywoMixin,HudMixin,MieszanieMixin,SiatkaMixin,KrawedzieMixin,WidacMixin,StworyMixin,WybranyMixin,BytyMixin,BiomMixin,MglaMixin,RenderMixin,PaczkaChunkowMixin,KolejkaMixin",
-  "opcje": "YW86ZmFsc2UKYmlvbWVCbGVuZFJhZGl1czowCmVudGl0eURpc3RhbmNlU2NhbGluZzowLjUKZW50aXR5U2hhZG93czpmYWxzZQpncmFwaGljc01vZGU6MAptaXBtYXBMZXZlbHM6MgpwYXJ0aWNsZXM6MgpyZW5kZXJDbG91ZHM6ImZhbHNlIgpyZW5kZXJEaXN0YW5jZTo4CnNpbXVsYXRpb25EaXN0YW5jZTo1CnNjcmVlbkVmZmVjdFNjYWxlOjEuMAo=",
-  "sodium": "ewogICJxdWFsaXR5IjogewogICAgIndlYXRoZXJfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJsZWF2ZXNfcXVhbGl0eSI6ICJGQVNUIiwKICAgICJlbmFibGVfdmlnbmV0dGUiOiBmYWxzZSwKICAgICJ1c2VfY2xvc2VzdF9wb2ludF9lbnRpdHlfc29ydCI6IGZhbHNlCiAgfSwKICAiYWR2YW5jZWQiOiB7CiAgICAiZW5hYmxlX21lbW9yeV90cmFjaW5nIjogZmFsc2UsCiAgICAidXNlX2FkdmFuY2VkX3N0YWdpbmdfYnVmZmVycyI6IHRydWUsCiAgICAiY3B1X3JlbmRlcl9haGVhZF9saW1pdCI6IDMKICB9LAogICJwZXJmb3JtYW5jZSI6IHsKICAgICJjaHVua19idWlsZGVyX3RocmVhZHMiOiAwLAogICAgImNodW5rX2J1aWxkX2RlZmVyX21vZGUiOiAiQUxXQVlTIiwKICAgICJhbmltYXRlX29ubHlfdmlzaWJsZV90ZXh0dXJlcyI6IHRydWUsCiAgICAidXNlX2VudGl0eV9jdWxsaW5nIjogdHJ1ZSwKICAgICJ1c2VfZm9nX29jY2x1c2lvbiI6IHRydWUsCiAgICAidXNlX2Jsb2NrX2ZhY2VfY3VsbGluZyI6IHRydWUsCiAgICAidXNlX25vX2Vycm9yX2dfbF9jb250ZXh0IjogdHJ1ZSwKICAgICJxdWFkX3NwbGl0dGluZ19tb2RlIjogIlNBRkUiCiAgfSwKICAibm90aWZpY2F0aW9ucyI6IHsKICAgICJoYXNfY2xlYXJlZF9kb25hdGlvbl9idXR0b24iOiBmYWxzZSwKICAgICJoYXNfc2Vlbl9kb25hdGlvbl9wcm9tcHQiOiBmYWxzZQogIH0sCiAgImRlYnVnIjogewogICAgInRlcnJhaW5fc29ydGluZ19lbmFibGVkIjogdHJ1ZQogIH0KfQ=="
+  "bezmodow": "entity_texture"
  },
  {
-  "n": "v4",
-  "mc": "1.21.4"
+  "n": "m-bez-culling",
+  "mc": "1.21.1",
+  "bezmodow": "entityculling"
  },
  {
-  "n": "v8",
-  "mc": "1.21.8"
+  "n": "m-bez-modernfix",
+  "mc": "1.21.1",
+  "bezmodow": "modernfix"
  },
  {
-  "n": "v11",
-  "mc": "1.21.11"
+  "n": "m-reimagined",
+  "mc": "1.21.1",
+  "shader": "complementary-reimagined r5.10.1"
+ },
+ {
+  "n": "m-stary-shader",
+  "mc": "1.21.1",
+  "shader": "complementary-unbound r5.6.1"
+ },
+ {
+  "n": "m-bsl",
+  "mc": "1.21.1",
+  "shader": "bsl-shaders"
+ },
+ {
+  "n": "m-makeup",
+  "mc": "1.21.1",
+  "shader": "makeup-ultra-fast-shaders"
+ },
+ {
+  "n": "m4-sodium-iris",
+  "mc": "1.21.4",
+  "tylko": "sodium,iris"
+ },
+ {
+  "n": "m4-stary-shader",
+  "mc": "1.21.4",
+  "shader": "complementary-unbound r5.6.1"
+ },
+ {
+  "n": "m4-bsl",
+  "mc": "1.21.4",
+  "shader": "bsl-shaders"
+ },
+ {
+  "n": "m3",
+  "mc": "1.21.3"
+ },
+ {
+  "n": "m5",
+  "mc": "1.21.5"
  }
 ]
