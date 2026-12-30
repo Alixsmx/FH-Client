@@ -23,7 +23,8 @@ public final class Ustawienia {
 	Integer styl = 3;
 	Map<String, Hud> hud = new HashMap<>();
 	int kolor = 0, kolorHud = 0, kolorRamki = 0, tlo = 70, wielkosc = 100;
-	boolean gladka = false, cien = true, ramka = true, naszeMenu = true, znaczek = true, angielski = false, tecza = false;
+	public boolean naszeMenu = true;
+	boolean gladka = false, cien = true, ramka = true, znaczek = true, angielski = false, tecza = false;
 	public int celownik = 0; public boolean animacja = true;
 	int celownikWielkosc = 5, celownikPrzerwa = 2;
 	boolean znacznik = true, niskieHp = false, sprint = false, skradanie = false, dzwiek = false, jasno = false;

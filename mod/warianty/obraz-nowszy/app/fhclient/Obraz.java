@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /** Obrazek na ekranie (Minecraft 1.21.11): z plików moda albo rysowany przez nas piksel po pikselu. */
-final class Obraz {
+public final class Obraz {
 	final Identifier id; private DynamicTexture t;
 	Obraz(Identifier id) { this.id = id; }
 	/** Plik z assets/fhclient/textures. */
@@ -28,4 +28,6 @@ final class Obraz {
 	/** Rysuje w x, y wycinek w na h obrazka rozciągniętego do tw na th, zaczynając od u, v. k zabarwia. */
 	void rysuj(GuiGraphics g, int x, int y, float u, float v, int w, int h, int tw, int th, int k) { g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, tw, th, k); }
 	void rysuj(GuiGraphics g, int x, int y, int w, int h) { rysuj(g, x, y, 0, 0, w, h, w, h, -1); }
+	/** Po wczytaniu zasobów menu układa się od nowa, tak jak w grze. */
+	public static void odnow(Minecraft mc, net.minecraft.client.gui.screens.Screen s, int w, int h) { s.resize(w, h); }
 }

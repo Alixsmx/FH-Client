@@ -32,7 +32,7 @@ abstract class LadowanieMixin {
 		if (fadeOutStart < 0 && reload.isDone()) {
 			try { reload.checkExceptions(); onFinish.accept(Optional.empty()); } catch (Throwable t) { onFinish.accept(Optional.of(t)); }
 			fadeOutStart = System.nanoTime() / 1_000_000;
-			if (minecraft.screen != null) minecraft.screen.resize(minecraft, g.guiWidth(), g.guiHeight());
+			if (minecraft.screen != null) app.fhclient.Obraz.odnow(minecraft, minecraft.screen, g.guiWidth(), g.guiHeight());
 		}
 		if (Kurtyna.laduje(g, minecraft, reload.getActualProgress(), fadeOutStart >= 0)) { minecraft.setOverlay(null); Kurtyna.odslon(); }
 	}
