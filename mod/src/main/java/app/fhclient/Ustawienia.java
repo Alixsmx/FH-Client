@@ -20,11 +20,11 @@ public final class Ustawienia {
 	public static Ustawienia u = new Ustawienia();
 
 	/** Numer wyglądu: przy zmianie domyślnego stylu starsze pliki dostają nowy, a układ elementów zostaje. */
-	Integer styl = 2;
+	Integer styl = 3;
 	Map<String, Hud> hud = new HashMap<>();
-	int kolor = 1, kolorHud = 0, kolorRamki = 0, tlo = 70, wielkosc = 100;
+	int kolor = 0, kolorHud = 0, kolorRamki = 0, tlo = 70, wielkosc = 100;
 	boolean gladka = false, cien = true, ramka = true, naszeMenu = true, znaczek = true, angielski = false, tecza = false;
-	public int celownik = 0;
+	public int celownik = 0; public boolean animacja = true;
 	int celownikWielkosc = 5, celownikPrzerwa = 2;
 	boolean znacznik = true, niskieHp = false, sprint = false, skradanie = false, dzwiek = false, jasno = false;
 	/** Styl HUD-u: kształt ramki, kolor tła i to, czy licznik FPS pokazuje szczyt. Te same nazwy zna launcher (HUD_OGOLNE). */
@@ -59,7 +59,7 @@ public final class Ustawienia {
 		try {
 			if (!Files.exists(PLIK)) return;
 			Ustawienia z = wczytajZ(Files.readString(PLIK));
-			if (z != null) { if (z.styl == null) { z.styl = 2; z.gladka = false; z.tlo = 70; } u = z; if (u.hud == null) u.hud = new HashMap<>(); }
+			if (z != null) { if (z.styl == null) { z.styl = 2; z.gladka = false; z.tlo = 70; } if (z.styl < 3) { z.styl = 3; if (z.kolor == 1) z.kolor = 0; } u = z; if (u.hud == null) u.hud = new HashMap<>(); }
 		} catch (Exception e) { FHClient.LOG.warn("Nie wczytano ustawień, zaczynam od domyślnych", e); }
 	}
 

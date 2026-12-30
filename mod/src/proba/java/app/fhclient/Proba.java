@@ -14,9 +14,25 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 final class Proba {
 	private static int t = -1, krok, koniec;
 	static void start() { if (Boolean.getBoolean("fhclient.pomiar")) { Pomiar.start(); net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, d) -> Pomiar.klatka()); return; } ClientTickEvents.END_CLIENT_TICK.register(Proba::tick); }
-	private static void zrzut(String n) { System.out.println("FH-ZRZUT " + n); Minecraft mc = Minecraft.getInstance(); net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> { }); }
+	static void zrzut(String n) { System.out.println("FH-ZRZUT " + n); Minecraft mc = Minecraft.getInstance(); net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> { }); }
 
+	/** Wybrane ekrany do szybkiego obejrzenia: -Psceny=start,mapa */
+	private static final java.util.List<String> SCENY = java.util.List.of(System.getProperty("fhclient.sceny", "").split(","));
+	private static final java.util.List<Object[]> PLAN = new java.util.ArrayList<>(); private static int nr;
+	private static void krok(int ile, Runnable r) { PLAN.add(new Object[]{ile, r}); }
+	private static void ekran(String n, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> e, int ile) { Minecraft mc = Minecraft.getInstance(); krok(1, () -> mc.setScreen(e.get())); krok(ile, () -> zrzut(n)); }
+	private static void plan(Minecraft mc) {
+		if (SCENY.contains("start")) {
+			krok(60, () -> zrzut("glowny")); ekran("profil", () -> new Profil(new Glowny()), 40); ekran("mody", () -> new MenuMody(new Glowny(), "mod"), 100); ekran("shadery", () -> new Shadery(new Glowny()), 20); ekran("menu", () -> new Menu(new Glowny()), 20);
+			ekran("swiaty", () -> new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(new Glowny()), 30);
+		}
+		krok(10, mc::stop);
+	}
 	private static void tick(Minecraft mc) {
+		if (!SCENY.contains("")) {
+			if (t < 0) { if (mc.screen instanceof Glowny && mc.getOverlay() == null && !Kurtyna.trwa()) { t = 0; plan(mc); } return; }
+			if (nr < PLAN.size() && ++t >= (int) PLAN.get(nr)[0]) { t = 0; ((Runnable) PLAN.get(nr++)[1]).run(); } return;
+		}
 		if (t < 0) { if ((mc.screen instanceof TitleScreen || mc.screen instanceof Glowny) && mc.getOverlay() == null) { t = 0; krok = 0; } return; }
 		t++;
 		if (krok == 0 && t == 30) zrzut("0-start");

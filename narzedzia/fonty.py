@@ -32,7 +32,8 @@ gui(pikselowa(), 'tytul', 28.0); gui(pikselowa(), 'przycisk', 15.0)
 
 NAZWY = '''gauge wifi-high map-pin compass timer clock sun person-simple-run memory hard-drives tree angle cube lightbulb users backpack calendar-blank person flask shield package keyboard mouse-simple
 lightning ruler sword hourglass-medium magnifying-glass gear-six plus minus x check arrows-out-cardinal palette crosshair game-controller rocket-launch barbell squares-four arrow-counter-clockwise eye-slash
-house user-switch t-shirt terminal-window snowflake confetti sign-in sign-out globe power door-open copy-simple warning caret-left caret-right play trash folder-simple arrows-clockwise upload-simple download-simple image copy puzzle-piece camera sliders-horizontal layout sparkle align-center-horizontal'''.split()
+house user-switch t-shirt terminal-window snowflake confetti sign-in sign-out globe power door-open copy-simple warning caret-left caret-right play trash folder-simple arrows-clockwise upload-simple download-simple image copy puzzle-piece camera sliders-horizontal layout sparkle align-center-horizontal
+map-trifold trophy medal crown star flag-banner cpu graphics-card monitor heart skull note moon cloud-rain bell pencil-simple eye push-pin ranking chart-line-up shuffle fire first-aid-kit wind chat-circle film-strip'''.split()
 sel = json.load(open(f'{S}/@phosphor-icons/web/src/fill/selection.json')); kod = {}
 for i in sel['icons']:
     for n in i['properties']['name'].split(','): kod[n.strip().removesuffix('-fill')] = i['properties']['code']

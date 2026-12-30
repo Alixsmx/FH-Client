@@ -2,6 +2,10 @@ package app.fhclient;
 
 import static app.fhclient.Ustawienia.t;
 
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -14,13 +18,14 @@ import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 /** Ekran startowy FH Client oraz logo i głowa gracza w prawym górnym rogu pozostałych menu. */
-public final class Glowny extends Ekran {
-	private static final int BIALY = 0xFFFFFFFF, CICHY = 0xFFB9B9C2;
-	private static long pierwszy;
-	private record Guzik(String nazwa, String ikona, boolean glowny, Runnable akcja, int x, int y, int w, int h) { boolean ma(double a, double b) { return a >= x && b >= y && a < x + w && b < y + h; } }
-	private final List<Guzik> guziki = new ArrayList<>(); private int klawisz = -1;
+public final class Glowny extends Okno {
+	private static final int CICHY = 0xFFB9B9C2;
+	private record Swiat(String folder, String nazwa, long kiedy) { }
+	private Swiat ostatni; private int wybrany = -1; private final List<Runnable> kolejne = new ArrayList<>();
+	Glowny() { super(null, "", ""); }
 
 	public static Screen zamiast(Screen e) { return e instanceof TitleScreen && Ustawienia.u.naszeMenu ? new Glowny() : e; }
 	/** Nick ze znaczkiem FH albo null, gdy to nie Ty. */
@@ -42,36 +47,42 @@ public final class Glowny extends Ekran {
 		if (mc.screen != e) return; Rys r = Rys.start(g, mc); if (r.w > 620) rog(r, mc); if (e instanceof PauseScreen) logo(r, 24, 34, Ustawienia.akcent()); r.koniec();
 	}
 
-	private void ukladaj(Rys r) {
-		guziki.clear(); int w = 250, x = Math.max(24, r.w / 12), y = Math.max(150, r.h / 2 - 62), o = 42;
-		guziki.add(new Guzik(t("Tryb jednoosobowy", "Singleplayer"), Ikony.PLAY, true, () -> minecraft.setScreen(new SelectWorldScreen(this)), x, y, w, 36));
-		guziki.add(new Guzik(t("Tryb wieloosobowy", "Multiplayer"), Ikony.GLOBE, false, () -> minecraft.setScreen(new JoinMultiplayerScreen(this)), x, y + o, w, 36));
-		guziki.add(new Guzik("FH Client", Ikony.SPARKLE, false, () -> minecraft.setScreen(new Menu(this)), x, y + 2 * o, w, 36));
-		guziki.add(new Guzik(t("Układ HUD-u", "Arrange HUD"), Ikony.LAYOUT, false, () -> minecraft.setScreen(new EdytorHud(this)), x, y + 3 * o, w, 36));
-		guziki.add(new Guzik(t("Ustawienia gry", "Options"), Ikony.GEAR_SIX, false, () -> minecraft.setScreen(new OptionsScreen(this, minecraft.options)), x, y + 4 * o, w - 92, 36));
-		guziki.add(new Guzik(t("Wyjdź", "Quit"), Ikony.POWER, false, minecraft::stop, x + w - 86, y + 4 * o, 86, 36));
+	@Override boolean panel() { return false; }
+	@Override protected void init() {
+		if (Czas.suma == null) Czas.policz(minecraft); ostatni = null; Path p = Modrinth.GRA.resolve("saves"); if (!Files.isDirectory(p)) return;
+		try (DirectoryStream<Path> l = Files.newDirectoryStream(p)) { for (Path q : l) { Path d = q.resolve("level.dat"); if (!Files.exists(d)) continue; long k = Files.getLastModifiedTime(d).toMillis(); if (ostatni == null || k > ostatni.kiedy) ostatni = new Swiat(q.getFileName().toString(), q.getFileName().toString(), k); } } catch (IOException e) { /* bez skrótu do świata */ }
 	}
-	@Override void klik(double mx, double my, int guzik) { double a = Rys.mysz(minecraft, mx), b = Rys.mysz(minecraft, my); for (Guzik k : List.copyOf(guziki)) if (guzik == 0 && k.ma(a, b)) { k.akcja.run(); return; } }
+	private void pozycja(String ikona, String nazwa, int x, int y, int w, int h, boolean glowny, Runnable akcja) { if (wybrany == kolejne.size()) r.prost(x - 3, y - 3, w + 6, h + 6, 9, BIALY); kolejne.add(akcja); guzik(ikona, nazwa, x, y, w, h, glowny, akcja); }
+
+	@Override void rysuj() {
+		int kolor = Ustawienia.akcent(), w0 = 286, x0 = Math.max(24, r.w / 16), y0 = Math.max(96, r.h / 2 - 96); GuiGraphics g = r.g; kolejne.clear();
+		for (int i = 0; i < 14; i++) g.fill(0, 0, (x0 + w0 + 130) * (14 - i) / 14, r.h, 0x0E000000); Swieta.rysuj(g, r.w, r.h);
+		// Znak FH jest rysowany z figur, więc jest ostry w każdej rozdzielczości.
+		PLOTNO.czysc(); PLOTNO.miejsce(0, 0, 1 / (float) minecraft.getWindow().getGuiScale()); float s = 58f * r.p / Litery.WYS; int lx = x0 * r.p, ly = (y0 - 84) * r.p; for (float[] q : new float[][]{Litery.F, Litery.H}) { Litery.litera(PLOTNO, q, lx + 2 * r.p, ly + 3 * r.p, s, 0, 0x90000000, null); Litery.litera(PLOTNO, q, lx, ly, s, 0, BIALY, null); } r.wGrze(() -> PLOTNO.rysuj(g, minecraft));
+		Poza.start(g, x0 + 100, y0 - 60, 2); r.tytul("Client", 0, 0, BIALY); Poza.koniec(g); Swieta.Okres o = Swieta.okres(); String zy = o == Swieta.Okres.NOWY_ROK ? "Happy New Year " + Swieta.rok() + "!" : o == Swieta.Okres.SWIETA ? t("Wesołych Świąt!", "Merry Christmas!") : t("Szybko, płynnie, po swojemu", "Fast, smooth, yours"); r.gruby(zy, x0 + 102, y0 - 31, o == Swieta.Okres.ZWYKLY ? CICHY : BIALY);
+		int p2 = (w0 - 8) / 2; pozycja(Ikony.PLAY, t("Tryb jednoosobowy", "Singleplayer"), x0, y0, w0, 46, true, () -> minecraft.setScreen(new SelectWorldScreen(this))); pozycja(Ikony.GLOBE, t("Tryb wieloosobowy", "Multiplayer"), x0, y0 + 54, w0, 42, false, () -> minecraft.setScreen(new JoinMultiplayerScreen(this)));
+		pozycja(Ikony.PUZZLE_PIECE, t("Mody", "Mods"), x0, y0 + 104, p2, 42, false, () -> minecraft.setScreen(new MenuMody(this, "mod"))); pozycja(Ikony.SLIDERS_HORIZONTAL, "FH Client", x0 + p2 + 8, y0 + 104, p2, 42, false, () -> minecraft.setScreen(new Menu(this)));
+		pozycja(Ikony.GEAR_SIX, t("Ustawienia", "Options"), x0, y0 + 154, p2, 42, false, () -> minecraft.setScreen(new OptionsScreen(this, minecraft.options))); pozycja(Ikony.POWER, t("Wyjdź", "Quit"), x0 + p2 + 8, y0 + 154, p2, 42, false, minecraft::stop);
+		Object[][] m = {{Ikony.LAYOUT, t("Układ HUD-u", "Arrange HUD"), (Runnable) () -> minecraft.setScreen(new EdytorHud(this))}, {Ikony.SPARKLE, t("Shadery", "Shaders"), (Runnable) () -> minecraft.setScreen(new Shadery(this))}, {Ikony.GAUGE, t("Test FPS", "FPS test"), (Runnable) () -> minecraft.setScreen(new TestOkno(this))}, {Ikony.TROPHY, t("Ranking FPS", "FPS ranking"), (Runnable) () -> minecraft.setScreen(new Ranking(this))}, {Ikony.PERSON, t("Profil", "Profile"), (Runnable) () -> minecraft.setScreen(new Profil(this))}};
+		for (int i = 0; i < m.length; i++) ikonka((String) m[i][0], (String) m[i][1], x0 + i * 46, y0 + 206, 38, false, (Runnable) m[i][2]);
+		gracz(); if (r.w > 700) karty();
+		r.gruby("FH Client " + FHClient.wersja(), x0, r.h - 27, BIALY); r.tekst("Minecraft " + Nazwy.wersja() + ", Fabric", x0, r.h - 14, CICHY); String n = t("Nieoficjalny klient. Nie jest produktem Mojang ani Microsoft.", "Unofficial client. Not a Mojang or Microsoft product."); if (r.w > 760) r.tekst(n, r.w - 24 - r.szer(n), r.h - 14, 0x88FFFFFF);
+	}
+	private static final Plotno PLOTNO = new Plotno();
+	/** Prawy górny róg: kliknięcie otwiera profil. */
+	private void gracz() {
+		String n = minecraft.getUser().getName(), c = Czas.opis(Czas.razem()) + t(" w kliencie", " in client"); int w = Math.max(r.szerG(n), r.szer(c)) + 84, x = r.w - w - 24, y = 20; boolean nad = strefa(x, y, w, 48, () -> minecraft.setScreen(new Profil(this))); float m = ruch("gracz", nad);
+		r.ramka(x, y, w, 48, 9, Rys.miks(0xE6101012, 0xF22A2A30, m), Rys.miks(0xFF4A4A52, BIALY, m)); r.wGrze(() -> Glowa.rysuj(r.g, minecraft, r.gra(x + 9), r.gra(y + 9), Math.max(8, r.gra(30)))); r.gruby(n, x + 49, y + 17, BIALY); r.tekst(c, x + 49, y + 32, CICHY); r.ikona(Ikony.CARET_RIGHT, x + w - 14, y + 24, Rys.miks(CICHY, BIALY, m));
+	}
+	private void karty() {
+		int w = 236, x = r.w - w - 24, y = r.h - 40; Czas.Suma s = Czas.suma;
+		if (s != null && s.czas > 0) { y -= 62; r.ramka(x, y, w, 56, 9, 0xD6101012, 0xFF3A3A41); String[][] k = {{Czas.opis(s.czas * 50), t("w światach", "in worlds")}, {Profil.liczba(s.moby), t("mobów", "mobs")}, {Profil.liczba(s.bloki), t("bloków", "blocks")}}; int[] kx = {14, 114, 172}; for (int i = 0; i < 3; i++) { r.gruby(k[i][0], x + kx[i], y + 22, BIALY); r.tekst(k[i][1], x + kx[i], y + 37, CICHY); } }
+		if (ostatni != null) { y -= 62; Swiat o = ostatni; boolean n = strefa(x, y, w, 56, () -> { try { minecraft.createWorldOpenFlows().openWorld(o.folder, () -> minecraft.setScreen(this)); } catch (Exception e) { dymek(t("Nie udało się wczytać świata", "Could not load the world")); } }); float m = ruch("swiat", n); r.ramka(x, y, w, 56, 9, Rys.miks(0xD6101012, 0xF22A2A30, m), Rys.miks(0xFF3A3A41, BIALY, m)); r.prost(x + 11, y + 11, 34, 34, 9, BIALY); r.ikona(Ikony.PLAY, x + 28, y + 28, CZARNY); r.gruby(r.utnij(o.nazwa, w - 70, true), x + 56, y + 21, BIALY); r.tekst(t("Wróć do ostatniego świata", "Back to your last world"), x + 56, y + 37, CICHY); }
+	}
+	@Override void ozdoby() { }
 	@Override boolean klawisz(int kod) {
-		if (kod == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || kod == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) { klawisz = (klawisz + 1) % guziki.size(); return true; } if (kod == org.lwjgl.glfw.GLFW.GLFW_KEY_UP) { klawisz = Math.floorMod(klawisz - 1, guziki.size()); return true; }
-		if ((kod == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || kod == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE) && klawisz >= 0) { guziki.get(klawisz).akcja.run(); return true; } return false;
+		int n = kolejne.size(); if (n == 0) return false; if (kod == GLFW.GLFW_KEY_DOWN || kod == GLFW.GLFW_KEY_TAB) { wybrany = (wybrany + 1) % n; return true; } if (kod == GLFW.GLFW_KEY_UP) { wybrany = Math.floorMod(wybrany - 1, n); return true; }
+		if ((kod == GLFW.GLFW_KEY_ENTER || kod == GLFW.GLFW_KEY_SPACE) && wybrany >= 0) { kolejne.get(wybrany).run(); return true; } return false;
 	}
 	@Override public boolean shouldCloseOnEsc() { return false; }
-
-	@Override public void render(GuiGraphics g, int mx, int my, float d) {
-		if (pierwszy == 0) pierwszy = System.currentTimeMillis(); renderPanorama(g, d); int kolor = Ustawienia.akcent();
-		Rys r = Rys.start(g, minecraft); double a = Rys.mysz(minecraft, mx), b = Rys.mysz(minecraft, my); ukladaj(r);
-		for (int i = 0; i < 10; i++) g.fill(0, 0, r.w / 2 - i * r.w / 24, r.h, 0x16000000); Swieta.rysuj(g, r.w, r.h);
-		int x = guziki.get(0).x, y = guziki.get(0).y;
-		Poza.start(g, x, y - 92, 2); logo(r, 0, 12, kolor); Poza.koniec(g);
-		Swieta.Okres o = Swieta.okres(); r.gruby(o == Swieta.Okres.NOWY_ROK ? "Happy New Year " + Swieta.rok() + "!" : o == Swieta.Okres.SWIETA ? t("Wesołych Świąt!", "Merry Christmas!") : "Minecraft " + minecraft.getLaunchedVersion().replaceFirst("^fabric-loader-[\\d.]+-", ""), x + 2, y - 26, o == Swieta.Okres.ZWYKLY ? CICHY : 0xFFFFE9B0);
-		for (int i = 0; i < guziki.size(); i++) {
-			Guzik k = guziki.get(i); boolean n = k.ma(a, b) || i == klawisz; if (k.glowny) { r.prost(k.x, k.y + 3, k.w, k.h, 8, Rys.miks(kolor, 0xFF000000, .5f)); r.ramka(k.x, k.y, k.w, k.h, 8, n ? Rys.miks(kolor, BIALY, .25f) : kolor, n ? BIALY : Rys.miks(kolor, BIALY, .45f)); }
-			else r.ramka(k.x, k.y, k.w, k.h, 8, n ? 0xF22A2A30 : 0xE6131315, n ? BIALY : 0xFF6A6A74);
-			int c = k.glowny ? 0xFF000000 : BIALY; r.ikona(k.ikona, k.x + 21, k.y + k.h / 2, k.glowny ? c : kolor); r.gruby(k.nazwa, k.x + 37, k.y + k.h / 2, c);
-		}
-		rog(r, minecraft); r.tekst(t("Nieoficjalny klient. Nie jest produktem Mojang ani Microsoft.", "Unofficial client. Not a Mojang or Microsoft product."), 12, r.h - 12, 0x99FFFFFF);
-		long od = System.currentTimeMillis() - pierwszy; if (od < 500) g.fill(0, 0, r.w, r.h, (int) (255 * (1 - od / 500f)) << 24);
-		r.koniec();
-	}
 }

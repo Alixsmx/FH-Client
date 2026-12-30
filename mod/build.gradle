@@ -19,6 +19,7 @@ base { archivesName = "fhclient-$mcv" }
 
 sourceSets.main.java.srcDirs += [
 	"warianty/wejscie-${nr >= 9 ? 'nowe' : 'stare'}", "warianty/poza-${nr >= 6 ? 'nowa' : 'stara'}", "warianty/przerwa-${nr >= 2 ? 'nowa' : 'stara'}", "warianty/warstwa-${nr >= 6 ? 'nowa' : nr >= 2 ? 'srednia' : 'stara'}",
+	"warianty/obraz-${nr >= 11 ? 'nowszy' : nr >= 6 ? 'nowy' : nr >= 2 ? 'sredni' : 'stary'}",
 ]
 // Automatyczny spacer po grze ze zrzutami, tylko do testów: -Pproba
 if (project.hasProperty('proba')) {
@@ -32,7 +33,7 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:$api+$mcv"
 }
 processResources {
-	def d = [wersja: version, od: od, doo: doo, dodatki: nr >= 6 ? ', "WarstwaMixin"' : '']
+	def d = [wersja: version, od: od, doo: doo, dodatki: (nr >= 6 ? ', "WarstwaMixin"' : '') + (project.hasProperty('proba') ? ', "KlatkaMixin"' : '')]
 	inputs.properties d
 	filesMatching(['fabric.mod.json', 'fhclient.mixins.json']) { expand d }
 }
@@ -42,6 +43,7 @@ if (project.hasProperty('proba')) {
 	tasks.register('proba', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 		useXVFB = true
 		jvmArgs.add('-Dfhclient.proba=true')
+		if (project.hasProperty('sceny')) jvmArgs.add("-Dfhclient.sceny=${project.sceny}")
 		if (project.hasProperty('pomiar')) jvmArgs.addAll(['-Dfhclient.pomiar=true', *project.pomiar.split(' ').findAll { it }])
 		programArgs.addAll('--width', '1920', '--height', '1080')
 		javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of((project.findProperty('wersjaJavy') ?: '21') as int) }

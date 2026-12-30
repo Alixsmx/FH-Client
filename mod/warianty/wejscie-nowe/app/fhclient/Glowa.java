@@ -7,5 +7,8 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer;
 /** Głowa skina zalogowanego gracza. */
 final class Glowa {
 	private static java.util.function.Supplier<net.minecraft.world.entity.player.PlayerSkin> skin;
-	static void rysuj(GuiGraphics g, Minecraft mc, int x, int y, int w) { if (skin == null) skin = mc.getSkinManager().createLookup(mc.getGameProfile(), false); PlayerFaceRenderer.draw(g, skin.get(), x, y, w); }
+	private static net.minecraft.world.entity.player.PlayerSkin skin(Minecraft mc) { if (skin == null) skin = mc.getSkinManager().createLookup(mc.getGameProfile(), false); return skin.get(); }
+	static Obraz tekstura(Minecraft mc) { return new Obraz(skin(mc).body().texturePath()); }
+	static boolean smukly(Minecraft mc) { return skin(mc).model().toString().equalsIgnoreCase("slim"); }
+	static void rysuj(GuiGraphics g, Minecraft mc, int x, int y, int w) { PlayerFaceRenderer.draw(g, skin(mc), x, y, w); }
 }

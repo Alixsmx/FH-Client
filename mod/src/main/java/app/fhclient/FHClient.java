@@ -28,15 +28,17 @@ public final class FHClient implements ClientModInitializer {
 	private static int fovPrzed = -1; private static boolean poStarcie;
 	private static final boolean PROBA = Boolean.getBoolean("fhclient.proba"); static long hudCzas; static int hudKlatki;
 
+	static String wersja() { return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("fhclient").orElseThrow().getMetadata().getVersion().getFriendlyString(); }
+
 	@Override
 	public void onInitializeClient() {
-		Ustawienia.wczytaj();
+		Ustawienia.wczytaj(); Czas.start();
 		menu = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.menu", GLFW.GLFW_KEY_RIGHT_SHIFT));
 		zoom = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zoom", GLFW.GLFW_KEY_C));
 		edytor = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.hud", GLFW.GLFW_KEY_H));
 
 		ClientTickEvents.END_CLIENT_TICK.register(FHClient::tick);
-		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Ustawienia.zapisz(); });
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Ustawienia.zapisz(); Czas.zapisz(); });
 		HudRenderCallback.EVENT.register((g, d) -> hud(g));
 		AttackEntityCallback.EVENT.register((gracz, swiat, reka, cel, trafienie) -> {
 			Minecraft mc = Minecraft.getInstance(); if (gracz == mc.player) Staty.atak(mc, cel);
@@ -45,6 +47,7 @@ public final class FHClient implements ClientModInitializer {
 		ScreenEvents.AFTER_INIT.register((mc, ekran, w, h) -> {
 			if (ekran instanceof PauseScreen && Screens.getButtons(ekran).size() > 1) dodajPrzycisk(mc, ekran);
 			else if (ekran instanceof TitleScreen) { if (Ustawienia.u.naszeMenu) mc.execute(() -> { if (mc.screen == ekran) mc.setScreen(new Glowny()); }); else Screens.getButtons(ekran).add(przycisk(mc, ekran, w - 84, 4, 80)); }
+			ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Kurtyna.rysuj(g, mc); });
 			if (Ustawienia.u.naszeMenu && ekran.getClass().getName().startsWith("net.minecraft.") && !(ekran instanceof TitleScreen) && (mc.level == null || ekran instanceof PauseScreen)) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> Glowny.naklejka(g, mc, e));
 		});
 		if (PROBA) try { Class.forName("app.fhclient.Proba").getDeclaredMethod("start").invoke(null); } catch (ReflectiveOperationException e) { LOG.info("Bez próby"); }
@@ -61,7 +64,7 @@ public final class FHClient implements ClientModInitializer {
 	}
 
 	private static void tick(Minecraft mc) {
-		Staty.tick(mc); Byty.tick(mc);
+		Staty.tick(mc); Byty.tick(mc); Czas.tick();
 		Ustawienia.odswiez();
 		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
 		while (edytor.consumeClick()) if (mc.screen == null) mc.setScreen(new EdytorHud(null));
@@ -81,7 +84,7 @@ public final class FHClient implements ClientModInitializer {
 	private static void hud(GuiGraphics g) { if (!PROBA) { rysujHud(g); return; } long t = System.nanoTime(); rysujHud(g); hudCzas += System.nanoTime() - t; hudKlatki++; }
 	private static Plotno HUD = new Plotno(); private static Modul postac; private static long zlozony; private static int szer, wys;
 	private static void rysujHud(GuiGraphics g) {
-		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return;
+		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return; if (mc.screen == null) Kurtyna.rysuj(g, mc);
 		Staty.klatka(mc); TestFps.klatka(mc); TestFps.pasek(g, mc); if (TestFps.chowaHud()) return;
 		if (mc.options.hideGui || mc.screen instanceof EdytorHud) return;
 		Ustawienia u = Ustawienia.u;
