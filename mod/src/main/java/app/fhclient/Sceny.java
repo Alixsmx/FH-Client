@@ -68,8 +68,8 @@ final class Sceny {
 
 	/** Od tej chwili wszyscy mierzą tak samo: 12 chunków i bez automatycznej płynności. */
 	private static void wspolne(Minecraft mc) { mc.options.renderDistance().set(ZASIEG); mc.options.simulationDistance().set(6); Ustawienia.u.cel = 0; Ustawienia.u.pora = 0; }
-	/** Dokładnie to, co gracz ma w swoim świecie, tylko bez limitu FPS. Mierzymy po pierwszej scenie, bo świeżo włączona gra jest wolniejsza. */
-	private static void naSwoich(Minecraft mc) { przywroc.run(); mc.options.enableVsync().set(false); mc.options.framerateLimit().set(260); mc.options.hideGui = false; }
+	/** Obraz dokładnie taki, jak w świecie gracza, tylko bez limitu FPS. Symulacja zostaje na 6, bo większa kazałaby generować w tle nowe chunki, które w jego świecie dawno są gotowe. Mierzymy po pierwszej scenie, bo świeżo włączona gra jest wolniejsza. */
+	private static void naSwoich(Minecraft mc) { przywroc.run(); mc.options.simulationDistance().set(6); mc.options.enableVsync().set(false); mc.options.framerateLimit().set(260); mc.options.hideGui = false; }
 	/** Świat jest gotowy, gdy od 3 s nie doszedł żaden chunk i wszystko widoczne jest narysowane. Inaczej mierzylibyśmy wczytywanie, a nie grę. */
 	private static boolean gotowy(Minecraft mc) { int n = mc.level.getChunkSource().getLoadedChunksCount(); bezZmian = n == chunki ? bezZmian + 1 : 0; chunki = n; return tik >= MAKS_CZEKANIA || tik >= (krok == 0 ? CZEKAJ : Math.min(CZEKAJ, 240)) && bezZmian >= 60 && mc.levelRenderer.hasRenderedAllSections(); }
 
