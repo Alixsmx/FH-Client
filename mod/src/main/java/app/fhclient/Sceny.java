@@ -38,7 +38,7 @@ final class Sceny {
 	private static final class Plik { List<Wynik> l = new ArrayList<>(); }
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create(); private static final Path PLIK = Modrinth.GRA.resolve("config/fhclient-test.json");
 	static final int SCEN = 5; private static final int RUNDY = 2, ILE = SCEN * RUNDY * 2; static final String SWIAT = "FH Test FPS";
-	private static int faza = -1, tik, krok; private static long od, ost, okno; private static int ileOkno; private static boolean mierzy; private static double licznik; private static int chunki, bezZmian; private static final List<Integer> KLATKI = new ArrayList<>(), FH = new ArrayList<>(); private static Wynik w; private static Runnable przywroc; private static int biezacy, szczyt; private static final List<Entity> LUDZIE = new ArrayList<>();
+	private static int faza = -1, tik, krok; private static long od, ost, okno; private static int ileOkno; private static boolean mierzy, zLaunchera; private static double licznik; private static int chunki, bezZmian; private static final List<Integer> KLATKI = new ArrayList<>(), FH = new ArrayList<>(); private static Wynik w; private static Runnable przywroc; private static int biezacy, szczyt; private static final List<Entity> LUDZIE = new ArrayList<>();
 
 	static boolean trwa() { return faza >= 0; }
 	/** Dla nagrania: mierzymy już tę scenę. */
@@ -64,13 +64,13 @@ final class Sceny {
 		mc.createWorldOpenFlows().createFreshLevel(SWIAT, MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, true, false), WorldPresets::createNormalWorldDimensions, null);
 	}
 	/** Launcher może poprosić o test zaraz po włączeniu gry. */
-	static void zLaunchera(Minecraft mc) { Path p = Modrinth.GRA.resolve("config/fhclient-autotest"); try { if (Files.exists(p)) { boolean s = System.currentTimeMillis() - Files.getLastModifiedTime(p).toMillis() < 1800000; Files.delete(p); if (s) start(mc); } } catch (Exception e) { FHClient.LOG.warn("Test z launchera", e); } }
+	static void zLaunchera(Minecraft mc) { Path p = Modrinth.GRA.resolve("config/fhclient-autotest"); try { if (Files.exists(p)) { boolean s = System.currentTimeMillis() - Files.getLastModifiedTime(p).toMillis() < 1800000; Files.delete(p); if (s) { zLaunchera = true; start(mc); } } } catch (Exception e) { FHClient.LOG.warn("Test z launchera", e); } }
 	private static void usun(Path p) { if (Files.isDirectory(p)) try (var l = Files.walk(p)) { for (Path x : l.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(x); } catch (Exception e) { FHClient.LOG.warn("Stary świat testu został", e); } }
 
-	/** Wszyscy mierzą w 1920 x 1080: na takim monitorze na pełnym ekranie, na większym w oknie. */
+	/** Wszyscy mierzą w 1920 x 1080: na takim monitorze na pełnym ekranie, na większym w oknie. Gra włączona tylko do testu już tak zostaje. */
 	private static Runnable obraz1080(Minecraft mc) {
 		var o = mc.getWindow(); var m = o.findBestMonitor(); if (FHClient.PROBA || m == null) return () -> { }; boolean pelny = o.isFullscreen(), duzy = m.getCurrentMode().getWidth() > 1920 || m.getCurrentMode().getHeight() > 1080; int w = o.getScreenWidth(), h = o.getScreenHeight();
-		if (duzy) o.setWindowed(1920, 1080); else if (!pelny) o.toggleFullScreen(); return () -> { if (duzy && !pelny) o.setWindowed(w, h); else if (o.isFullscreen() != pelny) o.toggleFullScreen(); };
+		if (duzy) o.setWindowed(1920, 1080); else if (!pelny) o.toggleFullScreen(); return zLaunchera ? () -> { } : () -> { if (duzy && !pelny) o.setWindowed(w, h); else if (o.isFullscreen() != pelny) o.toggleFullScreen(); };
 	}
 	/** Od tej chwili wszyscy mierzą tak samo: 8 chunków i bez automatycznej płynności. */
 	private static void wspolne(Minecraft mc) { mc.options.renderDistance().set(ZASIEG); mc.options.simulationDistance().set(5); Ustawienia.u.cel = 0; Ustawienia.u.pora = 0; }
