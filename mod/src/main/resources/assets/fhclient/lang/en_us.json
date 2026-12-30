@@ -1,1 +1,10 @@
-{"key.fhclient.menu": "FH Client: menu", "key.fhclient.zoom": "FH Client: zoom", "key.fhclient.hud": "FH Client: arrange HUD"}
+{
+ "key.fhclient.menu": "FH Client: menu",
+ "key.fhclient.zoom": "FH Client: zoom",
+ "key.fhclient.hud": "FH Client: arrange HUD",
+ "key.fhclient.mapa": "FH Client: map",
+ "key.fhclient.punkt": "FH Client: new map point",
+ "key.fhclient.shadery": "FH Client: shaders",
+ "key.fhclient.stoper": "FH Client: stopwatch start and stop",
+ "key.fhclient.zaznacz": "FH Client: mark an item in inventory"
+}

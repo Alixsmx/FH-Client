@@ -32,6 +32,11 @@ public final class Ustawienia {
 	int ramkaStyl = 0, kolorTla = 0; boolean szczyt = true; double jasnoscPrzed = .5;
 	/** Ile najbliższych postaci rysować i z ilu bloków widać stojaki, ramki i leżące przedmioty. 0: bez limitu. */
 	int limitBytow = 100, zasiegOzdob = 48;
+	/** Mapa zapisuje okolicę także wtedy, gdy minimapa jest schowana. */
+	boolean mapa = true, punkty = true, punktSmierci = true, noweRzeczy = true, uwagaNarzedzie = true; int mapaZoom = 2;
+	public boolean godzinaCzatu = false, bezDeszczu = false;
+	/** Pora dnia na ekranie gracza: 0 prawdziwa, 1 ranek, 2 południe, 3 zachód, 4 noc. */
+	int pora = 0; java.util.Set<String> zaznaczone = new java.util.HashSet<>();
 	/** Płynność: tylu FPS pilnuje FH Client, sam zmniejszając liczbę rysowanych postaci i ozdób. 0: wyłączone. */
 	int cel = 0;
 	/** Licznik na pokaz: gracz sam go włącza i wie, że liczba jest zawyżona. */
@@ -60,7 +65,7 @@ public final class Ustawienia {
 		try {
 			if (!Files.exists(PLIK)) return;
 			Ustawienia z = wczytajZ(Files.readString(PLIK));
-			if (z != null) { if (z.styl == null) { z.styl = 2; z.gladka = false; z.tlo = 70; } if (z.styl < 3) { z.styl = 3; if (z.kolor == 1) z.kolor = 0; } u = z; if (u.hud == null) u.hud = new HashMap<>(); }
+			if (z != null) { if (z.styl == null) { z.styl = 2; z.gladka = false; z.tlo = 70; } if (z.styl < 3) { z.styl = 3; if (z.kolor == 1) z.kolor = 0; } u = z; if (u.hud == null) u.hud = new HashMap<>(); if (u.zaznaczone == null) u.zaznaczone = new java.util.HashSet<>(); }
 		} catch (Exception e) { FHClient.LOG.warn("Nie wczytano ustawień, zaczynam od domyślnych", e); }
 	}
 

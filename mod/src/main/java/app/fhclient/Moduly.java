@@ -43,7 +43,7 @@ final class Moduly {
 		new Modul("poziom", Ikony.SPARKLE, "Poziom doświadczenia", "Experience level", false, false, .5f, .8f, mc -> gracz(mc, p -> p.experienceLevel + "\tlvl, " + Math.round(p.experienceProgress * 100) + "%")),
 		new Modul("sesja", Ikony.TIMER, "Czas sesji", "Session time", false, false, .005f, .19f, mc -> { long s = (System.currentTimeMillis() - Staty.START) / 1000; return List.of(String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)); }),
 		new Modul("zegar", Ikony.CLOCK, "Zegar", "Clock", false, false, .995f, .01f, mc -> List.of(LocalTime.now().format(GODZINA))),
-		new Modul("dzien", Ikony.SUN, "Dzień w świecie", "World day", false, false, .995f, .07f, mc -> mc.level == null ? List.of() : List.of(mc.level.getDayTime() / 24000 + Ustawienia.t("\tdzień", "\tday"))),
+		new Modul("dzien", Ikony.SUN, "Dzień w świecie", "World day", false, false, .995f, .07f, mc -> mc.level == null ? List.of() : List.of(FHClient.prawdziwa / 24000 + Ustawienia.t("\tdzień", "\tday"))),
 		new Modul("predkosc", Ikony.PERSON_SIMPLE_RUN, "Prędkość", "Speed", false, false, .005f, .25f, mc -> gracz(mc, p -> String.format(Locale.ROOT, "%.1f\tm/s", Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) * 20))),
 		new Modul("ram", Ikony.MEMORY, "Pamięć RAM", "Memory", false, false, .995f, .13f, mc -> { Runtime r = Runtime.getRuntime(); return List.of((r.totalMemory() - r.freeMemory()) * 100 / r.maxMemory() + "%\tRAM"); }),
 		new Modul("serwer", Ikony.HARD_DRIVES, "Adres serwera", "Server address", false, false, .995f, .19f, mc -> mc.getCurrentServer() == null ? List.of() : List.of(mc.getCurrentServer().ip)),
@@ -77,10 +77,43 @@ final class Moduly {
 			if (mc.player == null) return List.of();
 			float a = Math.max(Przerwa.ile(mc.player, mc.player.getMainHandItem()), Przerwa.ile(mc.player, mc.player.getOffhandItem()));
 			return a <= 0 ? List.of() : List.of(Math.round(a * 100) + Ustawienia.t("%\tprzerwa", "%\tcooldown"));
-		})
+		}),
+		new Minimapa(),
+		new Modul("punkt", Ikony.PUSH_PIN, "Najbliższy punkt", "Nearest point", false, false, .995f, .49f, mc -> { Punkty.Punkt n = null; if (mc.player != null) for (Punkty.Punkt p : Punkty.tutaj()) if (p.wl && (n == null || Punkty.metry(mc, p) < Punkty.metry(mc, n))) n = p; return n == null ? List.of() : List.of((n.nazwa.isEmpty() ? Ustawienia.t("Punkt", "Point") : n.nazwa) + "\t" + Punkty.metry(mc, n) + " m"); }),
+		new Modul("smierc", Ikony.SKULL, "Miejsce ostatniej śmierci", "Last death", false, false, .995f, .55f, mc -> Nowe.smierc.isEmpty() ? List.of() : List.of(Nowe.smierc + Ustawienia.t("\tśmierć", "\tdeath"))),
+		new Modul("podniesione", Ikony.DOWNLOAD_SIMPLE, "Podniesione przedmioty", "Picked up items", false, false, .995f, .7f, mc -> Nowe.dziennik()),
+		new Modul("godzina", Ikony.HOURGLASS_MEDIUM, "Godzina w świecie", "World time", false, false, .22f, .25f, mc -> { long t = FHClient.prawdziwa % 24000; return mc.level == null ? List.of() : List.of(String.format("%02d:%02d", (t / 1000 + 6) % 24, t % 1000 * 60 / 1000) + Ustawienia.t("\tw świecie", "\tin world")); }),
+		new Modul("noc", Ikony.MOON, "Ile do nocy lub ranka", "Time to night or morning", false, false, .22f, .43f, mc -> { long t = FHClient.prawdziwa % 24000; boolean d = t < 12542 || t > 23460; long s = ((d ? 12542 : 23460) - t + 24000) % 24000 / 20; return mc.level == null ? List.of() : List.of(String.format("%d:%02d", s / 60, s % 60) + (d ? Ustawienia.t("\tdo nocy", "\tto night") : Ustawienia.t("\tdo ranka", "\tto morning"))); }),
+		new Modul("ksiezyc", Ikony.STAR, "Faza księżyca", "Moon phase", false, false, .22f, .49f, mc -> { int f = (int) (FHClient.prawdziwa / 24000 % 8); return mc.level == null ? List.of() : List.of(Ustawienia.t(f == 0 ? "Pełnia" : f == 4 ? "Nów" : f < 4 ? "Księżyc maleje" : "Księżyc rośnie", f == 0 ? "Full moon" : f == 4 ? "New moon" : f < 4 ? "Waning moon" : "Waxing moon")); }),
+		new Modul("pogoda", Ikony.CLOUD_RAIN, "Pogoda", "Weather", false, false, .22f, .55f, mc -> mc.level == null ? List.of() : List.of(mc.level.getLevelData().isThundering() ? Ustawienia.t("Burza", "Thunder") : mc.level.getLevelData().isRaining() ? Ustawienia.t("Pada", "Raining") : Ustawienia.t("Bezchmurnie", "Clear"))),
+		new Modul("czasgry", Ikony.CROWN, "Czas w FH Client", "Time in FH Client", false, false, .22f, .61f, mc -> List.of(Czas.opis(Czas.razem()) + "\tFH")),
+		new Modul("stoper", Ikony.TIMER, "Stoper (klawisz w sterowaniu)", "Stopwatch (bind in controls)", false, false, .22f, .67f, mc -> { long s = FHClient.stoperMa + (FHClient.stoperOd < 0 ? 0 : System.currentTimeMillis() - FHClient.stoperOd); return List.of(String.format("%d:%02d.%d", s / 60000, s / 1000 % 60, s / 100 % 10) + Ustawienia.t("\tstoper", "\ttimer")); }),
+		new Modul("elytra", Ikony.WIND, "Lot na elytrze", "Elytra flight", false, false, .5f, .44f, mc -> gracz(mc, p -> { ItemStack e = p.getItemBySlot(EquipmentSlot.CHEST); return !p.isFallFlying() ? "" : String.format(Locale.ROOT, "%.0f m/s\t%s%%", p.getDeltaMovement().length() * 20, e.isDamageableItem() ? (e.getMaxDamage() - e.getDamageValue()) * 100 / e.getMaxDamage() : 100); })),
+		new Modul("pion", Ikony.ARROWS_OUT_CARDINAL, "Prędkość w pionie", "Vertical speed", false, false, .22f, .73f, mc -> gracz(mc, p -> String.format(Locale.ROOT, "%+.1f", (p.getY() - p.yo) * 20) + Ustawienia.t("\tm/s w pionie", "\tm/s up"))),
+		new Modul("upadek", Ikony.WARNING, "Wysokość upadku", "Fall height", false, false, .5f, .38f, mc -> gracz(mc, p -> p.fallDistance < 3 || p.isFallFlying() ? "" : Math.round(p.fallDistance) + Ustawienia.t("\tbloków w dół", "\tblocks fallen"))),
+		new Modul("narzedzie", Ikony.WARNING, "Ostrzeżenie: narzędzie się psuje", "Warning: tool breaking", false, true, .5f, .78f, mc -> gracz(mc, p -> { ItemStack s = p.getMainHandItem(); int z = s.getMaxDamage() - s.getDamageValue(); return !s.isDamageableItem() || z * 10 > s.getMaxDamage() ? "" : Ustawienia.t("Zaraz się zepsuje\t", "About to break\t") + z; })),
+		new Modul("hp", Ikony.HEART, "Zdrowie liczbą", "Health number", true, false, .4f, .86f, mc -> gracz(mc, p -> String.format(Locale.ROOT, "%.0f / %.0f\tHP", p.getHealth() + p.getAbsorptionAmount(), p.getMaxHealth()))),
+		new Modul("pancerz", Ikony.SHIELD, "Punkty pancerza", "Armor points", true, false, .4f, .8f, mc -> gracz(mc, p -> p.getArmorValue() + Ustawienia.t("\tpancerz", "\tarmor"))),
+		new Modul("totemy", Ikony.FIRST_AID_KIT, "Zużyte totemy", "Totems used", true, false, .22f, .79f, mc -> Nowe.totemy == 0 ? List.of() : List.of(Nowe.totemy + Ustawienia.t("\tzużyte totemy", "\ttotems used")))
 	);
 
-	private static List<String> gracz(Minecraft mc, java.util.function.Function<LocalPlayer, String> f) { return mc.player == null ? List.of() : List.of(f.apply(mc.player)); }
+	/** Minimapa: teren na powierzchni i punkty gracza, bez graczy i mobów. */
+	private static final class Minimapa extends Modul {
+		Minimapa() { super("mapa", Ikony.MAP_TRIFOLD, "Minimapa (duża mapa: N)", "Minimap (full map: N)", false, false, .995f, .01f, null); w = 100; h = 112; }
+		@Override boolean pusty() { return false; }
+		@Override boolean osobno() { return true; }
+		@Override void odswiez(Minecraft mc, boolean podglad) { }
+		@Override void zloz(Plotno p, GuiGraphics g, Minecraft mc, boolean podglad) { }
+		@Override void rysuj(GuiGraphics g, Minecraft mc, boolean podglad) {
+			if (mc.player == null) return; Rys r = Rys.start(g, mc); double q = mc.getWindow().getGuiScale() / r.p; int x = (int) Math.round(px(g.guiWidth()) * q), y = (int) Math.round(py(g.guiHeight()) * q), a = (int) Math.round(w * skala() * q), z = Math.max(1, Math.min(4, Ustawienia.u.mapaZoom));
+			r.g.fill(x, y, x + a, y + a, 0xFF000000 | Ustawienia.TLA[Math.floorMod(Ustawienia.u.kolorTla, Ustawienia.TLA.length)]); r.wytnij(x + 2, y + 2, a - 4, a - 4); if (Mapa.dziala(mc)) Mapa.rysuj(r, x, y, a, a, mc.player.getX(), mc.player.getZ(), z);
+			for (Punkty.Punkt p : Punkty.tutaj()) if (p.wl) { int kx = Math.max(x + 7, Math.min(x + a - 7, x + a / 2 + (int) ((p.x + .5 - mc.player.getX()) * z))), ky = Math.max(y + 7, Math.min(y + a - 7, y + a / 2 + (int) ((p.z + .5 - mc.player.getZ()) * z))); r.prost(kx - 5, ky - 5, 10, 10, 3, 0xFF000000); r.prost(kx - 3, ky - 3, 6, 6, 0, Ustawienia.kolor(p.kolor)); }
+			Mapa.strzalka(r, x + a / 2, y + a / 2, mc.player.getYRot(), 5); r.koniecWycinka(); int k = u().kolor < 0 ? Ustawienia.kolor(Ustawienia.u.kolorRamki) : kolor(); r.g.fill(x, y, x + a, y + 2, k); r.g.fill(x, y + a - 2, x + a, y + a, k); r.g.fill(x, y, x + 2, y + a, k); r.g.fill(x + a - 2, y, x + a, y + a, k);
+			r.prost(x + a / 2 - 8, y - 1, 16, 13, 3, 0xFF000000); r.srodek("N", x + a / 2, y + 6, 0xFFFFFFFF); String s = mc.player.getBlockX() + "  " + mc.player.getBlockY() + "  " + mc.player.getBlockZ(); int sz = r.szerG(s) + 14; r.prost(x + a / 2 - sz / 2, y + a + 3, sz, 17, 4, 0xB4000000); r.srodek(s, x + a / 2, y + a + 11, 0xFFFFFFFF); r.koniec();
+		}
+	}
+
+	private static List<String> gracz(Minecraft mc, java.util.function.Function<LocalPlayer, String> f) { return mc.player == null || f.apply(mc.player) instanceof String s && s.isEmpty() ? List.of() : List.of(f.apply(mc.player)); }
 
 	/** Klucz biomu czytamy z opisu, bo klasa identyfikatora ma inną nazwę w różnych wersjach gry. */
 	private static String biom(Minecraft mc, LocalPlayer p) {
@@ -108,6 +141,7 @@ final class Moduly {
 	private static final class Postac extends Modul {
 		Postac() { super("postac", Ikony.PERSON, "Twoja postać 3D", "Your 3D character", false, false, .16f, .64f, null); w = 40; h = 74; }
 		@Override boolean pusty() { return false; }
+		@Override boolean osobno() { return true; }
 		@Override void odswiez(Minecraft mc, boolean podglad) { }
 		@Override void zloz(Plotno p, GuiGraphics g, Minecraft mc, boolean podglad) { }
 		@Override void rysuj(GuiGraphics g, Minecraft mc, boolean podglad) {

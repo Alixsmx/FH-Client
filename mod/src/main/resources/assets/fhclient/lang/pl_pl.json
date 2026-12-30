@@ -1,1 +1,10 @@
-{"key.fhclient.menu": "FH Client: menu", "key.fhclient.zoom": "FH Client: przybliżenie", "key.fhclient.hud": "FH Client: ułóż HUD"}
+{
+ "key.fhclient.menu": "FH Client: menu",
+ "key.fhclient.zoom": "FH Client: przybliżenie",
+ "key.fhclient.hud": "FH Client: ułóż HUD",
+ "key.fhclient.mapa": "FH Client: mapa",
+ "key.fhclient.punkt": "FH Client: nowy punkt na mapie",
+ "key.fhclient.shadery": "FH Client: shadery",
+ "key.fhclient.stoper": "FH Client: stoper: start i stop",
+ "key.fhclient.zaznacz": "FH Client: zaznacz przedmiot w ekwipunku"
+}

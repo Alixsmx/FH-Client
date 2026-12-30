@@ -69,6 +69,12 @@ final class Menu extends Ekran {
 				wl(t("Pełna jasność", "Fullbright"), () -> u.jasno, b -> { if (b) { u.jasnoscPrzed = Math.min(1, o.gamma().get()); u.jasno = true; FHClient.jasnosc(o, true); } else { FHClient.jasnosc(o, false); u.jasno = false; } });
 				wl(t("Stałe FOV przy biegu", "Static FOV"), () -> o.fovEffectScale().get() == 0, b -> zmien(o.fovEffectScale(), b ? 0.0 : 1.0));
 				wl(t("Ramka przy niskim HP", "Low health border"), () -> u.niskieHp, b -> u.niskieHp = b);
+				wybor(t("Pora dnia", "Time of day"), () -> new String[]{t("Prawdziwa", "Real"), t("Ranek", "Morning"), t("Południe", "Noon"), t("Zachód słońca", "Sunset"), t("Noc", "Night")}[Math.floorMod(u.pora, 5)], k -> u.pora = Math.floorMod(u.pora + k, 5));
+				wl(t("Bez deszczu i śniegu", "Hide rain and snow"), () -> u.bezDeszczu, b -> u.bezDeszczu = b); wl(t("Godzina na czacie", "Chat timestamps"), () -> u.godzinaCzatu, b -> u.godzinaCzatu = b);
+				wl(t("Podświetlaj nowe przedmioty", "Highlight new items"), () -> u.noweRzeczy, b -> u.noweRzeczy = b); akcja(Ikony.TRASH, t("Odznacz przedmioty", "Unmark all items"), 2, () -> u.zaznaczone.clear());
+				wl(t("Pokazuj moje punkty", "Show my points"), () -> u.punkty, b -> u.punkty = b); wl(t("Punkt w miejscu śmierci", "Point where I die"), () -> u.punktSmierci, b -> u.punktSmierci = b);
+				wl(t("Zapisuj mapę okolicy", "Record the map"), () -> u.mapa, b -> u.mapa = b); suwak(t("Zbliżenie minimapy", "Minimap zoom"), 1, 4, "x", () -> u.mapaZoom, v -> u.mapaZoom = v); pola.get(pola.size() - 2).h = 50;
+				info(t("Duża mapa", "Full map"), () -> "N"); info(t("Nowy punkt", "New point"), () -> "B"); info(t("Shadery", "Shaders"), () -> "O"); info(t("Zaznacz przedmiot w ekwipunku", "Mark item in inventory"), () -> "V");
 				info(t("Menu", "Menu"), () -> t("prawy Shift", "right Shift")); info(t("Układanie HUD-u", "Arrange HUD"), () -> "H"); info(t("Przybliżenie", "Zoom"), () -> "C");
 			}
 			case 4 -> {
@@ -96,7 +102,7 @@ final class Menu extends Ekran {
 				kolory(t("Kolor ramek", "Frame color"), () -> u.kolorRamki, k -> u.kolorRamki = k); wl(t("Ramka elementów", "HUD frame"), () -> u.ramka, b -> u.ramka = b);
 				wybor(t("Kształt ramki", "Frame shape"), () -> new String[]{t("Ścięte rogi", "Cut corners"), t("Ostre rogi", "Sharp"), t("Narożniki", "Brackets"), t("Pasek", "Side bar")}[Math.floorMod(u.ramkaStyl, 4)], k -> u.ramkaStyl = Math.floorMod(u.ramkaStyl + k, 4)); wybor(t("Kolor tła", "Background color"), () -> new String[]{t("Czarny", "Black"), t("Grafit", "Graphite"), t("Czerwony", "Red"), t("Zielony", "Green"), t("Niebieski", "Blue"), t("Fiolet", "Purple")}[Math.floorMod(u.kolorTla, 6)], k -> u.kolorTla = Math.floorMod(u.kolorTla + k, 6)); wl(t("Menu gry w stylu FH", "FH style game menus"), () -> u.naszeMenu, b -> u.naszeMenu = b);
 				wl(t("Tęczowe napisy", "Rainbow text"), () -> u.tecza, b -> u.tecza = b); wl(t("Gładka czcionka", "Smooth font"), () -> u.gladka, b -> u.gladka = b);
-				wl(t("Cień napisów", "Text shadow"), () -> u.cien, b -> u.cien = b); wl(t("Znaczek FH przy nicku", "FH badge by your name"), () -> u.znaczek, b -> u.znaczek = b); wybor(t("Język", "Language"), () -> t("Polski", "English"), k -> { u.angielski = !u.angielski; zbuduj(); });
+				wl(t("Animacja startu FH", "FH startup animation"), () -> u.animacja, b -> u.animacja = b); wl(t("Cień napisów", "Text shadow"), () -> u.cien, b -> u.cien = b); wl(t("Znaczek FH przy nicku", "FH badge by your name"), () -> u.znaczek, b -> u.znaczek = b); wybor(t("Język", "Language"), () -> t("Polski", "English"), k -> { u.angielski = !u.angielski; zbuduj(); });
 				suwak(t("Tło elementów", "HUD background"), 0, 100, "%", () -> u.tlo, v -> u.tlo = v); suwak(t("Wielkość HUD-u", "HUD size"), 50, 200, "%", () -> u.wielkosc, v -> u.wielkosc = v);
 				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Domyślny HUD", "Default HUD"), 2, () -> Moduly.WSZYSTKIE.forEach(Modul::domyslnie));
 			}
@@ -157,7 +163,7 @@ final class Menu extends Ekran {
 	@Override public void render(GuiGraphics g, int mx, int my, float d) {
 		long teraz = System.currentTimeMillis(); krok = Math.min(1, (teraz - ostatnio) / 70f); ostatnio = teraz; int kolor = Ustawienia.akcent();
 		float we = Math.min(1, (teraz - start) / 180f); we = 1 - (1 - we) * (1 - we) * (1 - we);
-		g.fill(0, 0, width, height, minecraft.player == null ? 0xFF161619 : (int) (we * 0x8C) << 24);
+		if (minecraft.player == null) renderPanorama(g, d); g.fill(0, 0, width, height, (int) (we * 0x8C) << 24);
 		Rys r = Rys.start(g, minecraft); double a = Rys.mysz(minecraft, mx), b = Rys.mysz(minecraft, my);
 		w = Math.min(800, r.w - 24); h = Math.min(456, r.h - 24); x = (r.w - w) / 2; y = (r.h - h) / 2 + Math.round((1 - we) * 14);
 		r.ramka(x, y, w, h, 18, PANEL, 0xFF6A6A74); bok(r, a, b, kolor, mx, my);

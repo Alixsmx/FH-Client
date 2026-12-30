@@ -37,6 +37,8 @@ class Modul {
 		p.miejsce(px(g.guiWidth()), py(g.guiHeight()), skala()); maluj(p, mc);
 	}
 
+	/** Elementy z obrazkami rysują się co klatkę same, poza wspólnym płótnem. */
+	boolean osobno() { return false; }
 	boolean pusty() { return linie.isEmpty(); }
 	void odswiez(Minecraft mc, boolean podglad) {
 		linie = tekst.apply(mc);

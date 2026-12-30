@@ -26,6 +26,15 @@ final class Proba {
 			krok(60, () -> zrzut("glowny")); ekran("profil", () -> new Profil(new Glowny()), 40); ekran("mody", () -> new MenuMody(new Glowny(), "mod"), 100); ekran("shadery", () -> new Shadery(new Glowny()), 20); ekran("menu", () -> new Menu(new Glowny()), 20);
 			ekran("swiaty", () -> new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(new Glowny()), 30);
 		}
+		if (SCENY.contains("swiat")) {
+			krok(1, () -> mc.createWorldOpenFlows().createFreshLevel("proba" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null));
+			krok(1, () -> { if (mc.player == null || mc.screen != null) { nr--; return; } for (String s : new String[]{"mapa", "punkt", "godzina", "noc", "ksiezyc", "pogoda", "hp", "pancerz", "podniesione"}) Moduly.WSZYSTKIE.stream().filter(m -> m.id.equals(s)).forEach(m -> m.u().wl = true); });
+			krok(30, () -> { mc.getSingleplayerServer().execute(() -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0); p.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD)); p.getInventory().setItem(1, new ItemStack(Items.TOTEM_OF_UNDYING)); p.getInventory().setItem(2, new ItemStack(Items.ENDER_PEARL, 16)); });
+				String[] n = {"Baza", "Kopalnia", "Wioska"}; for (int i = 0; i < 3; i++) { Punkty.Punkt p = Punkty.nowy(mc); double q = Math.toRadians(mc.player.getYRot() + i * 34 - 34); p.x += (int) (-Math.sin(q) * 40); p.z += (int) (Math.cos(q) * 40); p.nazwa = n[i]; p.kolor = i * 2; p.promien = i != 1; if (i == 0) p.opis = "Skrzynie i farma"; Punkty.l.add(p); } });
+			krok(200, () -> zrzut("hud")); ekran("mapa", () -> new MapaOkno(null), 30); ekran("nowy-punkt", () -> new PunktOkno(null, Punkty.nowy(mc), true), 20);
+			ekran("ekwipunek", () -> { Ustawienia.u.zaznaczone.add("minecraft:diamond_sword"); return new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player); }, 20);
+			ekran("rozgrywka", () -> { Menu m = new Menu(null); return m; }, 5); krok(1, () -> ((Menu) mc.screen).pokaz(3, null)); krok(15, () -> zrzut("rozgrywka2"));
+		}
 		krok(10, mc::stop);
 	}
 	private static void tick(Minecraft mc) {

@@ -37,7 +37,7 @@ public final class Kurtyna {
 	}
 	/** Logo na środku. rozjazd w pikselach: F jedzie w górę, H w dół. */
 	private static void logo(int w, int h, float ile, float rozjazd, float a) {
-		float u = h / 540f, s = 96 * u / Litery.WYS, x = w / 2f - Litery.SZER * s / 2, y = h * .37f - Litery.WYS * s / 2, dol = y + Litery.WYS * s; float py = dol - (Litery.WYS * s + 6 * u) * ile;
+		float u = h / 540f, s = 96 * u / Litery.WYS, x = w / 2f - Litery.SZER * s / 2, y = h * (.37f + .13f * Zegar.plynnie((t - .1f) / .6f)) - Litery.WYS * s / 2, dol = y + Litery.WYS * s; float py = dol - (Litery.WYS * s + 6 * u) * ile;
 		Litery.Fala f = ile >= 1 ? null : q -> py + (float) Math.sin(q / (17 * u) + faza * 4) * 3 * u + (float) Math.sin(q / (41 * u) - faza * 2.6f) * 3 * u;
 		Litery.litera(P, Litery.F, x - rozjazd * .3f, y - rozjazd, s, 0xFF2B2B31, BIALY, f); Litery.litera(P, Litery.H, x + rozjazd * .3f, y + rozjazd, s, 0xFF2B2B31, BIALY, f);
 		if (a <= .02f) return; int q = Math.max(1, Math.round(2 * u));
@@ -46,7 +46,7 @@ public final class Kurtyna {
 	}
 
 	/** Skośna krawędź: od lewego dołu do prawej góry, lekko pofalowana. */
-	private static float brzeg(float x, int w, int h, float g) { float q = x / w * 6.283f; return h * .5f - (x - w / 2f) * h * .62f / w + ((float) Math.sin(q * 1.4f + faza * 3) * .014f + (float) Math.sin(q * 3.1f - faza * 4.2f) * .007f) * h * (1 + g * 2.6f); }
+	private static float brzeg(float x, int w, int h, float g) { float q = x / w * 6.283f; return h * .5f - (x - w / 2f) * h * .86f / w + ((float) Math.sin(q * 1.4f + faza * 3) * .014f + (float) Math.sin(q * 3.1f - faza * 4.2f) * .007f) * h * (1 + g * 2.6f); }
 	private static void polowki(int w, int h, float g, int kolor, int linia) {
 		int kol = Math.max(2, Math.round(3 * h / 540f)), gr = Math.max(1, Math.round(2 * h / 540f));
 		for (int x = 0; x < w; x += kol) {
@@ -59,11 +59,11 @@ public final class Kurtyna {
 	public static void rysuj(GuiGraphics g, Minecraft mc) {
 		if (t < 0) return; t += krok(); if (t > 2.1f) { t = -1; ostatnio = 0; return; }
 		P.czysc(); P.miejsce(0, 0, 1 / skala(mc)); int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
-		float opad = Zegar.plynnie(t / .75f), cien = Zegar.plynnie((t - .84f) / 1.05f) * 1.12f, przod = Zegar.plynnie((t - .72f) / 1.05f) * 1.12f;
+		float opad = Zegar.plynnie(t / .75f), cien = Zegar.plynnie((t - .84f) / 1.05f) * 1.3f, przod = Zegar.plynnie((t - .72f) / 1.05f) * 1.3f;
 		if (przod <= 0) { P.fill(0, 0, w, h, CZARNY); tlo(w, h, opad, 1); }
-		else { if (cien < 1.1f) polowki(w, h, cien, SZARY, 0x66FFFFFF); polowki(w, h, przod, CZARNY, BIALY); }
+		else { if (cien < 1.25f) polowki(w, h, cien, SZARY, 0x66FFFFFF); polowki(w, h, przod, CZARNY, BIALY); }
 		// Rozcięcie: biała kreska przebiega wzdłuż przyszłej krawędzi.
 		float c = Zegar.plynnie((t - .42f) / .34f); if (c > 0 && przod <= 0) { int kol = Math.max(2, Math.round(3 * h / 540f)), gr = Math.max(1, Math.round(2 * h / 540f)); for (int x = 0; x < w * c; x += kol) { int y = Math.round(brzeg(x, w, h, 0)); P.fill(x, y - gr, x + kol, y + gr, BIALY); } }
-		if (przod < 1) logo(w, h, 1.1f, przod * h, 1 - Zegar.plynnie(t / .4f)); P.rysuj(g, mc);
+		if (przod < 1.1f) logo(w, h, 1.1f, przod * h, 1 - Zegar.plynnie(t / .4f)); P.rysuj(g, mc);
 	}
 }

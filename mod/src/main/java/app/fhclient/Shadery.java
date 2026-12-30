@@ -29,7 +29,7 @@ final class Shadery extends Okno {
 
 	@Override void rysuj() {
 		if (!jest()) { srodek(t("Shadery rysuje mod Iris, a w tym profilu go nie ma.", "Shaders need the Iris mod, which is not in this profile."), ty + 60, CICHY); srodek(t("Dodasz go w launcherze albo tutaj:", "Add it in the launcher or here:"), ty + 78, CICHY); guzik(Ikony.PUZZLE_PIECE, t("Szukaj modów", "Find mods"), tx + tw / 2 - 90, ty + 100, 180, 36, true, () -> minecraft.setScreen(new MenuMody(this, "mod"))); return; }
-		if (Zegar.ms() - sprawdzono > 1500) odswiez(); boolean wl = wlaczone(); String ob = obecny();
+		if (Zegar.ms() - sprawdzono > 1500) odswiez(); String ob = obecny(); boolean wl = wlaczone() && l.contains(ob);
 		przelacznik(t("Shadery włączone", "Shaders enabled"), ob.isEmpty() ? t("Wybierz paczkę z listy", "Pick a pack below") : ob, tx, ty, tw, wl, l.isEmpty() ? null : () -> sprobuj(ob.isEmpty() || !l.contains(ob) ? l.get(0) : null, !wl));
 		int gy = ty + 50, lh = th - 50 - 46, ly = lista(gy, lh), i = 0;
 		for (String s : l) { boolean on = wl && s.equals(ob); int py = ly + i++ * 44; boolean n = strefa(tx, py, tw - 8, 38, () -> sprobuj(s, !on)); r.ramka(tx, py, tw - 8, 38, 8, on ? BIALY : n ? NAD : KARTA, on || n ? BIALY : RAMKA); r.ikona(on ? Ikony.CHECK : Ikony.SPARKLE, tx + 21, py + 19, on ? CZARNY : CICHY); r.gruby(r.utnij(s.replaceFirst("\\.zip$", ""), tw - 190, true), tx + 40, py + 19, on ? CZARNY : BIALY); String o = on ? t("Kliknij, żeby wyłączyć", "Click to turn off") : n ? t("Włącz", "Turn on") : ""; r.tekst(o, tx + tw - 22 - r.szer(o), py + 19, on ? 0xFF3A3A40 : BIALY); }

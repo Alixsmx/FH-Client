@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 
 public final class FHClient implements ClientModInitializer {
 	static final Logger LOG = LoggerFactory.getLogger("FH Client");
-	private static KeyMapping menu, zoom, edytor;
+	private static KeyMapping menu, zoom, edytor, mapa, punkt, shadery, stoper; static long stoperOd = -1, stoperMa;
 	private static int fovPrzed = -1; private static boolean poStarcie;
 	private static final boolean PROBA = Boolean.getBoolean("fhclient.proba"); static long hudCzas; static int hudKlatki;
 
@@ -37,8 +37,11 @@ public final class FHClient implements ClientModInitializer {
 		zoom = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zoom", GLFW.GLFW_KEY_C));
 		edytor = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.hud", GLFW.GLFW_KEY_H));
 
+		mapa = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.mapa", GLFW.GLFW_KEY_N)); punkt = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.punkt", GLFW.GLFW_KEY_B)); shadery = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.shadery", GLFW.GLFW_KEY_O));
+		stoper = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.stoper", GLFW.GLFW_KEY_UNKNOWN)); Nowe.klawisz = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zaznacz", GLFW.GLFW_KEY_V));
+
 		ClientTickEvents.END_CLIENT_TICK.register(FHClient::tick);
-		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Ustawienia.zapisz(); Czas.zapisz(); });
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Ustawienia.zapisz(); Czas.zapisz(); Mapa.koniec(); });
 		HudRenderCallback.EVENT.register((g, d) -> hud(g));
 		AttackEntityCallback.EVENT.register((gracz, swiat, reka, cel, trafienie) -> {
 			Minecraft mc = Minecraft.getInstance(); if (gracz == mc.player) Staty.atak(mc, cel);
@@ -48,6 +51,7 @@ public final class FHClient implements ClientModInitializer {
 			if (ekran instanceof PauseScreen && Screens.getButtons(ekran).size() > 1) dodajPrzycisk(mc, ekran);
 			else if (ekran instanceof TitleScreen) { if (Ustawienia.u.naszeMenu) mc.execute(() -> { if (mc.screen == ekran) mc.setScreen(new Glowny()); }); else Screens.getButtons(ekran).add(przycisk(mc, ekran, w - 84, 4, 80)); }
 			ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Kurtyna.rysuj(g, mc); });
+			if (ekran instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> p) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Nowe.rysuj(g, mc, p); });
 			if (Ustawienia.u.naszeMenu && ekran.getClass().getName().startsWith("net.minecraft.") && !(ekran instanceof TitleScreen) && (mc.level == null || ekran instanceof PauseScreen)) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> Glowny.naklejka(g, mc, e));
 		});
 		if (PROBA) try { Class.forName("app.fhclient.Proba").getDeclaredMethod("start").invoke(null); } catch (ReflectiveOperationException e) { LOG.info("Bez próby"); }
@@ -64,10 +68,14 @@ public final class FHClient implements ClientModInitializer {
 	}
 
 	private static void tick(Minecraft mc) {
-		Staty.tick(mc); Byty.tick(mc); Czas.tick();
+		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); pora(mc);
 		Ustawienia.odswiez();
-		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
+		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
 		while (edytor.consumeClick()) if (mc.screen == null) mc.setScreen(new EdytorHud(null));
+		while (mapa.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new MapaOkno(null));
+		while (shadery.consumeClick()) if (mc.screen == null) mc.setScreen(new Shadery(null));
+		while (punkt.consumeClick()) if (mc.screen == null && mc.player != null) { if (Punkty.l.size() < Punkty.MAKS) mc.setScreen(new PunktOkno(null, Punkty.nowy(mc), true)); else mc.player.displayClientMessage(Component.literal(Ustawienia.t("Masz już 20 punktów. Usuń któryś na mapie (N).", "You already have 20 points. Delete one on the map (N).")), true); }
+		while (stoper.consumeClick()) if (stoperOd < 0) stoperOd = System.currentTimeMillis(); else { stoperMa += System.currentTimeMillis() - stoperOd; stoperOd = -1; }
 		while (menu.consumeClick()) if (mc.screen == null) mc.setScreen(new Menu(null));
 		if (mc.player != null && Ustawienia.u.sprint && mc.screen == null) mc.options.keySprint.setDown(true);
 		if (mc.player != null && Ustawienia.u.skradanie && mc.screen == null) mc.options.keyShift.setDown(true);
@@ -76,23 +84,29 @@ public final class FHClient implements ClientModInitializer {
 		if (chce && fovPrzed < 0) { fovPrzed = mc.options.fov().get(); mc.options.fov().set(30); }
 		else if (!chce) oddal(mc);
 	}
+	/** Iris też ma okno shaderów pod O. Zostaje nasze, a Iris dalej da się przypisać w opcjach. */
+	private static void wolneO(Minecraft mc) { for (KeyMapping k : mc.options.keyMappings) if (k.getName().equals("iris.keybind.shaderPackSelection") && k.isDefault()) { k.setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN); KeyMapping.resetMapping(); } }
+	private static final long[] PORY = {0, 1000, 6000, 12700, 18000}; static long prawdziwa;
+	/** Pora dnia tylko na ekranie gracza. Świat i serwer mają swoją. */
+	private static void pora(Minecraft mc) { if (mc.level == null) return; long t = mc.level.getDayTime(); int p = Math.floorMod(Ustawienia.u.pora, 5); if (p == 0) { prawdziwa = t; return; } if (t % 24000 != PORY[p] && t % 24000 != PORY[p] + 1) prawdziwa = t; mc.level.getLevelData().setDayTime(t - Math.floorMod(t, 24000L) + PORY[p]); }
 	private static void oddal(Minecraft mc) { if (fovPrzed >= 0) { mc.options.fov().set(fovPrzed); fovPrzed = -1; } }
 
 	/** Pełna jasność: gra pokazuje jaskinie jak w dzień. wl = false na chwilę zapisu ustawień i po wyłączeniu. */
 	public static void jasnosc(net.minecraft.client.Options o, boolean wl) { if (Ustawienia.u.jasno) ((app.fhclient.mixin.OpcjaMixin) (Object) o.gamma()).fhclient$ustaw(wl ? 15.0 : Ustawienia.u.jasnoscPrzed); }
 
 	private static void hud(GuiGraphics g) { if (!PROBA) { rysujHud(g); return; } long t = System.nanoTime(); rysujHud(g); hudCzas += System.nanoTime() - t; hudKlatki++; }
-	private static Plotno HUD = new Plotno(); private static Modul postac; private static long zlozony; private static int szer, wys;
+	private static Plotno HUD = new Plotno(); private static final java.util.List<Modul> OSOBNO = new java.util.ArrayList<>(); private static long zlozony; private static int szer, wys;
 	private static void rysujHud(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return; if (mc.screen == null) Kurtyna.rysuj(g, mc);
 		Staty.klatka(mc); TestFps.klatka(mc); TestFps.pasek(g, mc); if (TestFps.chowaHud()) return;
 		if (mc.options.hideGui || mc.screen instanceof EdytorHud) return;
 		Ustawienia u = Ustawienia.u;
 		if (u.niskieHp && mc.player.getHealth() <= 6 && mc.player.isAlive()) ramka(g);
+		Punkty.rysuj(g, mc);
 		if (mc.getDebugOverlay().showDebugScreen()) return;
 		long teraz = System.nanoTime(); int w = g.guiWidth(), h = g.guiHeight();
-		if (teraz - zlozony > 16_000_000L || w != szer || h != wys) { zlozony = teraz; szer = w; wys = h; HUD = new Plotno(); postac = null; for (Modul m : Moduly.WSZYSTKIE) if (m.u().wl) { m.zloz(HUD, g, mc, false); if (m.id.equals("postac")) postac = m; } }
-		HUD.rysuj(g, mc); if (postac != null) postac.rysuj(g, mc, false);
+		if (teraz - zlozony > 16_000_000L || w != szer || h != wys) { zlozony = teraz; szer = w; wys = h; HUD = new Plotno(); OSOBNO.clear(); for (Modul m : Moduly.WSZYSTKIE) if (m.u().wl) { m.zloz(HUD, g, mc, false); if (m.osobno()) OSOBNO.add(m); } }
+		HUD.rysuj(g, mc); for (Modul m : OSOBNO) m.rysuj(g, mc, false);
 		if (!mc.options.getCameraType().isFirstPerson()) return;
 		int x = g.guiWidth() / 2, y = g.guiHeight() / 2;
 		celownik(g, x, y, u.celownik);
