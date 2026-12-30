@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
 public final class FHClient implements ClientModInitializer {
 	static final Logger LOG = LoggerFactory.getLogger("FH Client");
 	private static KeyMapping menu, zoom, edytor, mapa, punkt, shadery, stoper; static long stoperOd = -1, stoperMa;
-	private static int fovPrzed = -1; private static boolean poStarcie;
+	private static int fovPrzed = -1; private static boolean poStarcie, zLaunchera;
 	static final boolean PROBA = Boolean.getBoolean("fhclient.proba"); static long hudCzas; static int hudKlatki;
 
 	static String wersja() { return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("fhclient").orElseThrow().getMetadata().getVersion().getFriendlyString(); }
@@ -70,7 +70,8 @@ public final class FHClient implements ClientModInitializer {
 	private static void tick(Minecraft mc) {
 		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); pora(mc);
 		Ustawienia.odswiez();
-		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); Sceny.zLaunchera(mc); }
+		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
+		if (poStarcie && !zLaunchera && !Kurtyna.trwa()) { zLaunchera = true; Sceny.zLaunchera(mc); }
 		while (edytor.consumeClick()) if (mc.screen == null) mc.setScreen(new EdytorHud(null));
 		while (mapa.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new MapaOkno(null));
 		while (shadery.consumeClick()) if (mc.screen == null) mc.setScreen(new Shadery(null));
