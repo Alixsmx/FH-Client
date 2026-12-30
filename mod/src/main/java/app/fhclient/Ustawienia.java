@@ -55,7 +55,7 @@ public final class Ustawienia {
 	/** Styl HUD-u: kształt ramki, kolor tła i to, czy licznik FPS pokazuje szczyt. Te same nazwy zna launcher (HUD_OGOLNE). */
 	int ramkaStyl = 0, kolorTla = 0; boolean szczyt = true; double jasnoscPrzed = .5;
 	/** Ile najbliższych postaci rysować i z ilu bloków widać stojaki, ramki i leżące przedmioty. 0: bez limitu. */
-	int limitBytow = 100, zasiegOzdob = 48;
+	int limitBytow = 100, zasiegOzdob = 48; boolean szybkiHud = true;
 	/** Mapa zapisuje okolicę także wtedy, gdy minimapa jest schowana. */
 	boolean mapa = true, punkty = true, punktSmierci = true, noweRzeczy = true, uwagaNarzedzie = true; int mapaZoom = 2;
 	public boolean godzinaCzatu = false, bezDeszczu = false, bezOgnia = false;

@@ -37,7 +37,9 @@ public final class Punkty {
 	private static final Plotno P = new Plotno();
 
 	private static Path plik() { return Modrinth.GRA.resolve("config/fhclient-punkty").resolve(swiat + ".json"); }
-	static void tick() { if (Mapa.swiat.equals(swiat)) return; swiat = Mapa.swiat; l = new ArrayList<>(); if (swiat.isEmpty() || !Files.exists(plik())) return; try { List<Punkt> n = GSON.fromJson(Files.readString(plik()), new TypeToken<List<Punkt>>() { }.getType()); if (n != null) { n.removeIf(java.util.Objects::isNull); l = n; } } catch (Exception e) { FHClient.LOG.warn("Nie wczytano punktów", e); } }
+	/** Punkty w tym wymiarze, które widać na ekranie, odświeżane co tick. */
+	private static List<Punkt> tu = List.of();
+	static void tick() { if (Ustawienia.u.punkty && !l.isEmpty()) { List<Punkt> n = tutaj(); n.removeIf(p -> !p.wl || !p.ekran); tu = n; } else tu = List.of(); if (Mapa.swiat.equals(swiat)) return; swiat = Mapa.swiat; l = new ArrayList<>(); if (swiat.isEmpty() || !Files.exists(plik())) return; try { List<Punkt> n = GSON.fromJson(Files.readString(plik()), new TypeToken<List<Punkt>>() { }.getType()); if (n != null) { n.removeIf(java.util.Objects::isNull); l = n; } } catch (Exception e) { FHClient.LOG.warn("Nie wczytano punktów", e); } }
 	/** Cofa niezapisane zmiany punktu. */
 	static void wczytajPonownie() { swiat = ""; }
 	static void zapisz() { if (swiat.isEmpty()) return; try { Files.createDirectories(plik().getParent()); Files.writeString(plik(), GSON.toJson(l)); } catch (Exception e) { FHClient.LOG.warn("Nie zapisano punktów", e); } }
@@ -48,9 +50,14 @@ public final class Punkty {
 	static Punkt nowy(Minecraft mc) { Punkt p = new Punkt(); p.x = mc.player.getBlockX(); p.y = mc.player.getBlockY(); p.z = mc.player.getBlockZ(); p.wymiar = Mapa.wymiar; return p; }
 	static int metry(Minecraft mc, Punkt p) { return (int) Math.sqrt(mc.player.distanceToSqr(p.x + .5, p.y, p.z + .5)); }
 
+	/** Czy któryś punkt może teraz wypadać na ekranie. Słup światła jest wysoki, więc przy nim liczy się tylko kierunek w poziomie. */
+	static boolean naEkranie(Minecraft mc) {
+		if (tu.isEmpty()) return false; KameraMixin k = (KameraMixin) mc.gameRenderer.getMainCamera(); Vec3 o = k.fhclient$miejsce(); double yaw = Math.toRadians(k.fhclient$obrot()), pit = Math.toRadians(k.fhclient$pochylenie()), sx = -Math.sin(yaw), sz = Math.cos(yaw), cp = Math.cos(pit), sp = -Math.sin(pit);
+		for (Punkt p : tu) { double dx = p.x + .5 - o.x, dy = p.y + 1 - o.y, dz = p.z + .5 - o.z, w = Math.hypot(dx, dz); if (p.promien && (Math.abs(pit) > 1 || dx * sx + dz * sz > w * .3) || (dx * sx + dz * sz) * cp + dy * sp > Math.sqrt(w * w + dy * dy) * .42) return true; } return false;
+	}
 	/** Rysuje punkty na tle świata: liczymy, gdzie na ekranie wypada miejsce w świecie. */
 	static void rysuj(GuiGraphics g, Minecraft mc) {
-		if (!Ustawienia.u.punkty || l.isEmpty()) return; List<Punkt> t = tutaj(); if (t.isEmpty()) return;
+		List<Punkt> t = tu; if (t.isEmpty()) return;
 		KameraMixin k = (KameraMixin) mc.gameRenderer.getMainCamera(); Vec3 o = k.fhclient$miejsce(); double yaw = Math.toRadians(k.fhclient$obrot()), pit = Math.toRadians(k.fhclient$pochylenie()); int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight(); double f = h / 2.0 / Math.tan(Math.toRadians(fov) / 2), gs = mc.getWindow().getGuiScale();
 		double fx = -Math.sin(yaw) * Math.cos(pit), fy = -Math.sin(pit), fz = Math.cos(yaw) * Math.cos(pit), rx = -Math.cos(yaw), rz = -Math.sin(yaw), ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
 		P.czysc(); P.miejsce(0, 0, (float) (1 / gs)); List<Object[]> napisy = new ArrayList<>(); int j = Rys.piksele(mc);

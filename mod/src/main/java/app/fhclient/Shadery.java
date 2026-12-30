@@ -21,6 +21,9 @@ final class Shadery extends Okno {
 	private static Object iris(String m, Object... a) throws ReflectiveOperationException { return Class.forName("net.irisshaders.iris.Iris").getMethod(m).invoke(null, a); }
 	private static Object konf() throws ReflectiveOperationException { return iris("getIrisConfig"); }
 	static boolean wlaczone() { try { return (boolean) konf().getClass().getMethod("areShadersEnabled").invoke(konf()); } catch (ReflectiveOperationException e) { return false; } }
+	private static Object api; private static java.lang.reflect.Method wUzyciu;
+	/** Czy w tej chwili obraz rysuje shader. */
+	static boolean uzywane() { try { if (wUzyciu == null) { Class<?> k = Class.forName("net.irisshaders.iris.api.v0.IrisApi"); api = k.getMethod("getInstance").invoke(null); wUzyciu = k.getMethod("isShaderPackInUse"); } return (boolean) wUzyciu.invoke(api); } catch (ReflectiveOperationException e) { return true; } }
 	static String obecny() { try { return ((Optional<?>) konf().getClass().getMethod("getShaderPackName").invoke(konf())).map(Object::toString).orElse(""); } catch (ReflectiveOperationException e) { return ""; } }
 	/** nazwa null: bez zmiany paczki. */
 	static void ustaw(String nazwa, boolean wl) throws ReflectiveOperationException { Object k = konf(); if (nazwa != null) k.getClass().getMethod("setShaderPackName", String.class).invoke(k, nazwa); k.getClass().getMethod("setShadersEnabled", boolean.class).invoke(k, wl); k.getClass().getMethod("save").invoke(k); iris("reload"); }

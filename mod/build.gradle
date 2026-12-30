@@ -1,26 +1,27 @@
 // Jeden kod na wszystkie wersje: ./gradlew build -Pmc=1.21.1. Różnice między wersjami gry są tylko w warianty/.
 plugins { id 'net.fabricmc.fabric-loom-remap' version '1.20-SNAPSHOT' }
 
-// [Fabric API, najstarsza i najnowsza obsługiwana wersja gry]
+// [Fabric API, najstarsza i najnowsza obsługiwana wersja gry, Sodium]
 def WERSJE = [
-	'1.21.1' : ['0.116.19', '1.21', '1.21.1'],
-	'1.21.3' : ['0.114.1', '1.21.2', '1.21.3'],
-	'1.21.4' : ['0.119.4', '1.21.4', '1.21.4'],
-	'1.21.5' : ['0.128.2', '1.21.5', '1.21.5'],
-	'1.21.8' : ['0.136.1', '1.21.6', '1.21.8'],
-	'1.21.10': ['0.138.4', '1.21.9', '1.21.10'],
-	'1.21.11': ['0.141.7', '1.21.11', '1.21.11'],
+	'1.21.1' : ['0.116.19', '1.21', '1.21.1', '0.8.15'],
+	'1.21.3' : ['0.114.1', '1.21.2', '1.21.3', '0.6.13'],
+	'1.21.4' : ['0.119.4', '1.21.4', '1.21.4', '0.6.13'],
+	'1.21.5' : ['0.128.2', '1.21.5', '1.21.5', '0.6.13'],
+	'1.21.8' : ['0.136.1', '1.21.6', '1.21.8', '0.7.3'],
+	'1.21.10': ['0.138.4', '1.21.9', '1.21.10', '0.7.3'],
+	'1.21.11': ['0.141.7', '1.21.11', '1.21.11', '0.8.15'],
 ]
 def mcv = project.mc
-def (api, od, doo) = WERSJE[mcv]
+def (api, od, doo, sodium) = WERSJE[mcv]
 def nr = mcv.split('\\.')[2] as int
 version = project.findProperty('wersja') ?: '1.0.0'
 base { archivesName = "fhclient-$mcv" }
 
 sourceSets.main.java.srcDirs += [
 	"warianty/wejscie-${nr >= 9 ? 'nowe' : 'stare'}", "warianty/poza-${nr >= 6 ? 'nowa' : 'stara'}", "warianty/przerwa-${nr >= 2 ? 'nowa' : 'stara'}", "warianty/warstwa-${nr >= 6 ? 'nowa' : nr >= 2 ? 'srednia' : 'stara'}",
+	"warianty/kolejka-${nr >= 9 ? 'nowa' : 'stara'}", "warianty/widok-${sodium.split('\\.')[1]}", "warianty/hud-${nr >= 6 ? 'nowy' : nr == 5 ? 'brak' : 'stary'}",
 	"warianty/obraz-${nr >= 11 ? 'nowszy' : nr >= 6 ? 'nowy' : nr >= 2 ? 'sredni' : 'stary'}",
-]
+] + (nr < 11 ? ['warianty/mgla'] : []) + (nr < 5 ? ["warianty/hudgl-${nr >= 2 ? 4 : 1}"] : [])
 // Automatyczny spacer po grze ze zrzutami, tylko do testów: -Pproba
 if (project.hasProperty('proba')) {
 	sourceSets.main.java.srcDirs += ['src/proba/java', "src/film/${nr in 6..8 ? 'tak' : 'nie'}"]
@@ -31,12 +32,14 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation 'net.fabricmc:fabric-loader:0.20.1'
 	modImplementation "net.fabricmc.fabric-api:fabric-api:$api+$mcv"
+	// Tylko do kompilacji naszych poprawek. W grze Sodium jest osobnym modem i może go nie być.
+	modCompileOnly("maven.modrinth:sodium:mc$mcv-$sodium-fabric") { transitive = false }
 	// Ikony modów na Modrincie to pliki WebP, których Java sama nie czyta.
 	['imageio:imageio-webp', 'imageio:imageio-core', 'imageio:imageio-metadata', 'common:common-lang', 'common:common-io', 'common:common-image'].each { implementation(include("com.twelvemonkeys.$it:3.12.0")) }
 }
-repositories { mavenCentral() }
+repositories { mavenCentral(); maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } } }
 processResources {
-	def d = [wersja: version, od: od, doo: doo, dodatki: (nr >= 6 ? ', "WarstwaMixin"' : '') + (project.hasProperty('proba') ? ', "KlatkaMixin", "MyszMixin"' : '')]
+	def d = [wersja: version, od: od, doo: doo, dodatki: (nr >= 6 ? ', "WarstwaMixin", "HudMixin", "KsztaltyMixin"' : nr < 5 ? ', "CelMixin", "GuiMixin", "GuiZywoMixin", "HudMixin", "MieszanieMixin", "SiatkaMixin"' : '') + (nr < 11 ? ', "MglaMixin"' : '') + (nr >= 9 ? ', "PakietyMixin"' : '') + (project.hasProperty('proba') ? ', "KlatkaMixin", "MyszMixin"' : '')]
 	inputs.properties d
 	filesMatching(['fabric.mod.json', 'fhclient.mixins.json']) { expand d }
 }

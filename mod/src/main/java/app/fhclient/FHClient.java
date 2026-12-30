@@ -79,7 +79,7 @@ public final class FHClient implements ClientModInitializer {
 	private static Button przycisk(Minecraft mc, Screen e, String n, int x, int y, int w, java.util.function.Supplier<Screen> s) { return Button.builder(Component.literal(n), b -> mc.setScreen(s.get())).bounds(x, y, w, 20).build(); }
 
 	private static void tick(Minecraft mc) {
-		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); Uklady.tick(mc); Pomoc.tick(mc); pora(mc);
+		Staty.tick(mc); Byty.tick(mc); Teren.tick(); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); Uklady.tick(mc); Pomoc.tick(mc); pora(mc);
 		Ustawienia.odswiez();
 		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
 		if (poStarcie && !zLaunchera && !Kurtyna.trwa()) { zLaunchera = true; Sceny.zLaunchera(mc); }
@@ -107,15 +107,22 @@ public final class FHClient implements ClientModInitializer {
 	/** Pełna jasność: gra pokazuje jaskinie jak w dzień. wl = false na chwilę zapisu ustawień i po wyłączeniu. */
 	public static void jasnosc(net.minecraft.client.Options o, boolean wl) { if (Ustawienia.u.jasno) ((app.fhclient.mixin.OpcjaMixin) (Object) o.gamma()).fhclient$ustaw(wl ? 15.0 : Ustawienia.u.jasnoscPrzed); }
 
+	/** Raz na klatkę, zanim gra zacznie ją rysować. */
+	public static void klatka() { Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; Staty.klatka(mc); TestFps.klatka(mc); if (Sceny.trwa()) Sceny.klatka(mc); }
+	/** HUD odświeżamy rzadziej niż obraz tylko wtedy, gdy nic na nim nie musi iść równo z kamerą. */
+	static boolean spokojny(Minecraft mc) { return Ustawienia.u.szybkiHud && Ustawienia.u.bujanie == 0 && !Kurtyna.trwa() && !Czekanie.znika(); }
+	/** To, co musi iść równo z kamerą. */
+	static void naZywo(GuiGraphics g) { Minecraft mc = Minecraft.getInstance(); if (mc.player != null && !mc.options.hideGui && !Sceny.trwa() && !(mc.screen instanceof EdytorHud)) Punkty.rysuj(g, mc); }
+
 	private static void hud(GuiGraphics g) { if (!PROBA) { rysujHud(g); return; } long t = System.nanoTime(); rysujHud(g); hudCzas += System.nanoTime() - t; hudKlatki++; }
 	static Plotno HUD = new Plotno(); private static final java.util.List<Modul> OSOBNO = new java.util.ArrayList<>(); private static long zlozony; private static int szer, wys;
 	private static void rysujHud(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return; if (mc.screen == null) Kurtyna.rysuj(g, mc); Czekanie.znikaj(g, mc);
-		Staty.klatka(mc); TestFps.klatka(mc); TestFps.pasek(g, mc); if (Sceny.trwa()) { Sceny.klatka(mc); Sceny.pasek(g, mc); return; } if (TestFps.chowaHud()) return;
+		TestFps.pasek(g, mc); if (Sceny.trwa()) { Sceny.pasek(g, mc); return; } if (TestFps.chowaHud()) return;
 		if (mc.options.hideGui || mc.screen instanceof EdytorHud) return;
 		Ustawienia u = Ustawienia.u;
 		if (u.niskieHp && mc.player.getHealth() <= 6 && mc.player.isAlive()) ramka(g);
-		Punkty.rysuj(g, mc);
+		if (!HudPamiec.zapis) Punkty.rysuj(g, mc);
 		if (mc.getDebugOverlay().showDebugScreen()) return;
 		long teraz = System.nanoTime(); int w = g.guiWidth(), h = g.guiHeight();
 		if (teraz - zlozony > 33_000_000L || w != szer || h != wys) { zlozony = teraz; szer = w; wys = h; HUD = new Plotno(); OSOBNO.clear(); for (Modul m : Moduly.WSZYSTKIE) if (m.u().wl) { m.zloz(HUD, g, mc, false); if (m.osobno()) OSOBNO.add(m); } }

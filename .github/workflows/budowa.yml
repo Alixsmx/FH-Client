@@ -1,0 +1,15 @@
+# Sama kompilacja na wszystkich wersjach gry, do pracy nad kodem.
+name: Budowa
+on: { push: { branches: [budowa] } }
+concurrency: { group: budowa, cancel-in-progress: true }
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11"] } }
+    defaults: { run: { working-directory: mod } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21\n25" }
+      - run: |
+          set +e; chmod +x gradlew; ./gradlew build -Pproba -Pmc=${{ matrix.mc }} --console=plain > b.log 2>&1; grep -aE "error:|warning: |BUILD|went wrong|Could not|\.java:" -A3 b.log | cut -c1-260 | head -120; grep -q "BUILD SUCCESSFUL" b.log

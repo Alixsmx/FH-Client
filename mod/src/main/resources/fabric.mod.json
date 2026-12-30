@@ -8,6 +8,6 @@
   "icon": "assets/fhclient/icon.png",
   "environment": "client",
   "entrypoints": { "client": ["app.fhclient.FHClient"] },
-  "mixins": ["fhclient.mixins.json"],
+  "mixins": ["fhclient.mixins.json", "fhclient.sodium.mixins.json"],
   "depends": { "fabricloader": ">=0.16.0", "minecraft": ">=${od} <=${doo}", "java": ">=21", "fabric-api": "*" }
 }

@@ -29,6 +29,7 @@ final class Czekanie {
 	static void rysuj(GuiGraphics g, Minecraft mc, Screen e) {
 		long n = Zegar.ms(); if (n - ostatnio > 1500) { start = n; postep = 0; } float d = Math.max(0, Math.min(.05f, (n - ostatnio) / 1000f)); ostatnio = n; faza += d; postep += (.97f - postep) * d * .42f; znikaOd = -2; obraz(g, mc, e.getTitle().getString(), 1, Math.min(1, (n - start) / 260f));
 	}
+	static boolean znika() { return znikaOd != -1; }
 	/** Po wejściu do świata ten sam obraz rozpływa się nad grą. */
 	static void znikaj(GuiGraphics g, Minecraft mc) {
 		if (znikaOd == -1) return; long n = Zegar.ms(); if (znikaOd == -2) { if (n - ostatnio > 3000 || mc.screen != null) { if (n - ostatnio > 3000) znikaOd = -1; return; } znikaOd = n; } float q = (n - znikaOd) / 700f; if (q >= 1 || mc.screen != null) { znikaOd = -1; return; } float d = Math.max(0, Math.min(.05f, (n - ostatnio) / 1000f)); ostatnio = n; faza += d; postep = 1; obraz(g, mc, "", 1 - Zegar.plynnie(q), 1);
