@@ -226,3 +226,5 @@ textarea{font:inherit;color:#fff;background:var(--pole);border:0;padding:12px 14
 #gracz{height:32px;font-size:20px;gap:8px;padding:0 11px 0 5px}#gracz canvas{width:21px;height:21px}
 dialog form.nowy .koniec{position:sticky;bottom:-28px;background:var(--karta);padding:14px 0 4px;margin-bottom:-4px;z-index:1}
 .inspektor>.rosnie{flex:1 0 100%}.inspektor>.rosnie .cichy{max-width:80ch;margin-top:4px}dialog form.nowy .koniec{background:#18181b}
+
+.zestawy{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(196px,1fr);gap:8px;overflow:auto hidden;padding:3px 3px 12px;margin:14px -3px 6px;scroll-snap-type:x proximity}.zestawy button{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-content:start;text-align:left;background:var(--karta);padding:14px;scroll-snap-align:start;transition:translate .14s,background .14s}.zestawy button:hover{background:#26262c;translate:0 -2px}.zestawy .ik{color:var(--akcent);font-size:22px}.zestawy b{font:24px/1 Piksel}.zestawy small{grid-column:1/-1;color:var(--cichy)}.zestawy em{grid-column:1/-1;font:20px Piksel;color:#d2d2d8;margin-top:4px}

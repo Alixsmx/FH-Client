@@ -22,6 +22,9 @@ module.exports = async (url, o = {}) => {
   }
   if (u.host !== 'api.modrinth.com') return d('?', 404);
   const c = u.pathname.split('/').slice(2);
+  if (c[0] === 'version_files') { const w = {}; for (const h of JSON.parse(o.body).hashes) for (const m of MODY) for (const n of [1, 2]) if (sha(plik(`${m[1]}-${n}.jar`)) === h) w[h] = { id: `v${n}${m[0]}`, project_id: m[0], version_number: '1.' + n }; return d(w); }
+  if (c[0] === 'projects') return d(JSON.parse(u.searchParams.get('ids')).map(i => MODY.find(m => m[0] === i)).filter(Boolean).map(m => ({ id: m[0], title: m[2], slug: m[1], icon_url: null })));
+  if (c[0] === 'versions') return d(JSON.parse(u.searchParams.get('ids')).map(i => { const [, nr, id] = /^v(\d+)(.+)$/.exec(i), m = MODY.find(m => m[0] === id), n = `${m[1]}-${nr}.jar`; return { id: i, project_id: id, files: [{ url: 'https://cdn.modrinth.com/data/' + n, filename: n, size: 9, hashes: { sha1: 'x', sha512: sha(plik(n)) } }] }; }));
   if (c[0] === 'version_file') return d('brak', 404);
   if (c[0] === 'version' && c[1] !== 'pin') { const [, nr, id] = /^v(\d+)(.+)$/.exec(c[1]) ?? [], m = MODY.find(m => m[0] === id); if (!m) return d('brak', 404); const n = `${m[1]}-${nr}.jar`; return d({ id: c[1], project_id: id, version_number: '1.' + nr, game_versions: ['1.21.1', '1.21.11'], dependencies: [], files: [{ url: 'https://cdn.modrinth.com/data/' + n, filename: n, primary: true, hashes: { sha512: sha(plik(n)) } }] }); }
   if (c[0] === 'version') { const m = MODY.find(m => m[0] === 'AANobbMI'), n = 'sodium-pin.jar'; return d({ id: 'pin', project_id: m[0], version_number: 'pin', game_versions: ['1.21.1'], files: [{ url: 'https://cdn.modrinth.com/data/' + n, filename: n, primary: true, hashes: { sha512: sha(plik(n)) } }] }); }

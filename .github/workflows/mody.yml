@@ -2,7 +2,7 @@
 name: Mody
 on:
   workflow_dispatch:
-  push: { branches: [test], paths: ["launcher/rdzen.js", "launcher/zgodnosc.js", "launcher/test/zgodne.js", ".github/workflows/mody.yml"] }
+  push: { branches: [test, silnik], paths: ["launcher/rdzen.js", "launcher/zgodnosc.js", "launcher/ui/zestawy.js", "launcher/test/zgodne.js", ".github/workflows/mody.yml"] }
 jobs:
   mody:
     runs-on: ubuntu-latest
