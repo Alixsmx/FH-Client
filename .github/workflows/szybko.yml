@@ -22,7 +22,7 @@ jobs:
           mkdir -p run zrzuty; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:5\nlang:pl_pl\nguiScale:3\nnarrator:0\nmaxFps:60\nsoundCategory_master:0.0\n' > run/options.txt
           node ../launcher/test/paczka.js ${{ matrix.mc }}
           export LIBGL_ALWAYS_SOFTWARE=1 CI=true
-          (timeout 600 ./gradlew proba -Pproba -Psceny="$(cat ../.github/sceny)" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Pmc=${{ matrix.mc }} --console=plain 2>&1 || true) > gra.log
+          (timeout 600 ./gradlew proba -Pproba -Psceny="$(cat ../.github/sceny 2>/dev/null || echo start)" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Pmc=${{ matrix.mc }} --console=plain 2>&1 || true) > gra.log
           grep -aE 'FH-|Exception|Caused|at app\.fhclient' gra.log | cut -c1-260 | head -80
           i=100; for f in $(ls -tr run/screenshots/*.png); do cp "$f" "zrzuty/$i.png"; i=$((i+1)); done; cp run/crash-reports/* zrzuty/ 2>/dev/null || true; grep -a FH-ZRZUT gra.log | sed 's/.*FH-ZRZUT //' > zrzuty/nazwy.txt
           cd zrzuty; git init -qb z; git config user.name FH; git config user.email fh@users.noreply.github.com; git add -A; git commit -qm zrzuty; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" z:szybko-${{ matrix.mc }}

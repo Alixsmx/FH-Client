@@ -5,6 +5,9 @@ Klient Minecrafta z paczką modów na FPS-y, wbudowanym Modrinthem i własnym me
 **[Pobierz najnowszą wersję](https://github.com/Alixsmx/FH-Client/releases/latest)**
 
 ![Launcher](docs/launcher.png)
+![Menu główne](docs/gra.png)
+![Mapa i punkty](docs/mapa.png)
+![Menu pauzy](docs/pauza.png)
 ![Układanie HUD-u](docs/hud.png)
 ![Menu w grze](docs/menu.png)
 ![Serwery](docs/serwery.png)
