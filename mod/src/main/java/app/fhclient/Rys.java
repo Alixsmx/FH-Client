@@ -54,6 +54,11 @@ final class Rys {
 		return s.stripTrailing() + "…";
 	}
 
+	private static boolean klawisz(Minecraft mc, int a, int b) { long u = Ekran.uchwyt(mc); return org.lwjgl.glfw.GLFW.glfwGetKey(u, a) == 1 || org.lwjgl.glfw.GLFW.glfwGetKey(u, b) == 1; }
+	static boolean ctrl(Minecraft mc) { return klawisz(mc, 341, 345); }
+	static boolean shift(Minecraft mc) { return klawisz(mc, 340, 344); }
+	static boolean alt(Minecraft mc) { return klawisz(mc, 342, 346); }
+
 	/** Prostokąt ze schodkami na rogach, jak w Minecrafcie. r: przybliżona wielkość rogu, schodek ma 2 jednostki. */
 	void prost(int x, int y, int sz, int wy, int r, int k) {
 		int n = Math.min(r < 3 ? 0 : r < 9 ? 1 : r < 14 ? 2 : 3, Math.min(sz, wy) / 4);

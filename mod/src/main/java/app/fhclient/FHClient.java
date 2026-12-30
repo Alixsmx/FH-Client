@@ -41,7 +41,7 @@ public final class FHClient implements ClientModInitializer {
 		stoper = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.stoper", GLFW.GLFW_KEY_UNKNOWN)); Nowe.klawisz = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zaznacz", GLFW.GLFW_KEY_Y));
 
 		ClientTickEvents.END_CLIENT_TICK.register(FHClient::tick);
-		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Ustawienia.zapisz(); Czas.zapisz(); Mapa.koniec(); });
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Uklady.koniec(); Ustawienia.zapisz(); Czas.zapisz(); Mapa.koniec(); });
 		HudRenderCallback.EVENT.register((g, d) -> hud(g));
 		AttackEntityCallback.EVENT.register((gracz, swiat, reka, cel, trafienie) -> {
 			Minecraft mc = Minecraft.getInstance(); if (gracz == mc.player) Staty.atak(mc, cel);
@@ -51,6 +51,8 @@ public final class FHClient implements ClientModInitializer {
 			if (ekran instanceof PauseScreen && Screens.getButtons(ekran).size() > 1) dodajPrzycisk(mc, ekran);
 			else if (ekran instanceof TitleScreen) { if (Ustawienia.u.naszeMenu) mc.execute(() -> { if (mc.screen == ekran) mc.setScreen(new Glowny()); }); else Screens.getButtons(ekran).add(przycisk(mc, ekran, "FH Client", w - 84, 4, 80, () -> new Menu(ekran))); }
 			ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Kurtyna.rysuj(g, mc); });
+			if (ekran.getClass().getName().startsWith("net.minecraft.") && mc.level != null) { ScreenEvents.beforeRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Skala.przed(g, e); }); ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> Skala.po(g)); }
+			if (Ekran.czeka(ekran)) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Czekanie.rysuj(g, mc, e); });
 			if (ekran instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> p) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Nowe.rysuj(g, mc, p); });
 			if (Ustawienia.u.naszeMenu && ekran.getClass().getName().startsWith("net.minecraft.") && !(ekran instanceof TitleScreen) && (mc.level == null || ekran instanceof PauseScreen)) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> Glowny.naklejka(g, mc, e));
 		});
@@ -68,14 +70,14 @@ public final class FHClient implements ClientModInitializer {
 	private static Button przycisk(Minecraft mc, Screen e, String n, int x, int y, int w, java.util.function.Supplier<Screen> s) { return Button.builder(Component.literal(n), b -> mc.setScreen(s.get())).bounds(x, y, w, 20).build(); }
 
 	private static void tick(Minecraft mc) {
-		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); pora(mc);
+		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); Uklady.tick(mc); pora(mc);
 		Ustawienia.odswiez();
 		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
 		if (poStarcie && !zLaunchera && !Kurtyna.trwa()) { zLaunchera = true; Sceny.zLaunchera(mc); }
 		while (edytor.consumeClick()) if (mc.screen == null) mc.setScreen(new EdytorHud(null));
 		while (mapa.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new MapaOkno(null));
 		while (shadery.consumeClick()) if (mc.screen == null) mc.setScreen(new Shadery(null));
-		while (punkt.consumeClick()) if (mc.screen == null && mc.player != null) { if (Punkty.l.size() < Punkty.MAKS) mc.setScreen(new PunktOkno(null, Punkty.nowy(mc), true)); else mc.player.displayClientMessage(Component.literal(Ustawienia.t("Masz już 20 punktów. Usuń któryś na mapie (N).", "You already have 20 points. Delete one on the map (N).")), true); }
+		while (punkt.consumeClick()) if (mc.screen == null && mc.player != null) { if (Punkty.l.size() < Punkty.MAKS) mc.setScreen(new PunktOkno(null, Punkty.nowy(mc), true)); else mc.player.displayClientMessage(Component.literal(Ustawienia.t("Masz już 60 punktów. Usuń któryś na mapie (N).", "You already have 60 points. Delete one on the map (N).")), true); }
 		while (stoper.consumeClick()) if (stoperOd < 0) stoperOd = System.currentTimeMillis(); else { stoperMa += System.currentTimeMillis() - stoperOd; stoperOd = -1; }
 		while (menu.consumeClick()) if (mc.screen == null) mc.setScreen(new Menu(null));
 		if (mc.player != null && Ustawienia.u.sprint && mc.screen == null) mc.options.keySprint.setDown(true);
@@ -98,7 +100,7 @@ public final class FHClient implements ClientModInitializer {
 	private static void hud(GuiGraphics g) { if (!PROBA) { rysujHud(g); return; } long t = System.nanoTime(); rysujHud(g); hudCzas += System.nanoTime() - t; hudKlatki++; }
 	private static Plotno HUD = new Plotno(); private static final java.util.List<Modul> OSOBNO = new java.util.ArrayList<>(); private static long zlozony; private static int szer, wys;
 	private static void rysujHud(GuiGraphics g) {
-		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return; if (mc.screen == null) Kurtyna.rysuj(g, mc);
+		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return; if (mc.screen == null) Kurtyna.rysuj(g, mc); Czekanie.znikaj(g, mc);
 		Staty.klatka(mc); TestFps.klatka(mc); TestFps.pasek(g, mc); if (Sceny.trwa()) { Sceny.klatka(mc); Sceny.pasek(g, mc); return; } if (TestFps.chowaHud()) return;
 		if (mc.options.hideGui || mc.screen instanceof EdytorHud) return;
 		Ustawienia u = Ustawienia.u;
@@ -107,18 +109,20 @@ public final class FHClient implements ClientModInitializer {
 		if (mc.getDebugOverlay().showDebugScreen()) return;
 		long teraz = System.nanoTime(); int w = g.guiWidth(), h = g.guiHeight();
 		if (teraz - zlozony > 16_000_000L || w != szer || h != wys) { zlozony = teraz; szer = w; wys = h; HUD = new Plotno(); OSOBNO.clear(); for (Modul m : Moduly.WSZYSTKIE) if (m.u().wl) { m.zloz(HUD, g, mc, false); if (m.osobno()) OSOBNO.add(m); } }
-		HUD.rysuj(g, mc); for (Modul m : OSOBNO) m.rysuj(g, mc, false);
+		boolean buja = u.bujanie > 0; if (buja) { kolysz(mc, u.bujanie); Poza.start(g, bujX, bujY, 1); } HUD.rysuj(g, mc); for (Modul m : OSOBNO) if (m.widac(mc) > .5f) m.rysuj(g, mc, false); if (buja) Poza.koniec(g);
+		if (u.plynnyPasek) Skala.pasek(g, mc, slot(mc));
 		if (!mc.options.getCameraType().isFirstPerson()) return;
 		int x = g.guiWidth() / 2, y = g.guiHeight() / 2;
-		celownik(g, x, y, u.celownik);
+		Celownik.rysuj(g, mc);
 		if (u.znacznik && System.currentTimeMillis() - Staty.ostatnie < 180) for (int i = 4; i < 8; i++) for (int k = 0; k < 4; k++) { int a = k < 2 ? x - i : x + i - 1, b = (k & 1) == 0 ? y - i : y + i - 1; g.fill(a, b, a + 1, b + 1, 0xFFFFFFFF); }
 	}
 
-	static void celownik(GuiGraphics g, int x, int y, int typ) {
-		int k = Ustawienia.akcent(), d = Ustawienia.u.celownikWielkosc, p = Ustawienia.u.celownikPrzerwa;
-		if (typ == 1 || typ == 2) { if (typ == 1) g.fill(x, y, x + 1, y + 1, k); g.fill(x - p - d, y, x - p, y + 1, k); g.fill(x + p + 1, y, x + p + d + 1, y + 1, k); g.fill(x, y - p - d, x + 1, y - p, k); g.fill(x, y + p + 1, x + 1, y + p + d + 1, k); }
-		else if (typ == 3) g.fill(x - 1, y - 1, x + 2, y + 2, k);
-		else if (typ == 4) { int r = p + d; for (int a = 0; a < 48; a++) { int cx = x + (int) Math.round(Math.cos(a * Math.PI / 24) * r), cy = y + (int) Math.round(Math.sin(a * Math.PI / 24) * r); g.fill(cx, cy, cx + 1, cy + 1, k); } }
+	private static int slot(Minecraft mc) { return ((app.fhclient.mixin.PlecakMixin) mc.player.getInventory()).fhclient$pole(); }
+	private static float bujX, bujY, bujYaw, bujPit; private static long bujKiedy;
+	/** HUD zostaje odrobinę w tyle za ruchem kamery, jakby był wyświetlany w hełmie. */
+	private static void kolysz(Minecraft mc, int sila) {
+		long t = System.nanoTime(); float d = Math.min(.1f, (t - bujKiedy) / 1e9f), a = mc.player.getYRot(), b = mc.player.getXRot(), dx = net.minecraft.util.Mth.wrapDegrees(a - bujYaw), dy = b - bujPit; if (t - bujKiedy > 300_000_000L) dx = dy = 0; bujKiedy = t; bujYaw = a; bujPit = b;
+		float r = (float) Math.exp(-d * 9), m = sila * 1.6f; bujX = Math.max(-m, Math.min(m, (bujX - dx * sila * .05f) * r)); bujY = Math.max(-m, Math.min(m, (bujY - dy * sila * .05f) * r));
 	}
 
 	private static void ramka(GuiGraphics g) {

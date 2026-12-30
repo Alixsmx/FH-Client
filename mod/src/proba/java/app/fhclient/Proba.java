@@ -72,9 +72,9 @@ final class Proba {
 		if (t >= 262 && t < 262 + 7 * 30 && (t - 262) % 30 == 0) zrzut("menu");
 		if (t == 460) ((Menu) mc.screen).pokaz(0, Moduly.WSZYSTKIE.get(0));
 		if (t == 480) zrzut("modul");
-		if (t == 500) { EdytorHud e = new EdytorHud(null); mc.setScreen(e); e.pokaz(Moduly.WSZYSTKIE.get(1), false); }
+		if (t == 500) { EdytorHud e = new EdytorHud(null); mc.setScreen(e); e.pokaz(Moduly.WSZYSTKIE.get(1)); }
 		if (t == 520) zrzut("edytor");
-		if (t == 530) ((EdytorHud) mc.screen).pokaz(null, true);
+		if (t == 530) mc.setScreen(new DodajOkno(mc.screen, m -> { }));
 		if (t == 550) zrzut("lista");
 		if (t == 580) mc.setScreen(new PauseScreen(true));
 		if (t == 600) zrzut("pauza");

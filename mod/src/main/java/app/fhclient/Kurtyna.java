@@ -18,7 +18,7 @@ public final class Kurtyna {
 	public static boolean laduje(GuiGraphics g, Minecraft mc, float postep, boolean gotowe) {
 		float d = krok(); t = -1; float cel = gotowe ? 1.02f : Math.min(.96f, postep); float byl = poziom; poziom = Math.min(cel, poziom + Math.max(d * .25f, (cel - poziom) * Math.min(1, d * (gotowe ? 9 : 5))));
 		if (Zegar.stale >= 0) poziom = Math.min(gotowe ? 1.02f : .9f, byl + d * .35f); // w nagraniu gra wczytuje się w kilku klatkach, więc logo wypełnia się równo
-		P.czysc(); P.miejsce(0, 0, 1 / skala(mc)); int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight(); P.fill(0, 0, w, h, CZARNY); tlo(w, h, 0, 1); logo(w, h, poziom, 0, 1); P.rysuj(g, mc);
+		P.czysc(); P.miejsce(0, 0, 1 / skala(mc)); int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight(); P.fill(0, 0, w, h, CZARNY); gwiazdy(w, h, Math.min(1, faza)); tlo(w, h, 0, 1); logo(w, h, poziom, 0, 1); P.rysuj(g, mc);
 		return gotowe && poziom >= 1;
 	}
 	public static void odslon() { t = 0; poziom = 0; }
@@ -36,6 +36,14 @@ public final class Kurtyna {
 			}
 		}
 	}
+	/** Cyfry i procent z pikseli, bo podczas ładowania gra nie ma jeszcze czcionek. */
+	private static final String[] CYFRY = {"###|#.#|#.#|#.#|###", ".#.|##.|.#.|.#.|###", "###|..#|###|#..|###", "###|..#|.##|..#|###", "#.#|#.#|###|..#|..#", "###|#..|###|..#|###", "###|#..|###|#.#|###", "###|..#|.#.|.#.|.#.", "###|#.#|###|#.#|###", "###|#.#|###|..#|###", "#.#|..#|.#.|#..|#.#"};
+	private static void procent(float x, float y, int s, int ile, int k) { String n = ile + ":"; x -= n.length() * 4 * s / 2f; for (char c : n.toCharArray()) { String[] w = CYFRY[c - '0'].split("\\|"); for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (w[j].charAt(i) == '#') P.pole(x + i * s, y + j * s, x + i * s + s, y + j * s + s, k); x += 4 * s; } }
+	/** Gwiazdy, które mrugają, i czasem jedna spada. */
+	private static void gwiazdy(int w, int h, float a) {
+		float u = h / 540f; for (int i = 0; i < 90; i++) { float x = i * .7548777f % 1 * w, y = i * .5698403f % 1 * h * .7f, m = .35f + .65f * Math.abs((float) Math.sin(faza * (.5f + i % 7 * .17f) + i)); int s = Math.max(1, Math.round((i % 9 == 0 ? 2.4f : 1.2f) * u)); P.fill((int) x, (int) y, (int) x + s, (int) y + s, Litery.alfa(BIALY, m * .75f * a)); }
+		float q = faza % 3.4f / 3.4f; int nr = (int) (faza / 3.4f); if (q < .28f) { float z = q / .28f, x = (nr * .618f % 1 * .6f + .3f) * w - z * 240 * u, y = (nr * .37f % 1 * .22f + .06f) * h + z * 110 * u; for (int i = 0; i < 26; i++) { int s = Math.max(1, Math.round(1.6f * u)); P.fill((int) (x + i * 4 * u), (int) (y - i * 1.8f * u), (int) (x + i * 4 * u) + s, (int) (y - i * 1.8f * u) + s, Litery.alfa(BIALY, a * (1 - i / 26f) * (1 - z))); } }
+	}
 	/** Logo na środku. rozjazd w pikselach: F jedzie w górę, H w dół. */
 	private static void logo(int w, int h, float ile, float rozjazd, float a) {
 		float u = h / 540f, s = 96 * u / Litery.WYS, x = w / 2f - Litery.SZER * s / 2, y = h * (.37f + .13f * Zegar.plynnie((t - .1f) / .6f)) - Litery.WYS * s / 2, dol = y + Litery.WYS * s; float py = dol - (Litery.WYS * s + 6 * u) * ile;
@@ -43,7 +51,7 @@ public final class Kurtyna {
 		Litery.litera(P, Litery.F, x - rozjazd * .3f, y - rozjazd, s, 0xFF2B2B31, BIALY, f); Litery.litera(P, Litery.H, x + rozjazd * .3f, y + rozjazd, s, 0xFF2B2B31, BIALY, f);
 		if (a <= .02f) return; int q = Math.max(1, Math.round(2 * u));
 		Litery.napis(P, Litery.KLIENT, w / 2f, dol + 16 * u, q, Litery.alfa(0xFFE4E4E8, a)); Litery.napis(P, Litery.MOJANG, w / 2f, h - 26 * u, Math.max(1, Math.round(u)), Litery.alfa(0xFFB4B4BC, a));
-		int sz = Math.round(150 * u * (.2f + .8f * a)), ly = Math.round(dol + 52 * u), g = Math.max(1, Math.round(2 * u)); P.fill(w / 2 - sz / 2, ly, w / 2 + sz / 2, ly + g, Litery.alfa(0xFF303036, a)); P.fill(w / 2 - sz / 2, ly, w / 2 - sz / 2 + Math.round(sz * Math.min(1, ile)), ly + g, Litery.alfa(BIALY, a));
+		float sz = 190 * u * (.2f + .8f * a); Czekanie.pasek(P, w / 2f - sz / 2, dol + 62 * u, sz, u, Math.min(1, ile), faza, a); procent(w / 2f, dol + 72 * u, Math.max(1, Math.round(1.5f * u)), Math.round(Math.min(1, Math.max(0, ile)) * 100), Litery.alfa(0xFFB4B4BC, a));
 	}
 
 	/** Skośna krawędź: od lewego dołu do prawej góry, lekko pofalowana. */
@@ -61,7 +69,7 @@ public final class Kurtyna {
 		if (t < 0) return; t += krok(); if (t > 2.1f) { t = -1; ostatnio = 0; return; }
 		P.czysc(); P.miejsce(0, 0, 1 / skala(mc)); int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
 		float opad = Zegar.plynnie(t / .75f), cien = Zegar.plynnie((t - .84f) / 1.05f) * 1.3f, przod = Zegar.plynnie((t - .72f) / 1.05f) * 1.3f;
-		if (przod <= 0) { P.fill(0, 0, w, h, CZARNY); tlo(w, h, opad, 1); }
+		if (przod <= 0) { P.fill(0, 0, w, h, CZARNY); gwiazdy(w, h, 1 - opad); tlo(w, h, opad, 1); }
 		else { if (cien < 1.25f) polowki(w, h, cien, SZARY, 0x66FFFFFF); polowki(w, h, przod, CZARNY, BIALY); }
 		// Rozcięcie: biała kreska przebiega wzdłuż przyszłej krawędzi.
 		float c = Zegar.plynnie((t - .42f) / .34f); if (c > 0 && przod <= 0) { int kol = Math.max(2, Math.round(3 * h / 540f)), gr = Math.max(1, Math.round(2 * h / 540f)); for (int x = 0; x < w * c; x += kol) { int y = Math.round(brzeg(x, w, h, 0)); P.fill(x, y - gr, x + kol, y + gr, BIALY); } }

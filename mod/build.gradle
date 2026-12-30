@@ -31,7 +31,10 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation 'net.fabricmc:fabric-loader:0.20.1'
 	modImplementation "net.fabricmc.fabric-api:fabric-api:$api+$mcv"
+	// Ikony modów na Modrincie to pliki WebP, których Java sama nie czyta.
+	['imageio:imageio-webp', 'imageio:imageio-core', 'imageio:imageio-metadata', 'common:common-lang', 'common:common-io', 'common:common-image'].each { implementation(include("com.twelvemonkeys.$it:3.12.0")) }
 }
+repositories { mavenCentral() }
 processResources {
 	def d = [wersja: version, od: od, doo: doo, dodatki: (nr >= 6 ? ', "WarstwaMixin"' : '') + (project.hasProperty('proba') ? ', "KlatkaMixin", "MyszMixin"' : '')]
 	inputs.properties d

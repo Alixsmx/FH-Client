@@ -11,5 +11,5 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(Minecraft.class)
 abstract class EkranMixin {
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
-	private Screen fhclient$tytul(Screen e) { return Glowny.zamiast(e); }
+	private Screen fhclient$tytul(Screen e) { Screen n = Glowny.zamiast(e); app.fhclient.Skala.dla((Minecraft) (Object) this, n); return n; }
 }

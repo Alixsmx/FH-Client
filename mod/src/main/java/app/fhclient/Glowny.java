@@ -61,7 +61,7 @@ public final class Glowny extends Okno {
 	private void pozycja(String ikona, String nazwa, int x, int y, int w, int h, boolean glowny, Runnable akcja) { if (wybrany == kolejne.size()) r.prost(x - 3, y - 3, w + 6, h + 6, 9, BIALY); kolejne.add(akcja); guzik(ikona, nazwa, x, y, w, h, glowny, akcja); }
 
 	@Override void rysuj() {
-		int kolor = Ustawienia.akcent(), w0 = 286, x0 = Math.max(24, r.w / 16), y0 = Math.max(96, r.h / 2 - 96); GuiGraphics g = r.g; kolejne.clear();
+		int kolor = Ustawienia.akcent(), w0 = 286, x0 = Math.max(24, r.w / 16), y0 = Math.max(96, r.h / 2 - 76); GuiGraphics g = r.g; kolejne.clear();
 		for (int i = 0; i < 14; i++) g.fill(0, 0, (x0 + w0 + 130) * (14 - i) / 14, r.h, 0x0E000000); Swieta.rysuj(g, r.w, r.h);
 		// Znak FH jest rysowany z figur, więc jest ostry w każdej rozdzielczości.
 		PLOTNO.czysc(); PLOTNO.miejsce(0, 0, 1 / (float) minecraft.getWindow().getGuiScale()); float s = 58f * r.p / Litery.WYS; int lx = x0 * r.p, ly = (y0 - 84) * r.p; for (float[] q : new float[][]{Litery.F, Litery.H}) { Litery.litera(PLOTNO, q, lx + 2 * r.p, ly + 3 * r.p, s, 0, 0x90000000, null); Litery.litera(PLOTNO, q, lx, ly, s, 0, BIALY, null); } r.wGrze(() -> PLOTNO.rysuj(g, minecraft));
@@ -69,8 +69,6 @@ public final class Glowny extends Okno {
 		int p2 = (w0 - 8) / 2; pozycja(Ikony.PLAY, t("Tryb jednoosobowy", "Singleplayer"), x0, y0, w0, 46, true, () -> minecraft.setScreen(new SelectWorldScreen(this))); pozycja(Ikony.GLOBE, t("Tryb wieloosobowy", "Multiplayer"), x0, y0 + 54, w0, 42, false, () -> minecraft.setScreen(new JoinMultiplayerScreen(this)));
 		pozycja(Ikony.PUZZLE_PIECE, t("Mody", "Mods"), x0, y0 + 104, p2, 42, false, () -> minecraft.setScreen(new MenuMody(this, "mod"))); pozycja(Ikony.SLIDERS_HORIZONTAL, "FH Client", x0 + p2 + 8, y0 + 104, p2, 42, false, () -> minecraft.setScreen(new Menu(this)));
 		pozycja(Ikony.GEAR_SIX, t("Ustawienia", "Options"), x0, y0 + 154, p2, 42, false, () -> minecraft.setScreen(new OptionsScreen(this, minecraft.options))); pozycja(Ikony.POWER, t("Wyjdź", "Quit"), x0 + p2 + 8, y0 + 154, p2, 42, false, minecraft::stop);
-		Object[][] m = {{Ikony.LAYOUT, t("Układ HUD-u", "Arrange HUD"), (Runnable) () -> minecraft.setScreen(new EdytorHud(this))}, {Ikony.SPARKLE, t("Shadery", "Shaders"), (Runnable) () -> minecraft.setScreen(new Shadery(this))}, {Ikony.GAUGE, t("Test FPS", "FPS test"), (Runnable) () -> minecraft.setScreen(new TestOkno(this))}, {Ikony.TROPHY, t("Ranking FPS", "FPS ranking"), (Runnable) () -> minecraft.setScreen(new Ranking(this))}, {Ikony.PERSON, t("Profil", "Profile"), (Runnable) () -> minecraft.setScreen(new Profil(this))}};
-		for (int i = 0; i < m.length; i++) ikonka((String) m[i][0], (String) m[i][1], x0 + i * 46, y0 + 206, 38, false, (Runnable) m[i][2]);
 		gracz(); if (r.w > 700) karty();
 		r.gruby("FH Client " + FHClient.wersja(), x0, r.h - 27, BIALY); r.tekst("Minecraft " + Nazwy.wersja() + ", Fabric", x0, r.h - 14, CICHY); String n = t("Nieoficjalny klient. Nie jest produktem Mojang ani Microsoft.", "Unofficial client. Not a Mojang or Microsoft product."); if (r.w > 760) r.tekst(n, r.w - 24 - r.szer(n), r.h - 14, 0x88FFFFFF);
 	}
@@ -79,6 +77,9 @@ public final class Glowny extends Okno {
 	private void gracz() {
 		String n = minecraft.getUser().getName(), c = Czas.opis(Czas.razem()) + t(" w kliencie", " in client"); int w = Math.max(r.szerG(n), r.szer(c)) + 84, x = r.w - w - 24, y = 20; boolean nad = strefa(x, y, w, 48, () -> minecraft.setScreen(new Profil(this))); float m = ruch("gracz", nad);
 		r.ramka(x, y, w, 48, 9, Rys.miks(0xE6101012, 0xF22A2A30, m), Rys.miks(0xFF4A4A52, BIALY, m)); r.wGrze(() -> Glowa.rysuj(r.g, minecraft, r.gra(x + 9), r.gra(y + 9), Math.max(8, r.gra(30)))); r.gruby(n, x + 49, y + 17, BIALY); r.tekst(c, x + 49, y + 32, CICHY); r.ikona(Ikony.CARET_RIGHT, x + w - 14, y + 24, Rys.miks(CICHY, BIALY, m));
+		// Skróty stoją w jednym rzędzie z profilem.
+		Object[][] k = {{Ikony.PUZZLE_PIECE, t("Mody i dodatki", "Mods and add-ons"), (Runnable) () -> minecraft.setScreen(new MenuMody(this, "mod"))}, {Ikony.SPARKLE, t("Shadery", "Shaders"), (Runnable) () -> minecraft.setScreen(new Shadery(this))}, {Ikony.LAYOUT, t("Układ HUD-u", "Arrange HUD"), (Runnable) () -> minecraft.setScreen(new EdytorHud(this))}, {Ikony.CROSSHAIR, t("Celownik", "Crosshair"), (Runnable) () -> minecraft.setScreen(new CelownikOkno(this, Ustawienia.u.celownik > Celownik.GOTOWYCH ? Ustawienia.u.celownik - 7 : -1))}, {Ikony.GAUGE, t("Test FPS", "FPS test"), (Runnable) () -> minecraft.setScreen(new TestOkno(this))}, {Ikony.TROPHY, t("Ranking FPS", "FPS ranking"), (Runnable) () -> minecraft.setScreen(new Ranking(this))}};
+		for (int i = 0; i < k.length; i++) ikonka((String) k[i][0], (String) k[i][1], x - (k.length - i) * 54, y, 48, false, (Runnable) k[i][2]);
 	}
 	private void karty() {
 		int w = 236, x = r.w - w - 24, y = r.h - 40; Czas.Suma s = Czas.suma;

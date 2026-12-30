@@ -29,4 +29,6 @@ abstract class Ekran extends Screen {
 
 	static KeyMapping skrot(String nazwa, int kod) { return new KeyMapping(nazwa, kod, KeyMapping.Category.MISC); }
 	static long uchwyt(Minecraft mc) { return mc.getWindow().handle(); }
+	/** Okna, na których gracz tylko czeka: wczytywanie świata i łączenie. */
+	static boolean czeka(Screen s) { return s instanceof net.minecraft.client.gui.screens.LevelLoadingScreen || s instanceof net.minecraft.client.gui.screens.ProgressScreen || s instanceof net.minecraft.client.gui.screens.GenericMessageScreen; }
 }
