@@ -10,6 +10,8 @@ const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', '
 const WYCOFANE = { veinminer: /^(veinminer|silk)/i, 'sodium-extra': /^sodium-extra/i };
 /** Potrzebne tylko razem z czymś w podanym folderze. Bez tego śpią: plik zostaje, ale gra go nie wczytuje i nie traci na niego FPS-ów. */
 const SPIOCHY = [[/^iris/i, 'shaderpacks'], [/^entity_?texture_?features/i, 'resourcepacks']];
+/** Tu Iris prosi o Sodium, z którym MoreCulling wywraca grę. Bierzemy nowsze, sprawdzone w grze razem z Irisem. */
+const SODIUM = { '1.21.2': 'mc1.21.3-0.6.8-fabric', '1.21.3': 'mc1.21.3-0.6.8-fabric' };
 // Tylko tam, gdzie sprawdziliśmy je w grze: ebe-newer na 1.21.5 wywraca Minecrafta, a na 1.21.4 daje 37% FPS przy skrzyniach.
 const TYLKO = { 'better-block-entities': /^1\.21(\.([16789]|10|11))?$/, 'ebe-newer': /^1\.21\.4$/, 'particle-core': /^1\.21(\.\d+)?$/ };
 // Te same mody na innych platformach. Czego autor nie wydał, to po prostu pomijamy.
@@ -311,7 +313,10 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       if (stary && stary.plik !== nazwa) for (const k of ['', '.disabled']) await fsp.rm(path.join(f, stary.plik + k), { force: true });
       s = spis(id); s[w.project_id] = { typ, plik: nazwa, wersja: w.id, numer: w.version_number, tytul: info.title, ikona: info.icon_url, slug: info.slug, ...(dokladna && { przez: dokladna.przez }) }; zapiszSpis(id, s);
     }
-    for (const d of w.dependencies ?? []) if (d.dependency_type === 'required' && d.project_id) await instaluj(id, d.project_id, 'mod', odwiedzone, d.version_id ? { wersja: d.version_id, przez: w.project_id } : null);
+    for (const d of w.dependencies ?? []) if (d.dependency_type === 'required' && d.project_id) {
+      let v = d.version_id; if (v && d.project_id === 'AANobbMI' && plat(p) === 'fabric' && SODIUM[p.mc]) v = (await json(`${MODRINTH}/project/sodium/version/${SODIUM[p.mc]}`).catch(() => null))?.id ?? v;
+      await instaluj(id, d.project_id, 'mod', odwiedzone, v ? { wersja: v, przez: w.project_id } : null);
+    }
   }
 
   // ── Pliki w profilu (też te dodane ręcznie) ──
