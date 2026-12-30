@@ -10,6 +10,8 @@ const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', '
 const WYCOFANE = { veinminer: /^(veinminer|silk)/i, 'sodium-extra': /^sodium-extra/i };
 /** Potrzebne tylko razem z czymś w podanym folderze. Bez tego śpią: plik zostaje, ale gra go nie wczytuje i nie traci na niego FPS-ów. */
 const SPIOCHY = [[/^iris/i, 'shaderpacks'], [/^entity_?texture_?features/i, 'resourcepacks']];
+/** Test do rankingu jest u każdego taki sam: najszybsza wersja gry z menu FH i 8 chunków. Te same liczby ma mod (Sceny.java). */
+const TEST = { mc: '1.21.4', chunki: 8 };
 /** Tu Iris prosi o Sodium, z którym MoreCulling wywraca grę. Bierzemy nowsze, sprawdzone w grze razem z Irisem. */
 const SODIUM = { '1.21.2': 'mc1.21.3-0.6.8-fabric', '1.21.3': 'mc1.21.3-0.6.8-fabric' };
 // Tylko tam, gdzie sprawdziliśmy je w grze: ebe-newer na 1.21.5 wywraca Minecrafta, a na 1.21.4 daje 37% FPS przy skrzyniach.
@@ -70,14 +72,14 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     } catch (e) { const w = czytaj(kopia, null); if (w) return w; throw e; }
   }
 
-  async function utworz({ nazwa, mc, platforma, fabric = true, tryb = 'pvp', ram = 4096, fps = true, goly = false }) {
+  async function utworz({ nazwa, mc, platforma, fabric = true, tryb = 'pvp', ram = 4096, fps = true, goly = false, opcje = {} }) {
     platforma ??= fabric ? 'fabric' : 'vanilla'; if (!['fabric', 'quilt', 'neoforge', 'forge', 'vanilla'].includes(platforma)) throw new Error('Nieznana platforma'); fabric = FABRICOWE.has(platforma); const zMod = platforma !== 'vanilla';
     nazwa = String(nazwa || '').trim().slice(0, 40) || 'FH ' + mc;
     if (!/^[\w.+ -]{1,60}$/.test(mc)) throw new Error('Zła wersja gry');
     const id = crypto.randomBytes(6).toString('hex'), p = { id, nazwa, mc, fabric, platforma, ram, tryb, utworzony: Date.now(), grany: 0, paczka: zMod && !!fps, mialPaczke: [] };
     if (zMod) p.loader = await loader(mc, platforma);
     const d = gdzie(id); for (const f of Object.values(FOLDERY)) fs.mkdirSync(path.join(d, f), { recursive: true });
-    fs.writeFileSync(path.join(d, 'options.txt'), Object.entries({ maxFps: 260, enableVsync: false, lang: 'pl_pl', ...TRYBY[tryb] }).map(([k, v]) => `${k}:${v}`).join('\n') + '\n');
+    fs.writeFileSync(path.join(d, 'options.txt'), Object.entries({ maxFps: 260, enableVsync: false, lang: 'pl_pl', ...TRYBY[tryb], ...opcje }).map(([k, v]) => `${k}:${v}`).join('\n') + '\n');
     try { fs.copyFileSync(path.join(minecraft, 'servers.dat'), path.join(d, 'servers.dat')); } catch {}
     zapisz(PLIK, [...profile(), p]);
     const brak = zMod && !goly ? await dolozPaczke(id, fps ? PACZKI[platforma] : fabric ? ['fabric-api'] : []) : [];
@@ -105,9 +107,14 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     w.dzis = w.dni[dzis] ?? 0; return w;
   }
   const testy = () => profile().flatMap(p => (czytaj(path.join(gdzie(p.id), 'config', 'fhclient-test.json'), {}).l ?? []).map(w => ({ ...w, profil: p.nazwa, id: p.id }))).sort((a, b) => b.kiedy - a.kiedy);
-  const ranking = async () => { for (const u of RANKING) try { return (await (await zapytaj(u, { czas: 12000 })).json()).lista ?? []; } catch (e) { if (u === RANKING.at(-1)) throw e; } };
+  /** Tylko wyniki z obecnego testu. Dawne, z 12 chunków i różnych wersji gry, nie dają się z nimi porównać. */
+  const zTestu = l => (l ?? []).filter(x => x.mc === `${TEST.mc}/${TEST.chunki}`).map(x => ({ ...x, mc: TEST.mc }));
+  const ranking = async () => { for (const u of RANKING) try { return zTestu((await (await zapytaj(u, { czas: 12000 })).json()).lista); } catch (e) { if (u === RANKING.at(-1)) throw e; } };
   /** Profil z samym Fabric API: pokazuje, ile FPS ma Minecraft bez modów na tym komputerze. */
-  async function zwyklyProfil(mc) { const p = profile().find(p => p.czysty && p.mc === mc); if (p) return p.id; const n = await utworz({ nazwa: 'Zwykły ' + mc, mc, fps: false, tryb: 'pvp' }); zmien(n.profil.id, { czysty: true }); return n.profil.id; }
+  const DO_TESTU = { onboardAccessibility: false, tutorialStep: 'none', pauseOnLostFocus: false }; // test ma się zacząć sam, też przy pierwszym włączeniu profilu
+  async function zwyklyProfil(mc = TEST.mc) { const p = profile().find(p => p.czysty && p.mc === mc); if (p) return p.id; const n = await utworz({ nazwa: 'Zwykły ' + mc, mc, fps: false, tryb: 'fps', opcje: DO_TESTU }); zmien(n.profil.id, { czysty: true }); return n.profil.id; }
+  /** Osobny profil do testu: zawsze ta sama wersja i sama paczka FPS, więc mody i ustawienia gracza nie zmieniają wyniku. Kto go nie ma, temu pobiera się sam. */
+  async function testowyProfil() { let p = profile().find(p => p.test && p.mc === TEST.mc); if (!p) { ({ profil: p } = await utworz({ nazwa: 'Test FPS', mc: TEST.mc, tryb: 'fps', opcje: DO_TESTU })); p = zmien(p.id, { test: true }); } if (!p.maks) await maks(p.id, true); postep(null); return p.id; }
   const testPrzyStarcie = id => { const f = path.join(gdzie(id), 'config', 'fhclient-autotest'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, String(Date.now())); };
 
   // ── Szukanie skinów po opisie, np. „dark” ──
@@ -171,7 +178,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     for (const [i, x] of jest.entries()) { const n = x.split('|').find(n => s.some(m => m.slug === n)); if (n === 'sodium' && iris) continue; /* wersję Sodium wybiera Iris */ postep({ tekst: 'Naprawiam: ' + n, ile: i / jest.length }); await instaluj(id, n, 'mod').catch(() => {}); }
     const po = spis(id); for (const m of zawartosc(id)) if (!m.wlaczony && m.typ === 'mod' && jest.some(x => x.split('|').includes(po[m.projekt]?.slug)) && !(maks && MAKS_BEZ.test(m.plik))) await przelacz(id, 'mod', m.plik, true);
     if (maks) { // świeżo pobrany Iris ma zostać wyłączony, dopóki działa MAX FPS
-      for (const m of wlaczoneMody(id)) if (MAKS_BEZ.test(m.plik)) await przelacz(id, 'mod', m.plik, false);
+      for (const m of wlaczoneMody(id)) if (MAKS_BEZ.test(m.plik) && !potrzebny(id, m)) await przelacz(id, 'mod', m.plik, false);
       const f = path.join(gdzie(id), 'fh-przed-maks.json'), k = czytaj(f, { pliki: {} }); zapisz(f, { ...k, mody: zawartosc(id).filter(m => !m.wlaczony && MAKS_BEZ.test(m.plik)).map(m => m.plik) });
     }
     return pogodz(id);
@@ -188,10 +195,12 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     if (p.paczka) await dolozPaczke(id, PACZKI[plat(p)] ?? []); await wylaczone(id); await spiochy(id); return uwagi;
   }
   const cosJest = (id, folder) => { try { return fs.readdirSync(path.join(gdzie(id), folder), { withFileTypes: true }).some(x => x.isDirectory() || /\.zip$/i.test(x.name)); } catch { return false; } };
+  /** Inny włączony mod nie ruszy bez tego, więc nie wolno go wyłączyć. */
+  const potrzebny = (id, x) => { const ja = opis(path.join(gdzie(id), 'mods', x.plik + (x.wlaczony ? '' : '.disabled')))?.id; return !!ja && wlaczoneMody(id).some(y => y.plik !== x.plik && ja in (opis(y.sciezka)?.depends ?? {})); };
   /** Iris bez żadnego shadera i podobne mody zasypiają, a budzą się, gdy pojawi się coś dla nich. Tego, co gracz przełączył sam, nie ruszamy. */
   async function spiochy(id) {
     const p = profil(id), spia = new Set(p.spia ?? []); if (!p.paczka || p.maks) return;
-    for (const [n, [re, folder]] of SPIOCHY.entries()) { if (p.recznie?.includes(n)) continue; const cos = cosJest(id, folder); for (const x of zawartosc(id)) if (x.typ === 'mod' && re.test(x.plik) && x.wlaczony !== cos && (!cos || spia.has(n))) { await przelacz(id, 'mod', x.plik, cos); if (cos) spia.delete(n); else spia.add(n); } }
+    for (const [n, [re, folder]] of SPIOCHY.entries()) { if (p.recznie?.includes(n)) continue; for (const x of zawartosc(id)) { if (x.typ !== 'mod' || !re.test(x.plik)) continue; const cos = cosJest(id, folder) || potrzebny(id, x); if (x.wlaczony === cos || cos && !spia.has(n)) continue; await przelacz(id, 'mod', x.plik, cos); if (cos) spia.delete(n); else spia.add(n); } }
     zmien(id, { spia: [...spia] });
   }
   const recznie = async (id, typ, plik, wl) => { await przelacz(id, typ, plik, wl); const n = SPIOCHY.findIndex(([re]) => re.test(plik)); if (typ !== 'mod' || n < 0) return; const p = profil(id); zmien(id, { spia: (p.spia ?? []).filter(x => x !== n), recznie: [...new Set([...p.recznie ?? [], n])] }); };
@@ -218,7 +227,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       const k = { pliki: {}, mody: [] }; for (const n of PLIKI) try { k.pliki[n] = fs.readFileSync(path.join(d, n), 'utf8'); } catch { k.pliki[n] = null; }
       const o = (k.pliki['options.txt'] ?? '').split(/\r?\n/).filter(Boolean), nowe = { ...MAKS_OPCJE }; const w = o.map(l => { const i = l.indexOf(':'), n = l.slice(0, i); if (!(n in nowe)) return l; const x = `${n}:${nowe[n]}`; delete nowe[n]; return x; });
       const scal = (a, b) => { const r = { ...a }; for (const [x, y] of Object.entries(b)) r[x] = y && typeof y === 'object' ? scal(r[x] ?? {}, y) : y; return r; };
-      for (const x of zawartosc(id)) if (x.typ === 'mod' && x.wlaczony && MAKS_BEZ.test(x.plik)) { await przelacz(id, 'mod', x.plik, false); k.mody.push(x.plik); }
+      for (const x of zawartosc(id)) if (x.typ === 'mod' && x.wlaczony && MAKS_BEZ.test(x.plik) && !potrzebny(id, x)) { await przelacz(id, 'mod', x.plik, false); k.mody.push(x.plik); }
       zapisz(kopia, k); fs.writeFileSync(path.join(d, 'options.txt'), [...w, ...Object.entries(nowe).map(([a, b]) => `${a}:${b}`)].join('\n') + '\n');
       zapisz(path.join(d, PLIKI[1]), scal(czytaj(path.join(d, PLIKI[1]), {}), MAKS_SODIUM)); if (p.fabric) { zapisz(kopia, { ...k, deszcz: !hud(id).bezDeszczu }); zapiszHud(id, {}, { bezDeszczu: true }); }
     } else {
@@ -475,6 +484,6 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
   async function przedStartem(id) { const naprawione = await uzupelnij(id), p = profil(id), uwagi = [...naprawione, ...p.fabric ? await pogodz(id) : []]; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
 
-  return { obrazki, rozpoznaj, wczytajPaczke, paczkaZModrintha, zapiszPaczke, opisProjektu, numer, instalujWiele, statystyki, testy, ranking, zwyklyProfil, testPrzyStarcie, szukajSkina, skinObraz, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, skinGracza, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz: recznie, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  return { obrazki, rozpoznaj, wczytajPaczke, paczkaZModrintha, zapiszPaczke, opisProjektu, numer, instalujWiele, statystyki, testy, ranking, zwyklyProfil, testowyProfil, testPrzyStarcie, szukajSkina, skinObraz, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, skinGracza, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz: recznie, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
-module.exports = { rdzen, bezpieczna, PACZKA_FPS, PACZKI };
+module.exports = { rdzen, bezpieczna, PACZKA_FPS, PACZKI, TEST };

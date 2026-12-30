@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, nativeImage, safeStorage } =
 const { autoUpdater } = require('electron-updater');
 const { execFile, spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { rdzen } = require('./rdzen'), { silnik } = require('./gra'), { konto } = require('./konto'), { serwery } = require('./serwer'), { skiny } = require('./skiny'), { discord, numer } = require('./discord'), { nazwy } = require('./nazwy'), { domyslnyRam } = require('./java');
+const { rdzen, TEST: TEST_FPS } = require('./rdzen'), { silnik } = require('./gra'), { konto } = require('./konto'), { serwery } = require('./serwer'), { skiny } = require('./skiny'), { discord, numer } = require('./discord'), { nazwy } = require('./nazwy'), { domyslnyRam } = require('./java');
 
 app.setName('FH Client'); app.setAppUserModelId('app.fhclient.launcher');
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -96,11 +96,11 @@ const API = {
   wejdz: async n => { const p = await R.wejdz(Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n)); doOkna('postep', null); return p.id; }, napraw: async log => { if (!ostatnia) throw new Error('Najpierw włącz grę'); try { return await R.napraw(ostatnia, String(log).slice(0, 60000)); } catch (e) { throw /EPERM|EBUSY|EACCES/.test(e.code) ? new Error('Zamknij okno Fabrica z błędem i kliknij jeszcze raz') : e; } }, maks: (id, wl) => R.maks(id, !!wl), skala: (id, n) => R.skala(id, n),
   raport: id => { const f = path.join(R.folder(id), 'crash-reports'); shell.openPath(fs.existsSync(f) ? f : R.folder(id)); },
   discord: wl => { DC.menu(true); DC.ustaw(wl ? DISCORD_ID : ''); },
-  start: () => ({ logowanie: K.gotowe(), konto: K.publiczne(), nvidia, slaby: wbudowana || os.totalmem() < 9 * 2 ** 30 || os.cpus().length <= 4, wersja: app.getVersion(), akt, ram: Math.floor(os.totalmem() / 2 ** 20), ramGry: domyslnyRam(Math.floor(os.totalmem() / 2 ** 20)), profile: R.profile() }),
+  start: () => ({ logowanie: K.gotowe(), konto: K.publiczne(), nvidia, slaby: wbudowana || os.totalmem() < 9 * 2 ** 30 || os.cpus().length <= 4, wersja: app.getVersion(), akt, test: TEST_FPS, ram: Math.floor(os.totalmem() / 2 ** 20), ramGry: domyslnyRam(Math.floor(os.totalmem() / 2 ** 20)), profile: R.profile() }),
   wersje: () => R.wersje(), profile: () => R.profile(), utworz: d => R.utworz(d), usun: id => R.usun(id),
   zmien: (id, z) => { const d = {}; if (typeof z.nazwa === 'string' && z.nazwa.trim()) d.nazwa = z.nazwa.trim().slice(0, 40); if (Number.isInteger(z.ram)) { d.ram = Math.min(Math.max(z.ram, 1024), 32768); d.ramWybrany = true; } if (/^[a-z]{2,12}$/.test(z.scena ?? '')) d.scena = z.scena; return R.zmien(id, d); },
   szukaj: d => R.szukaj(d), instalujWiele: (id, l, t) => R.instalujWiele(id, l, t), statystyki: () => R.statystyki((K.publiczne() ?? R.konto())?.id), testy: () => R.testy(), ranking: () => R.ranking(),
-  zmierz: async (mc, zwykly, id) => { const p = zwykly ? await R.zwyklyProfil(mc) : id; R.testPrzyStarcie(p); doOkna('postep', null); return p; },
+  zmierz: async zwykly => { const p = zwykly ? await R.zwyklyProfil() : await R.testowyProfil(); R.testPrzyStarcie(p); doOkna('postep', null); return p; },
   obrazki: l => R.obrazki(l), paczka: (projekt, wydanie, ram) => R.paczkaZModrintha(projekt, wydanie, ram), paczkaPlik: async (f, ram) => { if (!f) { const r = await dialog.showOpenDialog(okno, { properties: ['openFile'], filters: [{ name: 'Paczka modów', extensions: ['mrpack'] }] }); if (r.canceled) return null; f = r.filePaths[0]; } if (!/\.mrpack$/i.test(f)) throw new Error('Wybierz plik .mrpack'); return R.wczytajPaczke(fs.readFileSync(f), { ram }); },
   paczkaZapisz: async id => { const r = await dialog.showSaveDialog(okno, { defaultPath: path.join(app.getPath('downloads'), R.profil(id).nazwa.replace(/[^\p{L}\p{N} _-]/gu, '').trim() + '.mrpack'), filters: [{ name: 'Paczka modów', extensions: ['mrpack'] }] }); if (r.canceled) return null; fs.writeFileSync(r.filePath, await R.zapiszPaczke(id)); shell.showItemInFolder(r.filePath); return path.basename(r.filePath); },
   skinSzukaj: (q, s) => R.szukajSkina(q, s), skinObraz: h => R.skinObraz(h), skinDodaj: (o, n, sm) => { if (!/^data:image\/png;base64,[\w+/=]+$/.test(o ?? '')) throw new Error('To nie jest skin'); return SK.dodaj(Buffer.from(o.split(',')[1], 'base64'), n, sm); },

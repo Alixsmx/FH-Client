@@ -1,5 +1,5 @@
 const { test, beforeEach } = require('node:test'), a = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path');
-const { rdzen, bezpieczna } = require('../rdzen'), atrapa = require('./atrapa'), { platformy } = require('../platformy');
+const { rdzen, bezpieczna, TEST } = require('../rdzen'), atrapa = require('./atrapa'), { platformy } = require('../platformy');
 let d, mc, R; const json = p => JSON.parse(fs.readFileSync(p));
 beforeEach(() => {
   d = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-')); mc = path.join(d, '.minecraft'); fs.mkdirSync(mc); fs.mkdirSync(path.join(d, 'mody')); atrapa.nr = 1; atrapa.zly = null;
@@ -85,6 +85,19 @@ test('statystyki ze światów, wyniki testu i profil do porównania', async () =
   w('config/fhclient-czas.json', { razem: 7200000, starty: 3, dni: { '2020-01-01': 5 } }); w(`saves/Test/stats/0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9.json`, { stats: { 'minecraft:custom': { 'minecraft:play_time': 1200, 'minecraft:mob_kills': 4, 'minecraft:walk_one_cm': 500, 'minecraft:fly_one_cm': 700 }, 'minecraft:mined': { 'minecraft:stone': 9, 'minecraft:dirt': 1 } } }); w('config/fhclient-test.json', { l: [{ kiedy: 5, mc: '1.21.1', srednio: 300, przed: 200 }] });
   const s = R.statystyki(u); a.equal(s.fh, 7200000); a.equal(s.czas, 60000); a.equal(s.bloki, 10); a.equal(s.droga, 1200); a.equal(s.moby, 4); a.ok(s.swiaty >= 1); a.equal(R.testy()[0].srednio, 300);
   const z = await R.zwyklyProfil('1.21.1'); a.equal(await R.zwyklyProfil('1.21.1'), z); a.ok(!R.zawartosc(z).some(x => /sodium/i.test(x.plik))); R.testPrzyStarcie(z); a.ok(fs.existsSync(path.join(R.folder(z), 'config', 'fhclient-autotest')));
+});
+test('test FPS ma u każdego ten sam profil, a gdy go nie ma, pobiera się sam', async () => {
+  const id = await R.testowyProfil(), p = R.profil(id), o = fs.readFileSync(path.join(R.folder(id), 'options.txt'), 'utf8'); a.equal(p.mc, TEST.mc); a.ok(p.test && p.maks && p.paczka); a.equal(await R.testowyProfil(), id); a.equal(R.profile().filter(x => x.test).length, 1);
+  for (const x of [`renderDistance:${TEST.chunki}`, 'onboardAccessibility:false', 'pauseOnLostFocus:false', 'enableVsync:false', 'maxFps:260']) a.ok(o.split('\n').includes(x), x); a.ok(R.zawartosc(id).some(x => /^sodium/.test(x.plik) && x.wlaczony)); a.ok(!R.zawartosc(id).some(x => /^iris/.test(x.plik) && x.wlaczony));
+});
+test('w rankingu są tylko wyniki z obecnego testu', async () => {
+  atrapa.ranking = [{ nick: 'Dawny', mc: '1.21.1', fps: 9000 }, { nick: 'Nowy', mc: `${TEST.mc}/${TEST.chunki}`, fps: 3000 }, { nick: 'Inny', mc: `${TEST.mc}/12`, fps: 2000 }]; const l = await R.ranking(); atrapa.ranking = []; a.deepEqual(l.map(x => [x.nick, x.mc]), [['Nowy', TEST.mc]]);
+  a.match(fs.readFileSync(path.join(__dirname, '../../mod/src/main/java/app/fhclient/Sceny.java'), 'utf8'), new RegExp(`MC_TESTU = "${TEST.mc.replaceAll('.', '\\.')}".*"fhclient\\.zasieg", ${TEST.chunki}\\)`), 'mod i launcher mają ten sam test');
+});
+test('mod potrzebny innemu nie zasypia i nie wyłącza go MAX FPS', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1' }), m = path.join(R.folder(id), 'mods'), jar = (n, o) => fs.writeFileSync(path.join(m, n), zip({ 'fabric.mod.json': JSON.stringify({ schemaVersion: 1, version: '1.0', ...o }) })), iris = () => fs.existsSync(path.join(m, 'iris-1.jar'));
+  fs.rmSync(path.join(m, 'iris-1.jar')); jar('iris-1.jar', { id: 'iris' }); await R.przedStartem(id); a.equal(iris(), false, 'sam zasypia'); jar('dodatek.jar', { id: 'dodatek', depends: { iris: '*' } }); await R.przedStartem(id); a.equal(iris(), true, 'budzi się, bo jest potrzebny'); await R.maks(id, true); a.equal(iris(), true); await R.maks(id, false);
+  fs.rmSync(path.join(m, 'dodatek.jar')); await R.przedStartem(id); a.equal(iris(), false);
 });
 test('szukanie skinów pomija kawałki ciała i obce adresy', async () => { const w = await R.szukajSkina('dark'); a.deepEqual(w.lista.map(x => x.nazwa), ['Dark Steve', 'Dark Knight', 'Dark Alex']); a.match(await R.skinObraz(w.lista[0].hash), /^data:image\/png/); await a.rejects(R.skinObraz('../x'), /Nie ma/); a.equal(w.dalej, false); require('./atrapa').mineskin = 'stare'; a.equal((await R.szukajSkina('cat')).lista.length, 3); require('./atrapa').mineskin = ''; a.deepEqual(await R.ranking(), []); });
 
