@@ -1,6 +1,6 @@
 package app.fhclient.mixin;
 
-import app.fhclient.Teren;
+import app.fhclient.PamiecGl;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -16,5 +16,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(MeshData.class)
 abstract class SortowanieMixin {
 	@Shadow @Final private MeshData.DrawState drawState;
-	@Inject(method = "sortQuads", at = @At("HEAD"), cancellable = true) private void fhclient$tlum(ByteBufferBuilder b, VertexSorting s, CallbackInfoReturnable<MeshData.SortState> w) { if (drawState.vertexCount() > 6000 && drawState.format() == DefaultVertexFormat.NEW_ENTITY && !Teren.shader()) w.setReturnValue(null); }
+	@Inject(method = "sortQuads", at = @At("HEAD"), cancellable = true) private void fhclient$tlum(ByteBufferBuilder b, VertexSorting s, CallbackInfoReturnable<MeshData.SortState> w) { if (drawState.vertexCount() > 6000 && drawState.format() == DefaultVertexFormat.NEW_ENTITY && !PamiecGl.wylaczona()) w.setReturnValue(null); }
 }
