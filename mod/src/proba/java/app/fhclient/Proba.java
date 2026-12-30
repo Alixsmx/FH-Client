@@ -21,20 +21,25 @@ final class Proba {
 	private static final java.util.List<Object[]> PLAN = new java.util.ArrayList<>(); private static int nr, czekam;
 	private static void krok(int ile, Runnable r) { PLAN.add(new Object[]{ile, r}); }
 	private static void ekran(String n, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> e, int ile) { Minecraft mc = Minecraft.getInstance(); krok(1, () -> mc.setScreen(e.get())); krok(ile, () -> zrzut(n)); }
+	/** Wszystkie elementy naraz, w siatce, z różnymi widokami, żeby każdy choć raz się narysował. */
+	private static void wszystkie(Minecraft mc) { int i = 0; Ustawienia.u.rekaWielkosc = 60; for (Modul m : Moduly.WSZYSTKIE) { Ustawienia.Hud u = m.u(); u.wl = true; u.x = (i % 6) / 5f * .98f; u.y = i / 6 / 21f; u.s = .7f; if (i % 4 == 1) u.widok = 1 + i / 4 % 3; if (i % 9 == 0) u.ramka = i / 9 % 8; if (i % 11 == 0) u.kolor = Ustawienia.WLASNY | 0x7DE8FF; i++; } }
 	private static void plan(Minecraft mc) {
 		if (SCENY.contains("start")) {
-			krok(60, () -> zrzut("glowny")); ekran("profil", () -> new Profil(new Glowny()), 40); ekran("mody", () -> new MenuMody(new Glowny(), "mod"), 100); ekran("shadery", () -> new Shadery(new Glowny()), 20); ekran("menu", () -> new Menu(new Glowny()), 20);
+			krok(60, () -> zrzut("glowny")); ekran("profil", () -> new Profil(new Glowny()), 40); ekran("mody", () -> new MenuMody(new Glowny(), "mod"), 100); krok(1, () -> { if (mc.screen instanceof MenuMody m) { int[] q = Okno.GDZIE.get("#1"); double k = (double) Rys.piksele(mc) / mc.getWindow().getGuiScale(); if (q != null) m.klik(q[0] * k, q[1] * k, 0); } }); krok(80, () -> zrzut("mod"));
+			krok(1, () -> { MenuMody m = new MenuMody(new Glowny(), "resourcepack"); mc.setScreen(m); }); krok(100, () -> zrzut("tekstury")); krok(1, () -> mc.setScreen(new MenuMody(new Glowny(), "moje"))); krok(40, () -> zrzut("moje")); ekran("shadery", () -> new Shadery(new Glowny()), 20); ekran("menu", () -> new Menu(new Glowny()), 20);
 			ekran("swiaty", () -> new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(new Glowny()), 30);
 		}
 		if (SCENY.contains("swiat")) {
 			krok(1, () -> mc.createWorldOpenFlows().createFreshLevel("proba" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null));
-			krok(1, () -> { if (mc.player == null || mc.screen != null) { nr--; return; } for (String s : new String[]{"mapa", "punkt", "godzina", "noc", "ksiezyc", "pogoda", "hp", "pancerz", "podniesione"}) Moduly.WSZYSTKIE.stream().filter(m -> m.id.equals(s)).forEach(m -> m.u().wl = true); });
+			krok(1, () -> { if (mc.player == null || mc.screen != null) { nr--; return; } for (String s : new String[]{"mapa", "punkt", "godzina", "noc", "ksiezyc", "pogoda", "hp", "pancerz", "podniesione"}) Moduly.WSZYSTKIE.stream().filter(m -> m.id.equals(s)).forEach(m -> m.u().wl = true); Moduly.po("wykresfps").u().wl = true; Moduly.po("stabilnosc").u().wl = true; Moduly.po("stabilnosc").u().widok = 3; Moduly.po("ram").u().wl = true; Moduly.po("ram").u().widok = 2; Ustawienia.u.celownik = 5; });
 			krok(30, () -> { mc.getSingleplayerServer().execute(() -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0); p.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD)); p.getInventory().setItem(1, new ItemStack(Items.TOTEM_OF_UNDYING)); p.getInventory().setItem(2, new ItemStack(Items.ENDER_PEARL, 16)); });
-				String[] n = {"Baza", "Kopalnia", "Wioska"}; for (int i = 0; i < 3; i++) { Punkty.Punkt p = Punkty.nowy(mc); double q = Math.toRadians(mc.player.getYRot() + i * 34 - 34); p.x += (int) (-Math.sin(q) * 40); p.z += (int) (Math.cos(q) * 40); p.nazwa = n[i]; p.kolor = i * 2; p.promien = i != 1; if (i == 0) p.opis = "Skrzynie i farma"; Punkty.l.add(p); } });
+				String[] n = {"Baza", "Kopalnia", "Wioska"}; for (int i = 0; i < 3; i++) { Punkty.Punkt p = Punkty.nowy(mc); double q = Math.toRadians(mc.player.getYRot() + i * 34 - 34); p.x += (int) (-Math.sin(q) * 40); p.z += (int) (Math.cos(q) * 40); p.nazwa = n[i]; p.kolor = i * 2; p.ikona = i * 3; p.podpis = i == 2; p.promien = i == 1; if (i == 0) p.opis = "Skrzynie i farma"; Punkty.l.add(p); } });
 			krok(200, () -> zrzut("hud")); ekran("mapa", () -> new MapaOkno(null), 30); ekran("nowy-punkt", () -> new PunktOkno(null, Punkty.nowy(mc), true), 20);
+			ekran("kolor", () -> new KolorOkno(new MapaOkno(null), 4, k -> { }), 10);
 			ekran("ekwipunek", () -> { Ustawienia.u.zaznaczone.add("minecraft:diamond_sword"); return new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player); }, 20);
-			ekran("pauza", () -> new PauseScreen(true), 25); ekran("edytor", () -> new EdytorHud(null), 20);
-			ekran("rozgrywka", () -> { Menu m = new Menu(null); return m; }, 5); krok(1, () -> ((Menu) mc.screen).pokaz(3, null)); krok(15, () -> zrzut("rozgrywka2"));
+			ekran("pauza", () -> new PauseScreen(true), 25); ekran("edytor", () -> { EdytorHud e = new EdytorHud(null); e.pokaz(Moduly.po("fps")); return e; }, 20); krok(1, () -> mc.setScreen(new DodajOkno(mc.screen, m -> { }))); krok(12, () -> zrzut("dodaj")); for (int i = 0; i < 3; i++) { int k = i; ekran("uklady" + i, () -> new UkladyOkno(null, () -> { }).karta(k), 12); }
+			for (String s : new String[]{"fps", "zbroja", "wlasny1", "klawisze"}) ekran("el-" + s, () -> new Menu(null, Moduly.po(s)), 14);
+			ekran("rozgrywka", () -> { Menu m = new Menu(null); return m; }, 5); krok(1, () -> ((Menu) mc.screen).pokaz(3, null)); krok(15, () -> zrzut("reka")); krok(1, () -> { Ustawienia.u.celownik = 1; ((Menu) mc.screen).pokaz(2, null); }); krok(15, () -> zrzut("celownik")); ekran("rysuj", () -> new CelownikOkno(null, -1), 14); krok(1, () -> { mc.setScreen(null); wszystkie(mc); }); krok(60, () -> zrzut("wszystko"));
 		}
 		if (SCENY.contains("auto")) { krok(1, () -> System.out.println(Sceny.trwa() ? "FH-AUTO-OK" : "FH-AUTO-ZLE")); krok(1, () -> { if (Sceny.trwa()) nr--; }); krok(60, () -> { zrzut("auto"); var h = Sceny.historia(); System.out.println(!h.isEmpty() && h.get(0).czysty && h.get(0).przed > 0 ? "FH-CZYSTY-OK" : "FH-CZYSTY-ZLE"); }); }
 		if (SCENY.contains("test")) {

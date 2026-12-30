@@ -32,18 +32,18 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
  */
 final class Sceny {
 	/** Jeden test. zwykly i fh: średni FPS w każdej scenie. */
-	static final class Wynik { long kiedy; String mc = "", wersja = "", gpu = "", cpu = "", ram = "", ekran = ""; double[] zwykly = new double[3], fh = new double[3]; int srednio, przed, najlepszy, minimum; boolean czysty; int zysk() { return przed == 0 ? 0 : (int) Math.round((srednio * 100.0 / przed) - 100); } }
+	static final class Wynik { long kiedy; String mc = "", wersja = "", gpu = "", cpu = "", ram = "", ekran = ""; double[] zwykly = new double[SCEN], fh = new double[SCEN]; int srednio, przed, najlepszy, minimum; boolean czysty; int zysk() { return przed == 0 ? 0 : (int) Math.round((srednio * 100.0 / przed) - 100); } }
 	private static final class Plik { List<Wynik> l = new ArrayList<>(); }
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create(); private static final Path PLIK = Modrinth.GRA.resolve("config/fhclient-test.json");
-	private static final int RUNDY = 2, ILE = 3 * RUNDY * 2; static final String SWIAT = "FH Test FPS";
+	static final int SCEN = 5; private static final int RUNDY = 2, ILE = SCEN * RUNDY * 2; static final String SWIAT = "FH Test FPS";
 	private static int faza = -1, tik, krok; private static long od, ost, okno; private static int ileOkno; private static boolean mierzy; private static final List<Integer> KLATKI = new ArrayList<>(), FH = new ArrayList<>(); private static Wynik w; private static Runnable przywroc; private static int biezacy, szczyt; private static final List<Entity> LUDZIE = new ArrayList<>();
 
 	static boolean trwa() { return faza >= 0; }
 	/** Dla nagrania: mierzymy już tę scenę. */
 	static boolean gotowaScena(int s) { return faza == 2 && krok / (RUNDY * 2) == s && (mierzy || krok % (RUNDY * 2) > 0); }
-	static String[] nazwy() { return new String[]{t("Zwykły świat", "Normal world"), t("Stado mobów", "Mob crowd"), t("Tłum graczy i tablice", "Player crowd and boards")}; }
+	static String[] nazwy() { return new String[]{t("Zwykły świat", "Normal world"), t("Stado mobów", "Mob crowd"), t("Tłum graczy i tablice", "Player crowd and boards"), t("Baza pełna skrzyń", "Base full of chests"), t("Wybuchy i cząsteczki", "Explosions and particles")}; }
 	static List<Wynik> historia() { return wczytaj(PLIK).l; }
-	private static Plik wczytaj(Path p) { try { Plik x = Files.exists(p) ? GSON.fromJson(Files.readString(p), Plik.class) : null; if (x != null && x.l != null) return x; } catch (Exception e) { FHClient.LOG.warn("Nie wczytano wyników testu", e); } return new Plik(); }
+	private static Plik wczytaj(Path p) { try { Plik x = Files.exists(p) ? GSON.fromJson(Files.readString(p), Plik.class) : null; if (x != null && x.l != null) { x.l.removeIf(w -> w == null || w.fh == null || w.zwykly == null || w.fh.length != w.zwykly.length); return x; } } catch (Exception e) { FHClient.LOG.warn("Nie wczytano wyników testu", e); } return new Plik(); }
 	/** Najnowszy wynik z profilu bez modów na FPS-y na tej samej wersji gry: prawdziwy zwykły Minecraft. */
 	static Wynik czysty() {
 		Path r = Modrinth.GRA.toAbsolutePath().normalize().getParent(); Wynik n = null; if (r == null) return null;
@@ -73,7 +73,7 @@ final class Sceny {
 		if (faza == 0) { if (mc.player == null || mc.screen != null) { if (tik > 3000) przerwij(mc); return; } faza = 1; tik = 0; polecenia(mc, "gamemode creative @a", "time set 5000", "weather clear 1000000", "spreadplayers 214 524 0 1 false @a"); return; }
 		if (mc.player == null || mc.level == null) { koniec(null, mc); return; }
 		if (faza == 1) { patrz(mc, 0); if (tik == 40) polecenia(mc, "spreadplayers 214 524 0 1 false @a"); if (tik < CZEKAJ) return; faza = 2; tik = 0; scena(mc, 0); ustaw(mc, false); od = 0; }
-		if (faza == 2) ludzie(mc);
+		if (faza == 2) { ludzie(mc); if (krok / (RUNDY * 2) == 4) czasteczki(mc); }
 	}
 	private static final int CZEKAJ = Integer.getInteger("fhclient.czekaj", 340);
 	private static void patrz(Minecraft mc, int s) { mc.player.setYRot(s == 0 ? (Zegar.ms() % 12000) * .03f : 0); mc.player.setXRot(s == 0 ? 8 : 4); mc.player.setDeltaMovement(0, 0, 0); }
@@ -85,10 +85,17 @@ final class Sceny {
 			for (int i = 0; i < 90; i++) { RemotePlayer p = new RemotePlayer(mc.level, new GameProfile(UUID.nameUUIDFromBytes(("FH" + i).getBytes()), "Gracz_" + (100 + i * 37 % 900))); p.setId(-5000 - i); double px = x - 13 + i % 15 * 1.9, pz = z + 6 + i / 15 * 3.2; p.setPos(px, y, pz); p.xo = px; p.yo = y; p.zo = pz; p.setYRot(180); p.yBodyRot = p.yHeadRot = 180; for (int k = 0; k < 5; k++) p.setItemSlot(sl[k], new ItemStack(zb[i % 3][k])); mc.level.addEntity(p); LUDZIE.add(p); }
 			boolean n = Integer.parseInt(Nazwy.wersja().split("\\.")[2]) >= 5; List<String> l = new ArrayList<>(); String[] tx = {"RANKING", "1. Alixfight  2140 FPS", "2. Gracz_137  1820 FPS", "3. Gracz_211  1604 FPS", "TURNIEJ O 18:00", "SKLEP  /sklep", "PvP  /arena", "Online: 1250"}; for (int i = 0; i < 40; i++) { String s1 = "\"" + tx[i % tx.length] + "\""; l.add(String.format(Locale.ROOT, "summon minecraft:text_display %.1f %.1f %.1f {billboard:\"center\",text:%s}", x - 14 + i % 10 * 3.1, y + 3.2 + i / 10 * .9, z + 9.0 + i / 10 * 4, n ? s1 : "'" + s1 + "'")); } polecenia(mc, l.toArray(String[]::new));
 		}
+		if (s == 3) { List<String> l = new ArrayList<>(); l.add("kill @e[type=!player]"); for (int i = 0; i < 6; i++) { l.add(String.format("fill %d %d %d %d %d %d %s", x - 15, y, z + 7 + i * 4, x + 15, y + i, z + 7 + i * 4, i % 3 == 0 ? "chest[facing=north]" : i % 3 == 1 ? "barrel" : "ender_chest[facing=north]")); } for (int i = 0; i < 60; i++) l.add(String.format(Locale.ROOT, "summon minecraft:item %.1f %d %.1f {Item:{id:\"minecraft:%s\",count:16},PickupDelay:32767}", x - 14 + i % 15 * 2.0, y + 1, z + 4 + i / 15 * .8, new String[]{"diamond", "golden_apple", "oak_log", "ender_pearl"}[i % 4])); polecenia(mc, l.toArray(String[]::new)); }
+		if (s == 4) { List<String> l = new ArrayList<>(); l.add("kill @e[type=!player]"); l.add(String.format("fill %d %d %d %d %d %d air", x - 15, y, z + 3, x + 15, y + 6, z + 30)); polecenia(mc, l.toArray(String[]::new)); }
+	}
+	/** Ostatnia scena: ogień, dym i wybuchy przed graczem, tak jak przy TNT albo na arenie. */
+	private static void czasteczki(Minecraft mc) {
+		var p = mc.player; var o = mc.level.random; for (int i = 0; i < 70; i++) { double x = p.getX() + o.nextGaussian() * 6, y = p.getY() + 1 + o.nextDouble() * 4, z = p.getZ() + 9 + o.nextGaussian() * 4; var t = i % 5 == 0 ? net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE : i % 5 == 1 ? net.minecraft.core.particles.ParticleTypes.CRIT : i % 5 == 2 ? net.minecraft.core.particles.ParticleTypes.CLOUD : net.minecraft.core.particles.ParticleTypes.FLAME; mc.level.addParticle(t, x, y, z, o.nextGaussian() * .1, o.nextDouble() * .15, o.nextGaussian() * .1); }
+		if (tik % 7 == 0) mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.EXPLOSION, p.getX() + o.nextGaussian() * 5, p.getY() + 1.5, p.getZ() + 9 + o.nextGaussian() * 3, 1, 0, 0);
 	}
 	private static void ludzie(Minecraft mc) { int n = 0; for (Entity e : LUDZIE) { n++; if (e instanceof RemotePlayer p) { if ((tik + n * 7) % 30 == 0) p.swing(net.minecraft.world.InteractionHand.MAIN_HAND); p.walkAnimation.setSpeed(.6f); p.setYRot(180 + (float) Math.sin((tik + n * 9) * .08) * 40); p.yHeadRot = p.getYRot(); } } }
 
-	/** Co klatkę: 1,2 s na ustalenie się obrazu, potem 4 s pomiaru. */
+	/** Co klatkę: 1,2 s na ustalenie się obrazu, potem 6 s pomiaru. */
 	static void klatka(Minecraft mc) {
 		if (faza != 2 || mc.player == null) return; long n = System.nanoTime(); int s = krok / (RUNDY * 2); boolean fh = krok % 2 == 1; patrz(mc, s); if (od == 0) { od = n; ost = n; mierzy = false; return; } int d = (int) Math.min(Integer.MAX_VALUE, n - ost); ost = n;
 		ileOkno++; if (n - okno > 250_000_000L) { biezacy = (int) Math.round(ileOkno * 1e9 / (n - okno)); okno = n; ileOkno = 0; }
@@ -97,10 +104,10 @@ final class Sceny {
 		double fps = KLATKI.size() * 1e9 / (n - od); (fh ? w.fh : w.zwykly)[s] += fps / RUNDY; if (fh) { long q = 0; int i = 0; for (int j = 0; j < KLATKI.size(); j++) { q += KLATKI.get(j); while (q > 500_000_000L) { szczyt = Math.max(szczyt, (int) Math.round((j - i + 1) * 1e9 / q)); q -= KLATKI.get(i++); } } }
 		krok++; mierzy = false; od = n; if (krok == ILE) { gotowe(mc); return; } if (krok % (RUNDY * 2) == 0) scena(mc, krok / (RUNDY * 2)); ustaw(mc, krok % 2 == 1);
 	}
-	private static final long POMIAR = Long.getLong("fhclient.pomiarMs", 4000) * 1_000_000;
+	private static final long POMIAR = Long.getLong("fhclient.pomiarMs", 6000) * 1_000_000;
 	private static void gotowe(Minecraft mc) {
 		w.kiedy = System.currentTimeMillis(); w.mc = Nazwy.wersja(); w.wersja = FHClient.wersja(); w.gpu = Sprzet.gpu; w.cpu = Sprzet.cpu; w.ram = Sprzet.ram; w.ekran = mc.getWindow().getWidth() + " x " + mc.getWindow().getHeight(); w.czysty = !FabricLoader.getInstance().isModLoaded("sodium");
-		w.srednio = (int) Math.round((w.fh[0] + w.fh[1] + w.fh[2]) / 3); w.przed = (int) Math.round((w.zwykly[0] + w.zwykly[1] + w.zwykly[2]) / 3); w.najlepszy = Math.max(szczyt, w.srednio); int[] f = FH.stream().mapToInt(Integer::intValue).toArray(); Arrays.sort(f); long q = 0; int m = Math.max(1, f.length / 100); for (int i = f.length - m; i < f.length; i++) q += f[i]; w.minimum = (int) Math.round(m * 1e9 / Math.max(1, q));
+		w.srednio = (int) Math.round(Arrays.stream(w.fh).average().orElse(0)); w.przed = (int) Math.round(Arrays.stream(w.zwykly).average().orElse(0)); w.najlepszy = Math.max(szczyt, w.srednio); int[] f = FH.stream().mapToInt(Integer::intValue).toArray(); Arrays.sort(f); long q = 0; int m = Math.max(1, f.length / 100); for (int i = f.length - m; i < f.length; i++) q += f[i]; w.minimum = (int) Math.round(m * 1e9 / Math.max(1, q));
 		Plik p = wczytaj(PLIK); p.l.add(0, w); while (p.l.size() > 20) p.l.remove(p.l.size() - 1); try { Files.createDirectories(PLIK.getParent()); Files.writeString(PLIK, GSON.toJson(p)); } catch (Exception e) { FHClient.LOG.warn("Nie zapisano wyniku testu", e); } koniec(w, mc);
 	}
 	static void przerwij(Minecraft mc) { koniec(null, mc); }
@@ -112,8 +119,8 @@ final class Sceny {
 
 	static void pasek(GuiGraphics g, Minecraft mc) {
 		if (faza < 1) return; Rys r = Rys.start(g, mc); int w0 = 430, x = (r.w - w0) / 2, y = 18; boolean fh = krok % 2 == 1; r.ramka(x, y, w0, 74, 12, 0xF20C0C0E, 0xFF6A6A74);
-		if (faza == 1) { r.gruby(t("Wczytuję świat testu", "Loading the test world"), x + 18, y + 22, 0xFFFFFFFF); r.tekst(t("Nie ruszaj myszką ani klawiaturą, to potrwa około 90 sekund", "Leave the mouse and keyboard, this takes about 90 seconds"), x + 18, y + 40, 0xFFA4A4AB); r.prost(x + 18, y + 55, w0 - 36, 5, 2, 0xFF313137); r.prost(x + 18, y + 55, Math.max(4, (w0 - 36) * tik / CZEKAJ), 5, 2, Ustawienia.akcent()); r.koniec(); return; }
-		String s = nazwy()[Math.min(2, krok / (RUNDY * 2))], tr = fh ? "FH Client" : t("Zwykłe ustawienia", "Default settings"), f = "" + biezacy; r.gruby(s, x + 18, y + 21, 0xFFFFFFFF); int sz = r.szerG(tr) + 20; r.prost(x + 18, y + 31, sz, 18, 5, fh ? 0xFFFFFFFF : 0xFF313137); r.gruby(tr, x + 28, y + 40, fh ? 0xFF000000 : 0xFFD6D6DB);
-		int fw = r.f.width(Rys.t(f, "tytul", r.p)); r.tytul(f, x + w0 - 56 - fw, y + 31, 0xFFFFFFFF); r.gruby("FPS", x + w0 - 50, y + 33, 0xFFA4A4AB); r.prost(x + 18, y + 59, w0 - 36, 5, 2, 0xFF313137); r.prost(x + 18, y + 59, Math.max(4, (w0 - 36) * krok / ILE), 5, 2, Ustawienia.akcent()); r.koniec();
+		if (faza == 1) { r.gruby(t("Wczytuję świat testu", "Loading the test world"), x + 18, y + 22, 0xFFFFFFFF); r.tekst(t("Nie ruszaj myszką ani klawiaturą, to potrwa około 3 minut", "Leave the mouse and keyboard, this takes about 3 minutes"), x + 18, y + 40, 0xFFA4A4AB); r.prost(x + 18, y + 55, w0 - 36, 5, 2, 0xFF313137); r.prost(x + 18, y + 55, Math.max(4, (w0 - 36) * tik / CZEKAJ), 5, 2, Ustawienia.akcent()); r.koniec(); return; }
+		String s = nazwy()[Math.min(SCEN - 1, krok / (RUNDY * 2))], tr = fh ? "FH Client" : t("Zwykłe ustawienia", "Default settings"), f = "" + biezacy; r.gruby(s, x + 18, y + 21, 0xFFFFFFFF); int sz = r.szerG(tr) + 20; r.prost(x + 18, y + 31, sz, 18, 5, fh ? 0xFFFFFFFF : 0xFF313137); r.gruby(tr, x + 28, y + 40, fh ? 0xFF000000 : 0xFFD6D6DB);
+		int fw = r.f.width(Rys.t(f, "tytul", r.p)); r.tytul(f, x + w0 - 56 - fw, y + 31, 0xFFFFFFFF); r.gruby("FPS", x + w0 - 50, y + 33, 0xFFA4A4AB); float ile = krok + (mierzy ? Math.min(1, (System.nanoTime() - od) / (float) POMIAR) : 0); int kw = (w0 - 36 - (SCEN - 1) * 5) / SCEN; for (int i = 0; i < SCEN; i++) { float q = Math.max(0, Math.min(1, ile / (RUNDY * 2) - i)); r.prost(x + 18 + i * (kw + 5), y + 59, kw, 5, 2, 0xFF313137); if (q > .03f) r.prost(x + 18 + i * (kw + 5), y + 59, Math.max(4, Math.round(kw * q)), 5, 2, Ustawienia.akcent()); } int zost = Math.round((ILE - ile) * (1.2f + POMIAR / 1e9f)); String zs = t("Zostało ", "Left ") + zost / 60 + ":" + String.format("%02d", zost % 60); r.tekst(zs, x + 28 + sz + 12, y + 40, 0xFFA4A4AB); r.koniec();
 	}
 }
