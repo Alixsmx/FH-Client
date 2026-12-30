@@ -15,7 +15,9 @@ public final class SodiumWtyczka implements IMixinConfigPlugin {
 	@Override public void onLoad(String pakiet) {
 		try { ok = FabricLoader.getInstance().isModLoaded("sodium") && ma(P + "SodiumWorldRenderer", "setupTerrain", "lastProjectionMatrix") && ma(P + "chunk.RenderSectionManager", "needsUpdate", "update", "tickVisibleRenders", "onSectionRemoved", "scheduleRebuild") && ma(P + "viewport.Viewport", "frustum", "getTransform"); } catch (Throwable e) { ok = false; }
 	}
-	@Override public boolean shouldApplyMixin(String cel, String mixin) { return ok; }
+	/** Dodatki, bez których reszta działa dalej: część Sodium, o którą chodzi, i metody, których potrzebują. */
+	private static final java.util.Map<String, String[]> DODATKI = java.util.Map.of("KolorMixin", new String[]{"sampleColor"}, "PaczkaMixin", new String[]{"size", "clear", "getIndexBufferSize"}, "PetlaMixin", new String[]{"render"}, "OdpinanieMixin", new String[]{"endTessellating"}, "ObszaryMixin", new String[]{"update", "regions"});
+	@Override public boolean shouldApplyMixin(String cel, String mixin) { if (!ok) return false; String[] m = DODATKI.get(mixin.substring(mixin.lastIndexOf('.') + 1)); try { return m == null || ma(cel, m); } catch (Throwable e) { return false; } }
 	@Override public String getRefMapperConfig() { return null; }
 	@Override public void acceptTargets(Set<String> a, Set<String> b) { }
 	@Override public List<String> getMixins() { return null; }

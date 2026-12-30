@@ -1,1 +1,1 @@
-{ "required": false, "package": "app.fhclient.mixin.sodium", "plugin": "app.fhclient.SodiumWtyczka", "compatibilityLevel": "JAVA_21", "client": ["KawalkiMixin", "SwiatMixin", "WidokMixin"], "injectors": { "defaultRequire": 0 } }
+{ "required": false, "package": "app.fhclient.mixin.sodium", "plugin": "app.fhclient.SodiumWtyczka", "compatibilityLevel": "JAVA_21", "client": ["KawalkiMixin", "ObszaryMixin", "OdpinanieMixin", "PaczkaMixin", "PetlaMixin", "SwiatMixin", "WidokMixin"${sodium}], "injectors": { "defaultRequire": 0 } }

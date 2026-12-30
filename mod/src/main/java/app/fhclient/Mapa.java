@@ -28,7 +28,10 @@ final class Mapa {
 
 	private static long klucz(int x, int z) { return (long) x << 32 | z & 0xFFFFFFFFL; }
 	/** Nazwa świata albo serwera nadająca się na folder. */
-	static String nazwaSwiata(Minecraft mc) { String s = mc.getSingleplayerServer() != null ? "swiat-" + mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize().getFileName() : mc.getCurrentServer() != null ? "serwer-" + mc.getCurrentServer().ip : "inny"; return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9ąćęłńóśźż._-]", "_"); }
+	private static final java.util.regex.Pattern DZIWNE = java.util.regex.Pattern.compile("[^a-z0-9ąćęłńóśźż._-]"); private static Object dlaKogo; private static String gotowa;
+	/** Liczona raz na świat, a nie w każdym ticku. */
+	static String nazwaSwiata(Minecraft mc) { Object k = mc.getSingleplayerServer() != null ? mc.getSingleplayerServer() : mc.getCurrentServer(); if (gotowa == null || k != dlaKogo) { gotowa = policzNazwe(mc); dlaKogo = k; } return gotowa; }
+	private static String policzNazwe(Minecraft mc) { String s = mc.getSingleplayerServer() != null ? "swiat-" + mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize().getFileName() : mc.getCurrentServer() != null ? "serwer-" + mc.getCurrentServer().ip : "inny"; return DZIWNE.matcher(s.toLowerCase(java.util.Locale.ROOT)).replaceAll("_"); }
 	static String nazwaWymiaru(ClientLevel l) { String s = l.dimension().toString(); int i = s.lastIndexOf(" / "); return i < 0 ? "?" : s.substring(i + 3, s.length() - 1); }
 	static boolean dziala(Minecraft mc) { return mc.level != null && !mc.level.dimensionType().hasCeiling(); }
 

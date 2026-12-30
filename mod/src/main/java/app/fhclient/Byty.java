@@ -42,11 +42,19 @@ public final class Byty {
 	public static boolean cienie() { return Teren.shader(); }
 	private static double waga(Minecraft mc, Entity e) { double d = e.distanceToSqr(mc.player); return e instanceof Player ? d / 4 : d; }
 
+	/** Odpowiedź „widać czy nie” ważna do zmiany numeru: do ticku, obrotu o pół stopnia, kroku albo przez 8 milisekund. Gra i tak sprawdza z półblokowym zapasem dookoła postaci. */
+	public interface Widac { int fhclient$nr(); boolean fhclient$widac(); void fhclient$ustaw(int nr, boolean w); }
+	private static int nr = 1; private static long sprawdzono; private static float kx, ky; private static double kfov; private static Vec3 km = Vec3.ZERO;
+	public static int nr() { return nr; }
+	private static void sprawdz(KameraMixin k, boolean tick) {
+		long t = System.nanoTime(); float a = k.fhclient$obrot(), b = k.fhclient$pochylenie(); Vec3 p = k.fhclient$miejsce(); if (!tick && !Teren.shader() && t - sprawdzono < 8_000_000 && Math.abs(net.minecraft.util.Mth.wrapDegrees(a - kx)) < .5f && Math.abs(b - ky) < .5f && p.distanceToSqr(km) < .01 && Math.abs(Punkty.fov - kfov) < .5) return;
+		if (++nr == 0) nr = 1; sprawdzono = t; kx = a; ky = b; km = p; kfov = Punkty.fov;
+	}
 	private static final List<Entity> BLISKO = new ArrayList<>(); private static boolean odNowa = true; private static int ile = -1; private static Object swiat;
 	/** Postacie, które w tym ticku mogą być widoczne: w zasięgu, z zapasem na ruch, i w limicie. Listę składamy raz na tick albo gdy ktoś doszedł. */
 	public static Iterable<Entity> blisko(Iterable<Entity> wszystkie) {
-		Minecraft mc = Minecraft.getInstance(); if (mc.level == null || mc.player == null) return wszystkie; int n = mc.level.getEntityCount(); if (!odNowa && n == ile && swiat == mc.level) return BLISKO;
-		odNowa = false; ile = n; swiat = mc.level; BLISKO.clear(); Vec3 k = ((KameraMixin) mc.gameRenderer.getMainCamera()).fhclient$miejsce();
+		Minecraft mc = Minecraft.getInstance(); if (mc.level == null || mc.player == null) { nr++; return wszystkie; } int n = mc.level.getEntityCount(); KameraMixin q = (KameraMixin) mc.gameRenderer.getMainCamera(); boolean nowe = odNowa || n != ile || swiat != mc.level; sprawdz(q, nowe); if (!nowe) return BLISKO;
+		odNowa = false; ile = n; swiat = mc.level; BLISKO.clear(); Vec3 k = q.fhclient$miejsce();
 		for (Entity e : wszystkie) { double d = Math.max(0, Math.sqrt(e.distanceToSqr(k)) - 6); if ((e.shouldRenderAtSqrDistance(d * d) || zDaleka(e)) && !pomin(e)) BLISKO.add(e); } return BLISKO;
 	}
 	/** Te widać dalej, niż mówi ich wielkość: smycz, promień strażnika i kryształu. */

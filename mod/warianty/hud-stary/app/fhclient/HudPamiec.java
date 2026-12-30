@@ -14,16 +14,16 @@ import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;
 
 /**
- * Cały HUD, gry i nasz, rysujemy na osobny przezroczysty obraz do 125 razy na sekundę, a co klatkę nakładamy go gotowy.
+ * Cały HUD, gry i nasz, rysujemy na osobny przezroczysty obraz 60 razy na sekundę i po każdym kliknięciu, a co klatkę nakładamy go gotowy.
  * Nakładamy tylko te pola ekranu, na których coś jest, więc karta graficzna też nie traci czasu na puste miejsca.
  * Celownik, winieta i punkty na mapie świata idą po staremu w każdej klatce, bo muszą pasować do obrazu za nimi.
  */
 public final class HudPamiec {
 	/** fhclient.hudCo wydłuża przerwę w testach, gdzie gra rysuje kilkanaście klatek na sekundę. */
-	private static final long CO = Long.getLong("fhclient.hudCo", 8) * 1_000_000; private static final int POLE = 60;
+	private static final long CO = Long.getLong("fhclient.hudCo", 16) * 1_000_000; private static final int POLE = 60;
 	/** Trwa rysowanie na nasz obraz. nakladki i celownik: gra chciała je narysować. */
 	public static boolean zapis, nakladki, celownik; private static boolean jest, wlaczony, caly;
-	private static long kiedy, klatka; private static double srednia = 1e7, skala; private static int szer, wys, kol, wie; private static boolean[] pola = new boolean[0]; private static float[] prost = new float[256];
+	private static long kiedy, klatka; private static double srednia = 1e7, skala; private static int szer, wys, kol, wie, odcisk; private static boolean[] pola = new boolean[0]; private static float[] prost = new float[256];
 
 	/** Przy małej liczbie FPS odświeżanie wypadałoby w każdej klatce i nic by nie dało. */
 	private static boolean mozna(Minecraft mc) {
@@ -32,8 +32,9 @@ public final class HudPamiec {
 	public static void rysuj(Gui gui, GuiGraphics g, DeltaTracker d, Operation<Void> o) {
 		Minecraft mc = Minecraft.getInstance(); if (!mozna(mc)) { jest = false; o.call(gui, g, d); return; }
 		int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight(); double s = mc.getWindow().getGuiScale(); long t = System.nanoTime(); g.flush();
-		if (!jest || t - kiedy >= CO || w != szer || h != wys || s != skala) {
-			szer = w; wys = h; skala = s; kiedy = t; kol = (w + POLE - 1) / POLE; wie = (h + POLE - 1) / POLE; if (pola.length < kol * wie) pola = new boolean[kol * wie]; Arrays.fill(pola, false); caly = nakladki = celownik = false; HudGl.zacznij(w, h); zapis = true;
+		int z0 = FHClient.odcisk(mc);
+		if (!jest || t - kiedy >= CO || z0 != odcisk || w != szer || h != wys || s != skala) {
+			szer = w; wys = h; skala = s; kiedy = t; odcisk = z0; kol = (w + POLE - 1) / POLE; wie = (h + POLE - 1) / POLE; if (pola.length < kol * wie) pola = new boolean[kol * wie]; Arrays.fill(pola, false); caly = nakladki = celownik = false; HudGl.zacznij(w, h); zapis = true;
 			try { o.call(gui, g, d); g.flush(); } finally { zapis = false; HudGl.skoncz(); } uloz(); jest = true;
 		}
 		GuiMixin z = (GuiMixin) gui; if (nakladki) z.fhclient$nakladki(g, d); FHClient.naZywo(g); if (celownik) z.fhclient$celownik(g, d); g.flush(); HudGl.poloz();

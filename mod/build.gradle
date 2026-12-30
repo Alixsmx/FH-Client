@@ -21,7 +21,8 @@ sourceSets.main.java.srcDirs += [
 	"warianty/wejscie-${nr >= 9 ? 'nowe' : 'stare'}", "warianty/poza-${nr >= 6 ? 'nowa' : 'stara'}", "warianty/przerwa-${nr >= 2 ? 'nowa' : 'stara'}", "warianty/warstwa-${nr >= 6 ? 'nowa' : nr >= 2 ? 'srednia' : 'stara'}",
 	"warianty/kolejka-${nr >= 9 ? 'nowa' : 'stara'}", "warianty/widok-${sodium.split('\\.')[1]}", "warianty/hud-${nr >= 6 ? 'nowy' : nr == 5 ? 'brak' : 'stary'}",
 	"warianty/obraz-${nr >= 11 ? 'nowszy' : nr >= 6 ? 'nowy' : nr >= 2 ? 'sredni' : 'stary'}",
-] + (nr < 11 ? ['warianty/mgla'] : []) + (nr < 5 ? ["warianty/hudgl-${nr >= 2 ? 4 : 1}"] : [])
+	"warianty/gl-${nr >= 5 ? 'nowy' : 'stary'}",
+] + (nr < 2 ? ['warianty/gl-1'] : ['warianty/niebo']) + (nr in 2..4 ? ['warianty/gl-4'] : []) + (nr < 11 ? ['warianty/mgla'] : []) + (nr < 5 ? ["warianty/hudgl-${nr >= 2 ? 4 : 1}"] : [])
 // Automatyczny spacer po grze ze zrzutami, tylko do testów: -Pproba
 if (project.hasProperty('proba')) {
 	sourceSets.main.java.srcDirs += ['src/proba/java', "src/film/${nr in 6..8 ? 'tak' : 'nie'}"]
@@ -39,9 +40,9 @@ dependencies {
 }
 repositories { mavenCentral(); maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } } }
 processResources {
-	def d = [wersja: version, od: od, doo: doo, dodatki: (nr >= 6 ? ', "WarstwaMixin", "HudMixin", "KsztaltyMixin"' : nr < 5 ? ', "CelMixin", "GuiMixin", "GuiZywoMixin", "HudMixin", "MieszanieMixin", "SiatkaMixin"' : '') + (nr < 11 ? ', "MglaMixin"' : '') + (nr >= 9 ? ', "PakietyMixin"' : '') + (project.hasProperty('proba') ? ', "KlatkaMixin", "MyszMixin"' : '')]
+	def d = [wersja: version, od: od, doo: doo, dodatki: (nr >= 6 ? ', "WarstwaMixin", "HudMixin", "KsztaltyMixin"' : nr < 5 ? ', "CelMixin", "GuiMixin", "GuiZywoMixin", "HudMixin", "MieszanieMixin", "SiatkaMixin"' : '') + (nr < 11 ? ', "MglaMixin", "BiomMixin"' : '') + (nr < 5 ? ', "ShaderMixin", "UniformMixin"' : ', "KoniecKlatkiMixin", "PrzebiegMixin"') + (nr < 2 ? ', "SwiatloMixin"' : '') + (nr >= 9 ? ', "PakietyMixin"' : '') + (project.hasProperty('proba') ? ', "KlatkaMixin", "MyszMixin"' : ''), sodium: nr < 11 ? ', "KolorMixin"' : '']
 	inputs.properties d
-	filesMatching(['fabric.mod.json', 'fhclient.mixins.json']) { expand d }
+	filesMatching(['fabric.mod.json', 'fhclient.mixins.json', 'fhclient.sodium.mixins.json']) { expand d }
 }
 if (project.hasProperty('proba')) {
 	// Prawdziwa gra jak u gracza, nie środowisko programisty: te same pliki modów i ta sama Java.

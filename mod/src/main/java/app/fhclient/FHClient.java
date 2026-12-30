@@ -108,9 +108,11 @@ public final class FHClient implements ClientModInitializer {
 	public static void jasnosc(net.minecraft.client.Options o, boolean wl) { if (Ustawienia.u.jasno) ((app.fhclient.mixin.OpcjaMixin) (Object) o.gamma()).fhclient$ustaw(wl ? 15.0 : Ustawienia.u.jasnoscPrzed); }
 
 	/** Raz na klatkę, zanim gra zacznie ją rysować. */
-	public static void klatka() { Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; Staty.klatka(mc); TestFps.klatka(mc); if (Sceny.trwa()) Sceny.klatka(mc); }
+	public static void klatka() { Teren.klatka(); Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.level == null) return; Staty.klatka(mc); TestFps.klatka(mc); if (Sceny.trwa()) Sceny.klatka(mc); }
 	/** HUD odświeżamy rzadziej niż obraz tylko wtedy, gdy nic na nim nie musi iść równo z kamerą. */
 	static boolean spokojny(Minecraft mc) { return Ustawienia.u.szybkiHud && Ustawienia.u.bujanie == 0 && !Kurtyna.trwa() && !Czekanie.znika(); }
+	/** To, na co gracz patrzy zaraz po kliknięciu: wybrany przedmiot i klawisze. Po zmianie HUD odświeża się od razu. */
+	static int odcisk(Minecraft mc) { var o = mc.options; return slot(mc) | (o.keyUp.isDown() ? 16 : 0) | (o.keyDown.isDown() ? 32 : 0) | (o.keyLeft.isDown() ? 64 : 0) | (o.keyRight.isDown() ? 128 : 0) | (o.keyJump.isDown() ? 256 : 0) | (o.keyAttack.isDown() ? 512 : 0) | (o.keyUse.isDown() ? 1024 : 0) | (o.keyShift.isDown() ? 2048 : 0) | (o.keyPlayerList.isDown() ? 4096 : 0); }
 	/** To, co musi iść równo z kamerą. */
 	static void naZywo(GuiGraphics g) { Minecraft mc = Minecraft.getInstance(); if (mc.player != null && !mc.options.hideGui && !Sceny.trwa() && !(mc.screen instanceof EdytorHud)) Punkty.rysuj(g, mc); }
 
