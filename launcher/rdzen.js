@@ -5,7 +5,9 @@ const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.jso
 const FABRIC = 'https://meta.fabricmc.net/v2/versions/loader', MODRINTH = 'https://api.modrinth.com/v2';
 const FOLDERY = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpacks' };
 // Iris przed Sodium: wskazuje dokładną wersję Sodium, z którą działa.
-const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra', 'better-block-entities|ebe-newer', 'particle-core'];
+const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra', 'better-block-entities', 'ebe-newer', 'particle-core'];
+// Tylko tam, gdzie sprawdziliśmy je w grze: ebe-newer na 1.21.5 wywraca Minecrafta, a na 1.21.4 daje 37% FPS przy skrzyniach.
+const TYLKO = { 'better-block-entities': /^1\.21(\.([16789]|10|11))?$/, 'ebe-newer': /^1\.21\.4$/, 'particle-core': /^1\.21(\.\d+)?$/ };
 // Te same mody na innych platformach. Czego autor nie wydał, to po prostu pomijamy.
 const PACZKI = { fabric: PACZKA_FPS, quilt: PACZKA_FPS.filter(m => m !== 'sodium-extra'), // Quilt udaje starszego Fabrica, a Sodium Extra chce najnowszego
   neoforge: ['iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'dynamic-fps', 'c2me-neoforge', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra'],
@@ -128,7 +130,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
 
   // Dokłada mody, których profil jeszcze nie dostał. Usuniętych przez gracza nie przywraca, a nowe z aktualizacji FH Client trafią też do starych profili.
   async function dolozPaczke(id, lista) {
-    const brak = [], mial = new Set(profil(id).mialPaczke), nowe = lista.filter(s => !mial.has(s));
+    const brak = [], mial = new Set(profil(id).mialPaczke), nowe = lista.filter(s => !mial.has(s) && (TYLKO[s]?.test(profil(id).mc) ?? true));
     for (const [i, slug] of nowe.entries()) {
       const nazwy = slug.split('|'); postep({ tekst: `Mody FPS: ${nazwy[0]}`, ile: i / nowe.length });
       if (Object.values(spis(id)).some(m => nazwy.includes(m.slug))) { mial.add(slug); continue; }
