@@ -83,7 +83,7 @@ final class Sceny {
 		if (faza < 0) return; tik++;
 		if (faza == 0) { if (mc.player == null || mc.screen != null) { if (tik > 3000) przerwij(mc); return; } faza = 1; tik = 0; polecenia(mc, "gamemode creative @a", "time set 5000", "weather clear 1000000", "spreadplayers 214 524 0 1 false @a"); return; }
 		if (mc.player == null || mc.level == null) { koniec(null, mc); return; }
-		if (faza == 1) { patrz(mc, 0); if (krok == 0 && tik == 40) polecenia(mc, "spreadplayers 214 524 0 1 false @a", "gamerule doMobLoot false", "gamerule mob_drops false"); if (krok == 0 && tik == CZEKAJ / 2) { int px = mc.player.getBlockX(), py = mc.player.getBlockY(), pz = mc.player.getBlockZ(); polecenia(mc, String.format("fill %d %d %d %d %d %d air", px - 2, py, pz - 2, px + 2, py + 2, pz + 2)); } if (!gotowy(mc)) return; if (krok == 0) ziemia = podloga(mc); faza = 2; tik = 0; od = 0; if (!wlasny) { scena(mc, krok / (RUNDY * 2)); ustaw(mc, false); } }
+		if (faza == 1) { patrz(mc, 0); if (krok == 0 && tik == 40) polecenia(mc, "spreadplayers 214 524 0 1 false @a", "gamerule doMobLoot false", "gamerule mob_drops false"); if (krok == 0 && tik == CZEKAJ / 2) { int px = mc.player.getBlockX(), py = podloga(mc), pz = mc.player.getBlockZ(); polecenia(mc, String.format("fill %d %d %d %d %d %d air", px - 2, py, pz - 2, px + 2, py + 2, pz + 2)); } if (!gotowy(mc)) return; if (krok == 0) ziemia = podloga(mc); faza = 2; tik = 0; od = 0; if (!wlasny) { scena(mc, krok / (RUNDY * 2)); ustaw(mc, false); } }
 		if (faza == 2) { ludzie(mc); if (krok / (RUNDY * 2) == 4) czasteczki(mc); }
 	}
 	private static int ziemia, stoiX, stoiZ;
