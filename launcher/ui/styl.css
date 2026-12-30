@@ -231,3 +231,4 @@ dialog form.nowy .koniec{position:sticky;bottom:-28px;background:var(--karta);pa
 .zestawy .zdj{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;min-height:28px}.zestawy .zdj .ob{width:28px;height:28px}.zestawy .zdj .ob .ik{font-size:14px}
 #dc{display:flex;align-items:center;gap:10px;height:38px;padding:0 14px;margin:0 2px 10px;font-size:21px;background:var(--pole);color:#fff}#dc .ik{font-size:19px;color:#8d96ff}#dc:hover{background:#5865f2}#dc:hover .ik{color:#fff}
 dialog:has(form.nowy){scroll-padding-bottom:96px}
+@media(max-width:1180px){.mod-bok{position:static}}
