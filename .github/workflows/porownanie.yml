@@ -1,21 +1,27 @@
-# Porównuje FPS z dodatkowym modem i bez niego: ta sama maszyna, te same sceny, bez samego rysowania, więc liczy się praca procesora jak na mocnej karcie.
-name: Porównanie modów
+# Porównuje FPS dwóch wersji na tej samej maszynie: A, B, A, B, A, B. Bez samego rysowania, więc liczy się praca procesora jak na mocnej karcie.
+name: Porównanie
 on: { push: { branches: [porownanie] } }
 jobs:
   fps:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11"] } }
-    defaults: { run: { working-directory: mod } }
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { mc: ["1.21.1", "1.21.4", "1.21.8", "1.21.11"], co: [mod, chunki] }
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21\n25" }
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - run: |
-          sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 libgl-dev >/dev/null; gcc -shared -fPIC -O2 -o /tmp/pusty.so ../narzedzia/pustygl.c -ldl -lGL; chmod +x gradlew
-          bieg() { rm -rf run; mkdir -p run; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:8\nlang:pl_pl\nguiScale:3\nnarrator:0\nmaxFps:260\nenableVsync:false\ninactivityFpsLimit:"minimized"\nsoundCategory_master:0.0\n' > run/options.txt
-            MAKS=0 DODAJ=$2 node ../launcher/test/paczka.js ${{ matrix.mc }} | grep -E "dodany|BRAK|mody:"; PUSTE=1 LIBGL_ALWAYS_SOFTWARE=1 CI=true timeout 600 ./gradlew proba -Pproba -Psceny=test "-Pjvm=-Dorg.lwjgl.opengl.libname=/tmp/pusty.so -Xmx3G" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Pmc=${{ matrix.mc }} --console=plain > gra.log 2>&1 || true
-            echo "WYNIK $1 $(grep -aoE 'FH-TESTFPS.*' gra.log | head -1 | grep -oE '"(zwykly|fh)":\[[^]]*\]|"minimum":[0-9]+' | tr '\n' ' ')"; ls run/crash-reports 2>/dev/null && sed -n 1,25p run/crash-reports/*; true; }
-          N=better-block-entities,particle-core; case ${{ matrix.mc }} in 1.21.3|1.21.4|1.21.5) N=ebe-newer,particle-core;; esac; bieg A1 ""; bieg NOWE1 $N; bieg A2 ""; bieg NOWE2 $N
+          set +e; sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 libgl-dev >/dev/null; gcc -shared -fPIC -O2 -o /tmp/pusty.so narzedzia/pustygl.c -ldl -lGL
+          git worktree add ../stary "$(cat .github/stary)" >/dev/null 2>&1; rm -rf ../stary/mod/src/proba; cp -r mod/src/proba ../stary/mod/src/; cp launcher/test/paczka.js ../stary/launcher/test/; NOWY=$PWD; STARY=$(cd ../stary; pwd); chmod +x */gradlew ../stary/mod/gradlew
+          G1="-Xmx4G -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+ParallelRefProcEnabled -XX:+PerfDisableSharedMem"
+          SC=test; [ ${{ matrix.co }} = chunki ] && SC=chunki
+          bieg() { cd $2/mod; rm -rf run; mkdir -p run; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:8\nlang:pl_pl\nguiScale:3\nnarrator:0\nmaxFps:260\nenableVsync:false\ninactivityFpsLimit:"minimized"\nsoundCategory_master:0.0\n' > run/options.txt
+            MAKS=0 node ../launcher/test/paczka.js ${{ matrix.mc }} | grep -E "dodany|BRAK|usunięty"; PUSTE=1 LIBGL_ALWAYS_SOFTWARE=1 CI=true timeout 900 ./gradlew proba -Pproba -Psceny=$SC "-Pjvm=-Dorg.lwjgl.opengl.libname=/tmp/pusty.so -Dfhclient.zasieg=12 ${3:-$G1} -Xlog:gc:file=/tmp/gc.log" -PwersjaJavy=21 -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64 -Pmc=${{ matrix.mc }} --console=plain > gra.log 2>&1 || true
+            [ $SC = test ] && echo "WYNIK $1 $(grep -aoE 'FH-TESTFPS.*' gra.log | head -1 | grep -oE '"(zwykly|fh)":\[[^]]*\]|"minimum":[0-9]+' | tr '\n' ' ') pauzy: $(grep -oE 'Pause.* [0-9.]+ms' /tmp/gc.log | grep -oE '[0-9.]+ms$' | tr -d ms | awk '{n++;s+=$1;if($1>m)m=$1}END{print n,"razem",s,"ms, najdluzsza",m}')"
+            grep -aoE 'FH-CHUNKI .*' gra.log | sed "s/^/$1 /"; ls run/crash-reports 2>/dev/null && sed -n 1,40p run/crash-reports/*; grep -qE "FH-TESTFPS-OK|FH-CHUNKI-KONIEC" gra.log || grep -aE "Exception|Error|Mixin|FAILED|at app" gra.log | head -30 | cut -c1-260; cd $NOWY; true; }
+          bieg A1 $STARY; bieg B1 $NOWY; bieg A2 $STARY; bieg B2 $NOWY; [ $SC = test ] && { bieg A3 $STARY; bieg B3 $NOWY; }; true

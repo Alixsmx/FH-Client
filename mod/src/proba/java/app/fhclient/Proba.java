@@ -51,6 +51,11 @@ final class Proba {
 			ekran("test-opis", () -> new TestOkno(new Glowny()), 40); krok(1, () -> Sceny.start(mc)); String[] n = {"wczytuje", "swiat", "moby", "ludzie"}; krok(250, () -> zrzut(n[0]));
 			krok(1, () -> { if (Sceny.trwa()) { if (++czekam % 60 == 0) zrzut("test-" + czekam / 60); nr--; } }); krok(200, () -> { zrzut("wynik"); var h = Sceny.historia(); System.out.println(h.isEmpty() || h.get(0).srednio == 0 ? "FH-TESTFPS-ZLE" : "FH-TESTFPS-OK " + new com.google.gson.Gson().toJson(h.get(0))); });
 		}
+		if (SCENY.contains("chunki")) {
+			krok(1, () -> { mc.options.renderDistance().set(12); mc.options.simulationDistance().set(5); mc.options.framerateLimit().set(260); mc.options.enableVsync().set(false); mc.createWorldOpenFlows().createFreshLevel("chunki" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null); });
+			krok(1, () -> { if (mc.player == null || mc.screen != null) nr--; }); krok(300, () -> { }); int[][] m = {{3000, 3000}, {-3000, 3000}, {3000, 3000}, {-3000, 3000}, {3000, 3000}}; String[] nz = {"nowy1", "nowy2", "zapisany1", "zapisany2", "zapisany3"};
+			for (int i = 0; i < m.length; i++) { int j = i; krok(1, () -> Chunki.start(mc, nz[j], m[j][0], m[j][1])); krok(1, () -> { if (Chunki.trwa(mc)) nr--; }); krok(40, () -> { }); } krok(1, () -> System.out.println("FH-CHUNKI-KONIEC"));
+		}
 		if (SCENY.contains("hudczas")) {
 			net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, d) -> hud(g)); krok(1, () -> mc.createWorldOpenFlows().createFreshLevel("hud" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null)); krok(1, () -> { if (mc.player == null || mc.screen != null) nr--; }); krok(100, () -> hudPomiar = 12); krok(1, () -> { if (hudPomiar > 0) nr--; }); krok(1, () -> { wszystkie(mc); }); krok(60, () -> hudPomiar = 12); krok(1, () -> { if (hudPomiar > 0) nr--; });
 		}
