@@ -168,3 +168,5 @@ aside{background:#0d0d0f;border-color:#232329}aside nav{gap:6px}aside nav button
 @media(max-width:1180px){.rank{grid-template-columns:1fr}.skiny{grid-template-columns:300px minmax(0,1fr)}}
 .el.mapka{width:100px;height:112px;padding:0;background:none}.el.mapka:before,.el.mapka:after{display:none}.el.mapka b{position:absolute;inset:0 0 12px;background:linear-gradient(135deg,#2f5fae 22%,#d8c98c 22% 28%,#4f8f35 28% 74%,#37702a 74%);box-shadow:inset 0 0 0 1px var(--r)}.el.mapka i{position:absolute;inset:auto 0 0;text-align:center;margin:0;opacity:1}
 .podest #ludzik{position:static;translate:none;width:100%;height:100%}.przel:checked:before{background:#000}.inspektor h3{flex:1 0 auto;max-width:100%}
+.podest{display:block}.podium{align-content:end!important}.szafa{align-content:start}.szafa button{align-content:start}.znalezione{grid-auto-rows:max-content}
+.podpowiedzi{display:flex;flex-wrap:wrap;gap:6px;margin:12px 2px 0}.podpowiedzi button{font:400 20px Piksel;height:32px;padding:0 12px;background:var(--karta);color:var(--cichy)}.podpowiedzi button:hover{color:#fff;background:var(--jasne)}

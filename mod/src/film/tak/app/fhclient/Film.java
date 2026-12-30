@@ -24,7 +24,7 @@ final class Film {
 	static final boolean WL = System.getProperty("fhclient.sceny", "").equals("film");
 	/** Jeden krok filmu. nagrywa: czy klatki trafiają do filmu. Zwraca true, gdy koniec. */
 	private record Krok(String rozdzial, boolean nagrywa, BooleanSupplier f) { }
-	private static final List<Krok> PLAN = new ArrayList<>(); private static int nr, n, zapisane; private static double kx = 1200, ky = 800, x0, y0; private static boolean gotowe; private static final StringBuilder OPIS = new StringBuilder();
+	private static final List<Krok> PLAN = new ArrayList<>(); private static int nr, n, zapisane; private static double kx = 1200, ky = 800, x0, y0; private static boolean gotowe, stoj; private static final StringBuilder OPIS = new StringBuilder();
 	private static final ExecutorService ZAPIS = Executors.newFixedThreadPool(4); private static final Semaphore MIEJSCE = new Semaphore(8); private static final Path DOM = Path.of("film");
 	private static Minecraft mc() { return Minecraft.getInstance(); }
 
@@ -58,13 +58,13 @@ final class Film {
 		zrob(() -> mc.setScreen(new MapaOkno(null))); czekaj("Mapa pod klawiszem N", 50); klik("Oddal", 20); czekaj("", 24); klik("Przybliż", 10); klik("Przybliż", 6); czekaj("", 20); klik("Dodaj tutaj (B)", 24); czekaj("Nowy punkt", 12); pisz("Portal"); czekaj("", 8); punkt(480, 290, 14); klik(); punkt(590, 342, 14); klik(); klik("Dodaj punkt", 18); czekaj("", 45); klik("Zamknij (Esc)", 20); czekaj("", 30);
 		zrob(() -> mc.setScreen(new InventoryScreen(mc.player))); czekaj("Nowe przedmioty świecą", 60); zrob(() -> { Ustawienia.u.zaznaczone.add("minecraft:diamond"); }); czekaj("", 40); zrob(() -> mc.setScreen(null)); czekaj("", 6);
 		zrob(() -> mc.setScreen(new PauseScreen(true))); czekaj("Menu pauzy", 36); zrob(() -> mc.setScreen(null)); komendy("tick rate 20"); az(() -> false, 20);
-		zrob(() -> { if (mc.getSingleplayerServer() != null) mc.getSingleplayerServer().halt(false); mc.disconnect(new TestOkno(new Glowny()), false); }); az(() -> mc.level == null, 200); zrob(() -> mc.setScreen(new TestOkno(new Glowny()))); czekaj("Test FPS", 50); jedz(() -> Okno.GDZIE.get("Zacznij test (około 90 s)"), 20); klik(); az(() -> Sceny.gotowaScena(0), 6000);
+		zrob(() -> { stoj = true; new Thread(() -> mc.execute(() -> { if (mc.getSingleplayerServer() != null) mc.getSingleplayerServer().halt(false); mc.disconnect(new Glowny(), false); mc.setScreen(new TestOkno(new Glowny())); stoj = false; })).start(); }); az(() -> mc.level == null, 200); czekaj("Test FPS", 50); jedz(() -> Okno.GDZIE.get("Zacznij test (około 90 s)"), 20); klik(); az(() -> Sceny.gotowaScena(0), 6000);
 		czekaj("Test FPS: zwykły świat", 70); az(() -> Sceny.gotowaScena(1), 3000); czekaj("Test FPS: 160 mobów", 60); az(() -> Sceny.gotowaScena(2), 3000); czekaj("Test FPS: tłum graczy z nickami", 70); az(() -> !Sceny.trwa() && mc.screen instanceof TestOkno, 4000); zrob(() -> { if (mc.screen instanceof TestOkno t && !Sceny.historia().isEmpty()) t.pokaz(Sceny.historia().get(0)); }); czekaj("Wynik testu", 100);
 		zrob(() -> { Ranking r = new Ranking(new Glowny()); mc.setScreen(r); }); az(() -> false, 80); zrob(() -> { List<Ranking.Wpis> l = new ArrayList<>(); String[] g = {"RTX 4090", "RTX 4070 Ti", "RTX 3060", "GTX 1660 Super", "RTX 2060", "GTX 1050 Ti"}; for (int i = 0; i < 6; i++) { Ranking.Wpis w = new Ranking.Wpis(); w.nick = "Przyklad" + (i + 1); w.gpu = "NVIDIA GeForce " + g[i]; w.cpu = "Intel Core i5-13400F"; w.ram = "32 GB DDR4"; w.fps = 1890 - i * 263; l.add(w); } if (mc.screen instanceof Ranking r) r.pokaz(l); }); czekaj("Ranking (przykładowe wyniki)", 130); klik("Zamknij (Esc)", 20); czekaj("FH Client", 60);
 	}
 
 	static void klatka() {
-		Minecraft mc = mc(); if (gotowe) return; if (nr >= PLAN.size()) { gotowe = true; koniec(); return; }
+		Minecraft mc = mc(); if (gotowe || stoj) return; if (nr >= PLAN.size()) { gotowe = true; koniec(); return; }
 		Krok k = PLAN.get(nr); ((MyszMixin) mc.mouseHandler).fhproba$x(kx * mc.getWindow().getScreenWidth() / mc.getWindow().getWidth()); ((MyszMixin) mc.mouseHandler).fhproba$y(ky * mc.getWindow().getScreenHeight() / mc.getWindow().getHeight());
 		if (k.nagrywa) { if (!k.rozdzial.isEmpty() && n == 0) OPIS.append("R ").append(zapisane).append(' ').append(k.rozdzial).append('\n'); zapisz(mc); Zegar.stale += 33; } else Zegar.stale += 33;
 		boolean koniec; try { koniec = k.f.getAsBoolean(); } catch (RuntimeException e) { System.out.println("FH-FILM-ZLE krok " + nr + " " + e); koniec = true; } if (koniec) { nr++; n = 0; }
