@@ -43,6 +43,8 @@ processResources {
 	def d = [wersja: version, od: od, doo: doo, dodatki: (nr >= 6 ? ', "WarstwaMixin", "HudMixin", "KsztaltyMixin"' : nr < 5 ? ', "CelMixin", "GuiMixin", "GuiZywoMixin", "HudMixin", "MieszanieMixin", "SiatkaMixin"' : '') + (nr < 11 ? ', "MglaMixin", "BiomMixin"' : '') + (nr < 5 ? ', "ShaderMixin", "UniformMixin"' : ', "KoniecKlatkiMixin", "PrzebiegMixin"') + (nr < 2 ? ', "SwiatloMixin"' : '') + (nr >= 9 ? ', "PakietyMixin"' : '') + (project.hasProperty('proba') ? ', "KlatkaMixin", "MyszMixin"' : ''), sodium: nr < 11 ? ', "KolorMixin"' : '']
 	inputs.properties d
 	filesMatching(['fabric.mod.json', 'fhclient.mixins.json', 'fhclient.sodium.mixins.json']) { expand d }
+	// Do szukania winnego: -Pbez=GlMixin,UniformMixin buduje moda bez podanych poprawek.
+	if (project.hasProperty('bez') && project.bez) { inputs.property 'bez', project.bez; filesMatching('*.mixins.json') { filter { l -> project.bez.split(',').inject(l) { w, n -> w.replace(', "' + n + '"', '') } } } }
 }
 if (project.hasProperty('proba')) {
 	// Prawdziwa gra jak u gracza, nie środowisko programisty: te same pliki modów i ta sama Java.
@@ -53,7 +55,7 @@ if (project.hasProperty('proba')) {
 		if (project.hasProperty('sceny') && project.sceny.startsWith('film')) jvmArgs.addAll('-Dfhclient.sceny=' + project.sceny, '-Dfhclient.zasieg=8', '-Xmx5G') else if (project.hasProperty("sceny")) jvmArgs.addAll("-Dfhclient.zasieg=5", "-Dfhclient.czekaj=300", "-Dfhclient.pomiarMs=2500", "-Dfhclient.sceny=${project.sceny}")
 		if (project.hasProperty('jvm')) jvmArgs.addAll(project.jvm.split(' ').findAll { it })
 		if (project.hasProperty('pomiar')) jvmArgs.addAll(['-Dfhclient.pomiar=true', *project.pomiar.split(' ').findAll { it }])
-		programArgs.addAll('--width', '1920', '--height', '1080')
+		def okno = (project.findProperty('okno') ?: '1920 1080').split(' '); programArgs.addAll('--width', okno[0], '--height', okno[1])
 		javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of((project.findProperty('wersjaJavy') ?: '21') as int) }
 	}
 }

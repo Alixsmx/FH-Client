@@ -80,12 +80,20 @@ final class Proba {
 			int[][] n = {{23600, -90, -8}, {23600, -45, -8}, {23600, 90, -8}, {6000, 0, -90}, {6000, 0, -50}, {12600, 90, -8}, {12600, -90, -8}, {18000, 0, -90}, {18000, 0, -45}};
 			for (int i = 0; i < n.length; i++) { int[] q = n[i]; String nz = "niebo-" + q[0] + "_" + q[1] + "_" + q[2]; krok(4, () -> { MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> { for (String x : new String[]{"gamemode spectator @a", "weather clear", "time set " + q[0], "execute as @a at @s run tp @s ~ 120 ~ " + q[1] + " " + q[2]}) s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), x); }); }); krok(50, () -> zrzut(nz)); }
 		}
+		if (SCENY.contains("shader")) { // obraz z prawdziwym shaderem: przed włączeniem, w słońcu, w deszczu, po obrocie i po wyłączeniu
+			krok(1, () -> mc.createWorldOpenFlows().createFreshLevel("shader" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null)); krok(1, () -> { if (mc.player == null || mc.screen != null) nr--; });
+			krok(20, () -> serwer(mc, "gamemode spectator @a", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "weather clear", "time set 2500", "execute as @a at @s run tp @s ~ ~14 ~ -35 18")); krok(200, () -> zrzut("bez-shadera"));
+			krok(1, () -> { try (var p = java.nio.file.Files.newDirectoryStream(Modrinth.GRA.resolve("shaderpacks"), "*.zip")) { for (var x : p) { String z = x.getFileName().toString(); System.out.println("FH-SHADER " + z); Shadery.ustaw(z, true); break; } } catch (Exception e) { System.out.println("FH-SHADER-ZLE " + e); } });
+			krok(80, () -> { zrzut("shader-slonce"); System.out.println("FH-SHADER-UZYWANY " + Shadery.uzywane()); serwer(mc, "weather rain"); }); krok(160, () -> { zrzut("shader-deszcz"); serwer(mc, "execute as @a at @s run tp @s ~ ~ ~ 100 25"); }); krok(60, () -> { zrzut("shader-obrot"); serwer(mc, "weather clear", "time set 12700"); }); krok(100, () -> { zrzut("shader-zachod"); serwer(mc, "time set 2500", "execute as @a at @s run tp @s ~ ~ ~ -35 18"); mc.setScreen(new PauseScreen(true)); }); krok(30, () -> { zrzut("shader-pauza"); mc.setScreen(null); });
+			krok(30, () -> { try { Shadery.ustaw(null, false); } catch (ReflectiveOperationException e) { System.out.println("FH-SHADER-ZLE " + e); } }); krok(80, () -> zrzut("po-shaderze"));
+		}
 		if (SCENY.contains("ranking")) {
 			krok(1, () -> mc.setScreen(new Ranking(new Glowny()))); krok(60, () -> { zrzut("ranking-pusty"); if (mc.screen instanceof Ranking r) r.pokaz(rankingProbny(1)); }); krok(90, () -> { zrzut("ranking-1"); if (mc.screen instanceof Ranking r) r.pokaz(rankingProbny(12)); }); krok(6, () -> zrzut("ranking-ruch")); krok(90, () -> zrzut("ranking"));
 			krok(1, () -> { Ustawienia.u.kolor = Ustawienia.WLASNY | 0x5CB0FF; mc.setScreen(new Ranking(new Glowny())); if (mc.screen instanceof Ranking r) r.pokaz(rankingProbny(12)); }); krok(90, () -> { zrzut("ranking-kolor"); Ustawienia.u.kolor = 0; });
 		}
 		krok(10, mc::stop);
 	}
+	private static void serwer(Minecraft mc, String... p) { MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> { for (String x : p) s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), x); }); }
 	private static void tick(Minecraft mc) {
 		if (!SCENY.contains("")) {
 			if (t < 0) { if (Sceny.trwa() || mc.screen instanceof Glowny && mc.getOverlay() == null && !Kurtyna.trwa()) { t = 0; plan(mc); } return; }

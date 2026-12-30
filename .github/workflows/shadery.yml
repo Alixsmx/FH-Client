@@ -1,0 +1,35 @@
+# Prawdziwy shader w prawdziwej grze: zrzuty z kilku odmian tej samej wersji, żeby znaleźć, co psuje obraz. Odmiany są w .github/odmiany.
+name: Shadery
+on: { push: { branches: [shadery] } }
+permissions: { contents: write }
+concurrency: { group: shadery, cancel-in-progress: true }
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    outputs: { l: "${{ steps.l.outputs.l }}" }
+    steps: [{ uses: actions/checkout@v5 }, { id: l, run: 'echo "l=$(jq -c . .github/odmiany.json)" >> "$GITHUB_OUTPUT"' }]
+  gra:
+    needs: lista
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    name: ${{ matrix.o.n }}
+    strategy: { fail-fast: false, matrix: { o: "${{ fromJSON(needs.lista.outputs.l) }}" } }
+    defaults: { run: { working-directory: mod } }
+    env: { GH_TOKEN: "${{ github.token }}", IRIS: "1", MAKS: "0", SKALA: "", DODAJ: "${{ matrix.o.dodaj }}", MC: "${{ matrix.o.mc }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21\n25" }
+      - run: |
+          chmod +x gradlew; ./gradlew build -Pproba -Pmc=$MC -Pbez="${{ matrix.o.bez }}" --console=plain 2>&1 | tee budowa.log | grep -aE "error:|warning: \[|BUILD|\.java" -A2 | cut -c1-300; grep -q "BUILD SUCCESSFUL" budowa.log
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+          mkdir -p run zrzuty; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nlang:pl_pl\nguiScale:2\nnarrator:0\nmaxFps:60\nsoundCategory_master:0.0\nenableVsync:false\n' > run/options.txt
+          if [ -n "${{ matrix.o.opcje }}" ]; then echo "${{ matrix.o.opcje }}" | base64 -d >> run/options.txt; else echo renderDistance:6 >> run/options.txt; fi
+          if [ -n "${{ matrix.o.sodium }}" ]; then mkdir -p run/config; echo "${{ matrix.o.sodium }}" | base64 -d > run/config/sodium-options.json; fi
+          node ../launcher/test/paczka.js $MC; node ../launcher/test/shader.js ${{ matrix.o.shader || 'complementary-unbound r5.10.1' }}; ls run/mods
+          export LIBGL_ALWAYS_SOFTWARE=1 CI=true
+          (timeout 1100 ./gradlew proba -Pproba -Psceny=shader -Pbez="${{ matrix.o.bez }}" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Pmc=$MC -Pjvm="${{ matrix.o.jvm }} -Xmx5G" -Pokno="${{ matrix.o.okno || '960 540' }}" --console=plain 2>&1 || true) > gra.log
+          grep -aE 'FH-|Exception|Caused|at app\.fhclient|ERROR|Shader|shader' gra.log | cut -c1-260 | head -120
+          i=100; for f in $(ls -tr run/screenshots/*.png); do cp "$f" "zrzuty/$i.png"; i=$((i+1)); done; cp run/crash-reports/* zrzuty/ 2>/dev/null || true; grep -a FH-ZRZUT gra.log | sed 's/.*FH-ZRZUT //' > zrzuty/nazwy.txt; cp run/logs/latest.log zrzuty/ || true
+          cd zrzuty; git init -qb z; git config user.name FH; git config user.email fh@users.noreply.github.com; git add -A; git commit -qm zrzuty; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" z:shader-${{ matrix.o.n }}
