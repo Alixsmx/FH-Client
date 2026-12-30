@@ -16,7 +16,8 @@ public final class Kurtyna {
 
 	/** Ekran ładowania. Zwraca true, gdy logo jest już pełne. */
 	public static boolean laduje(GuiGraphics g, Minecraft mc, float postep, boolean gotowe) {
-		float d = krok(); t = -1; float cel = gotowe ? 1.02f : Math.min(.96f, postep); poziom = Math.min(cel, poziom + Math.max(d * .25f, (cel - poziom) * Math.min(1, d * (gotowe ? 9 : 5))));
+		float d = krok(); t = -1; float cel = gotowe ? 1.02f : Math.min(.96f, postep); float byl = poziom; poziom = Math.min(cel, poziom + Math.max(d * .25f, (cel - poziom) * Math.min(1, d * (gotowe ? 9 : 5))));
+		if (Zegar.stale >= 0) poziom = Math.min(gotowe ? 1.02f : .9f, byl + d * .35f); // w nagraniu gra wczytuje się w kilku klatkach, więc logo wypełnia się równo
 		P.czysc(); P.miejsce(0, 0, 1 / skala(mc)); int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight(); P.fill(0, 0, w, h, CZARNY); tlo(w, h, 0, 1); logo(w, h, poziom, 0, 1); P.rysuj(g, mc);
 		return gotowe && poziom >= 1;
 	}

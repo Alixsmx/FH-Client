@@ -7,7 +7,7 @@ for l in open(D + '/opis.txt', encoding='utf8'):
     a = l.rstrip('\n').split(' ', 2)
     if a[0] == 'K': x, y = a[2].split(); K[int(a[1])] = (int(x), int(y))
     elif not R or R[-1][1] != a[2]: R.append((int(a[1]), a[2]))
-kl = sorted(f for f in os.listdir(D) if f.endswith('.png')); strz = [(0, 0), (0, 31), (8, 24), (14, 38), (20, 35), (14, 22), (25, 22)]
+kl = sorted(f for f in os.listdir(D) if f.endswith(('.png', '.jpg'))); strz = [(0, 0), (0, 31), (8, 24), (14, 38), (20, 35), (14, 22), (25, 22)]
 P = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1920x1080', '-r', '30', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', W], stdin=subprocess.PIPE)
 for f in kl:
     n = int(f[:5])
