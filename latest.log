@@ -1,0 +1,18 @@
+[18:13:56] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.20.1
+[18:13:56] [main/INFO]: Fabric is preparing JARs on first launch, this may take a few seconds...
+[18:13:57] [main/WARN]: Mod resolution failed
+[18:13:57] [main/INFO]: Immediate reason: [HARD_DEP_NO_CANDIDATE entity_model_features 3.3.17 {depends entity_texture_features @ [>=7.2]}, ROOT_FORCELOAD_SINGLE entity_model_features 3.3.17]
+[18:13:57] [main/INFO]: Reason: [HARD_DEP entity_model_features 3.3.17 {depends entity_texture_features @ [>=7.2]}, HARD_DEP c2me-opts-natives-math 0.4.0-alpha.0.30+1.21.1 {depends java @ [>=25]}]
+[18:13:57] [main/INFO]: Fix: add [add:entity_texture_features 7.2 ([[7.2,∞)])], remove [], replace []
+[18:13:57] [main/ERROR]: Incompatible mods found!
+net.fabricmc.loader.impl.FormattedException: Some of your mods are incompatible with the game or each other!
+A potential solution has been determined, this may resolve your problem:
+	 - Install entity_texture_features, version 7.2 or later.
+More details:
+	 - Mod 'Entity Model Features' (entity_model_features) 3.3.17 requires version 7.2 or later of entity_texture_features, which is missing!
+	 - Mod 'Concurrent Chunk Management Engine (Optimizations/Natives Math)' (c2me-opts-natives-math) 0.4.0-alpha.0.30+1.21.1 requires version 25 or later of 'OpenJDK 64-Bit Server VM' (java), but only the wrong version is present: 21!
+	at net.fabricmc.loader.impl.FormattedException.ofLocalized(FormattedException.java:51) ~[fabric-loader-0.20.1.jar:?]
+	at net.fabricmc.loader.impl.FabricLoaderImpl.load(FabricLoaderImpl.java:207) ~[fabric-loader-0.20.1.jar:?]
+	at net.fabricmc.loader.impl.launch.knot.Knot.init(Knot.java:142) ~[fabric-loader-0.20.1.jar:?]
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:66) [fabric-loader-0.20.1.jar:?]
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23) [fabric-loader-0.20.1.jar:?]
