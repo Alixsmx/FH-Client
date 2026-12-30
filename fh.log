@@ -1,0 +1,113 @@
+[20:59:12] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-opis
+[20:59:41] [Render thread/INFO]: [STDOUT]: FH-ZRZUT wczytuje
+[20:59:44] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-1
+[20:59:47] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-2
+[20:59:50] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-3
+[20:59:53] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-4
+[20:59:56] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-5
+[20:59:59] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-6
+[21:00:02] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-7
+[21:00:05] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-8
+[21:00:08] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-9
+[21:00:11] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-10
+[21:00:14] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-11
+[21:00:15] [Render thread/INFO]: [STDOUT]: FH-SCENA 0z OD 1798664415645
+[21:00:17] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-12
+[21:00:20] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-13
+[21:00:23] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-14
+[21:00:26] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-15
+[21:00:27] [Render thread/INFO]: [STDOUT]: FH-SCENA 0z DO 1798664427646 20509 1709
+[21:00:28] [Render thread/INFO]: [STDOUT]: FH-SCENA 0f OD 1798664428846
+[21:00:29] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-16
+[21:00:32] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-17
+[21:00:35] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-18
+[21:00:38] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-19
+[21:00:40] [Render thread/INFO]: [STDOUT]: FH-SCENA 0f DO 1798664440846 21349 1779
+[21:00:41] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-20
+[21:00:42] [Render thread/INFO]: [STDOUT]: FH-SCENA 0z OD 1798664442047
+[21:00:44] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-21
+[21:00:47] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-22
+[21:00:50] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-23
+[21:00:53] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-24
+[21:00:54] [Render thread/INFO]: [STDOUT]: FH-SCENA 0z DO 1798664454047 20772 1731
+[21:00:55] [Render thread/INFO]: [STDOUT]: FH-SCENA 0f OD 1798664455247
+[21:00:56] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-25
+[21:00:59] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-26
+[21:01:02] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-27
+[21:01:05] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-28
+[21:01:07] [Render thread/INFO]: [STDOUT]: FH-SCENA 0f DO 1798664467247 21164 1764
+[21:01:08] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-29
+[21:01:09] [Render thread/INFO]: [STDOUT]: FH-SCENA 1z OD 1798664469648
+[21:01:11] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-30
+[21:01:14] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-31
+[21:01:15] [Render thread/INFO]: [STDOUT]: FH-SCENA 1z DO 1798664475648 4233 705
+[21:01:16] [Render thread/INFO]: [STDOUT]: FH-SCENA 1f OD 1798664476849
+[21:01:17] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-32
+[21:01:20] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-33
+[21:01:22] [Render thread/INFO]: [STDOUT]: FH-SCENA 1f DO 1798664482849 7468 1245
+[21:01:23] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-34
+[21:01:24] [Render thread/INFO]: [STDOUT]: FH-SCENA 1z OD 1798664484049
+[21:01:26] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-35
+[21:01:29] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-36
+[21:01:30] [Render thread/INFO]: [STDOUT]: FH-SCENA 1z DO 1798664490050 4942 824
+[21:01:31] [Render thread/INFO]: [STDOUT]: FH-SCENA 1f OD 1798664491251
+[21:01:32] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-37
+[21:01:35] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-38
+[21:01:37] [Render thread/INFO]: [STDOUT]: FH-SCENA 1f DO 1798664497251 8028 1338
+[21:01:38] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-39
+[21:01:39] [Render thread/INFO]: [STDOUT]: FH-SCENA 2z OD 1798664499653
+[21:01:41] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-40
+[21:01:44] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-41
+[21:01:45] [Render thread/INFO]: [STDOUT]: FH-SCENA 2z DO 1798664505655 2487 414
+[21:01:46] [Render thread/INFO]: [STDOUT]: FH-SCENA 2f OD 1798664506856
+[21:01:47] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-42
+[21:01:50] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-43
+[21:01:52] [Render thread/INFO]: [STDOUT]: FH-SCENA 2f DO 1798664512857 3437 573
+[21:01:53] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-44
+[21:01:54] [Render thread/INFO]: [STDOUT]: FH-SCENA 2z OD 1798664514057
+[21:01:56] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-45
+[21:01:59] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-46
+[21:02:00] [Render thread/INFO]: [STDOUT]: FH-SCENA 2z DO 1798664520059 2531 422
+[21:02:01] [Render thread/INFO]: [STDOUT]: FH-SCENA 2f OD 1798664521259
+[21:02:02] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-47
+[21:02:05] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-48
+[21:02:07] [Render thread/INFO]: [STDOUT]: FH-SCENA 2f DO 1798664527261 3277 546
+[21:02:08] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-49
+[21:02:09] [Render thread/INFO]: [STDOUT]: FH-SCENA 3z OD 1798664529661
+[21:02:11] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-50
+[21:02:14] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-51
+[21:02:15] [Render thread/INFO]: [STDOUT]: FH-SCENA 3z DO 1798664535662 7511 1252
+[21:02:16] [Render thread/INFO]: [STDOUT]: FH-SCENA 3f OD 1798664536862
+[21:02:17] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-52
+[21:02:20] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-53
+[21:02:22] [Render thread/INFO]: [STDOUT]: FH-SCENA 3f DO 1798664542862 7968 1328
+[21:02:23] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-54
+[21:02:24] [Render thread/INFO]: [STDOUT]: FH-SCENA 3z OD 1798664544062
+[21:02:26] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-55
+[21:02:29] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-56
+[21:02:30] [Render thread/INFO]: [STDOUT]: FH-SCENA 3z DO 1798664550063 7602 1267
+[21:02:31] [Render thread/INFO]: [STDOUT]: FH-SCENA 3f OD 1798664551263
+[21:02:32] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-57
+[21:02:35] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-58
+[21:02:37] [Render thread/INFO]: [STDOUT]: FH-SCENA 3f DO 1798664557264 8303 1384
+[21:02:38] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-59
+[21:02:39] [Render thread/INFO]: [STDOUT]: FH-SCENA 4z OD 1798664559664
+[21:02:41] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-60
+[21:02:44] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-61
+[21:02:45] [Render thread/INFO]: [STDOUT]: FH-SCENA 4z DO 1798664565665 8164 1361
+[21:02:46] [Render thread/INFO]: [STDOUT]: FH-SCENA 4f OD 1798664566865
+[21:02:47] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-62
+[21:02:50] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-63
+[21:02:52] [Render thread/INFO]: [STDOUT]: FH-SCENA 4f DO 1798664572866 9167 1528
+[21:02:53] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-64
+[21:02:54] [Render thread/INFO]: [STDOUT]: FH-SCENA 4z OD 1798664574066
+[21:02:56] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-65
+[21:02:59] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-66
+[21:03:00] [Render thread/INFO]: [STDOUT]: FH-SCENA 4z DO 1798664580066 8369 1395
+[21:03:01] [Render thread/INFO]: [STDOUT]: FH-SCENA 4f OD 1798664581267
+[21:03:02] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-67
+[21:03:05] [Render thread/INFO]: [STDOUT]: FH-ZRZUT test-68
+[21:03:07] [Render thread/INFO]: [STDOUT]: FH-SCENA 4f DO 1798664587267 8988 1498
+[21:03:37] [Render thread/INFO]: [STDOUT]: FH-ZRZUT wynik
+[21:03:37] [Render thread/INFO]: [STDOUT]: FH-TESTFPS-OK {"kiedy":1798664587268,"mc":"1.21.1","wersja":"1.0.0","gpu":"llvmpipe (LLVM 22.1.2, 256 bits)","cpu":"INTEL XEON PLATINUM 8573C","ram":"16 GB","ekran":"1920 x 1080","zwykly":[1720.0063854607802,764.4871718310467,418.0312263496093,1259.3457504138323,1377.6839513348536],"fh":[1771.3409987610153,1291.2525862431648,559.3818579689822,1355.8367602674675,1512.8346567430722],"srednio":1298,"przed":1108,"najlepszy":1935,"minimum":333,"swoje":0,"swojSzczyt":2082,"zasieg":0,"chunki":8,"czysty":false}
+[Incubating] Problems report is available at: file:///home/runner/work/FH-Client/FH-Client/mod/build/reports/problems/problems-report.html
