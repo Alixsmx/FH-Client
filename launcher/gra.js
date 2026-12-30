@@ -1,12 +1,10 @@
 // Silnik gry: pobiera Minecrafta i Javę prosto z serwerów Mojang, sprawdza sumy i uruchamia grę bez innego launchera.
-const fs = require('fs'), fsp = fs.promises, os = require('os'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process'), zlib = require('zlib'), { platformy } = require('./platformy');
+const fs = require('fs'), fsp = fs.promises, os = require('os'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process'), zlib = require('zlib'), { platformy } = require('./platformy'), { opcjeJavy } = require('./java');
 
 const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', ZASOBY = 'https://resources.download.minecraft.net';
 const JAVY = 'https://piston-meta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json';
 const DOZWOLONE = new Set(['piston-meta.mojang.com', 'launchermeta.mojang.com', 'piston-data.mojang.com', 'launcher.mojang.com', 'libraries.minecraft.net', 'resources.download.minecraft.net', 'maven.fabricmc.net', 'meta.fabricmc.net', 'repo1.maven.org', 'repo.maven.apache.org', 'meta.quiltmc.org', 'maven.quiltmc.org', 'maven.neoforged.net', 'maven.minecraftforge.net', 'files.minecraftforge.net', 'maven.creeperhost.net', 'fill.papermc.io', 'fill-data.papermc.io', 'api.purpurmc.org']);
 const SYSTEM = { win32: 'windows', darwin: 'osx', linux: 'linux' }[process.platform], CP = path.delimiter;
-// Stały rozmiar pamięci i krótkie przerwy sprzątania: mniej przycięć przy wysokich FPS-ach.
-const JVM = ram => [`-Xmx${ram}M`, `-Xms${Math.min(ram, 4096)}M`, '-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=37', `-XX:G1HeapRegionSize=${ram < 4096 ? 8 : 16}M`, '-XX:+ParallelRefProcEnabled', '-XX:+DisableExplicitGC', '-XX:+PerfDisableSharedMem'];
 
 const sha1 = b => crypto.createHash('sha1').update(b).digest('hex');
 const zasada = (r, cechy = {}) => { if (!r) return true; let ok = false; for (const x of r) { const s = !x.os || ((!x.os.name || x.os.name === SYSTEM) && (!x.os.arch || x.os.arch === (process.arch === 'ia32' ? 'x86' : process.arch)) && (!x.os.version || new RegExp(x.os.version).test(os.release()))), c = !x.features || Object.entries(x.features).every(([k, v]) => !!cechy[k] === v); if (s && c) ok = x.action === 'allow'; } return ok; };
@@ -81,7 +79,7 @@ function silnik({ dom, wersja = '0', pobierz = fetch, postep = () => {} }) {
     const cechy = { is_quick_play_multiplayer: !!serwer, is_demo_user: !!demo }, wstaw = s => s.replace(/\$\{(\w+)\}/g, (_, k) => w[k] ?? ''), plaskie = l => l.flatMap(a => typeof a === 'string' ? [a] : zasada(a.rules, cechy) ? [].concat(a.value) : []).map(wstaw);
     const jvm = v.arguments?.jvm?.length ? plaskie(v.arguments.jvm) : [`-Djava.library.path=${nat}`, '-cp', w.classpath], gra = v.minecraftArguments ? v.minecraftArguments.split(' ').map(wstaw) : plaskie(v.arguments.game); if (v.minecraftArguments && serwer) { const [h, p = '25565'] = serwer.split(':'); gra.push('--server', h, '--port', p); }
     await fsp.mkdir(folder, { recursive: true });
-    const p = spawn(x.javaExe, [...JVM(ram), ...jvm, ...(x.logArg ? [x.logArg] : []), v.mainClass, ...gra], { cwd: folder, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: false });
+    const p = spawn(x.javaExe, [`-Xmx${ram}M`, `-Xms${Math.min(ram, 4096)}M`, ...opcjeJavy(ram, mc), ...jvm, ...(x.logArg ? [x.logArg] : []), v.mainClass, ...gra], { cwd: folder, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: false });
     const czysc = s => s.replaceAll(konto.token, '***'); // token konta nigdy nie trafia do konsoli
     await new Promise((ok, zle) => { p.once('spawn', ok); p.once('error', zle); }); try { os.setPriority(p.pid, os.constants.priority.PRIORITY_ABOVE_NORMAL); } catch {}
     linie(p.stdout, s => na('log', czysc(s))); linie(p.stderr, s => na('log', czysc(s))); p.on('exit', kod => { fsp.rm(nat, { recursive: true, force: true }).catch(() => {}); na('koniec', kod); }); return p;

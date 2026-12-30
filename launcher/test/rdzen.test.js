@@ -5,11 +5,11 @@ beforeEach(() => {
   d = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-')); mc = path.join(d, '.minecraft'); fs.mkdirSync(mc); fs.mkdirSync(path.join(d, 'mody')); atrapa.nr = 1; atrapa.zly = null;
   fs.writeFileSync(path.join(mc, 'launcher_profiles.json'), JSON.stringify({ profiles: { moj: { name: 'Mój', lastVersionId: '1.8.9' } }, settings: { x: 1 }, version: 3 })); fs.writeFileSync(path.join(mc, 'servers.dat'), 'S');
   fs.writeFileSync(path.join(d, 'mody', 'wersje.json'), '{"1.21.1":"fhclient-1.21.1.jar"}'); fs.writeFileSync(path.join(d, 'mody', 'fhclient-1.21.1.jar'), 'M');
-  R = rdzen({ dom: d, minecraft: mc, mody: path.join(d, 'mody'), pobierz: atrapa });
+  R = rdzen({ dom: d, minecraft: mc, mody: path.join(d, 'mody'), pobierz: atrapa, sprzet: { ram: 8000, watki: 4 } });
 });
 test('nowy profil ma paczkę FPS, serwery i ustawienia', async () => {
   const w = await R.utworz({ nazwa: ' PvP ', mc: '1.21.1', tryb: 'fps' }), f = R.folder(w.profil.id);
-  a.equal(w.profil.nazwa, 'PvP'); a.equal(w.brak.length, 11); a.ok(w.brak.includes('modernfix')); a.ok(!w.brak.includes('ebe-newer')); a.ok(!(await R.utworz({ mc: '1.20.1' })).brak.includes('particle-core')); a.deepEqual(fs.readdirSync(path.join(f, 'mods')).filter(n => /iris|sodium/.test(n)), ['iris-1.jar', 'sodium-pin.jar']); a.equal(fs.readFileSync(path.join(f, 'servers.dat'), 'utf8'), 'S'); a.match(fs.readFileSync(path.join(f, 'options.txt'), 'utf8'), /renderDistance:8/);
+  a.equal(w.profil.nazwa, 'PvP'); a.equal(w.brak.length, 10); a.ok(w.brak.includes('modernfix')); a.ok(!w.brak.includes('ebe-newer')); a.ok(!(await R.utworz({ mc: '1.20.1' })).brak.includes('particle-core')); a.deepEqual(fs.readdirSync(path.join(f, 'mods')).filter(n => /iris|sodium/.test(n)), ['iris-1.jar', 'sodium-pin.jar']); a.equal(fs.readFileSync(path.join(f, 'servers.dat'), 'utf8'), 'S'); a.match(fs.readFileSync(path.join(f, 'options.txt'), 'utf8'), /renderDistance:8/);
 });
 test('graj dopisuje profil do oficjalnego launchera i nie rusza cudzych', async () => {
   const { profil } = await R.utworz({ mc: '1.21.1' }), w = await R.przygotuj(profil.id), l = json(path.join(mc, 'launcher_profiles.json')), p = l.profiles['fhclient-' + profil.id];
@@ -59,6 +59,21 @@ test('lista elementów HUD-u jest taka sama w launcherze i w modzie', () => {
 test('Veinminer dodany kiedyś automatycznie znika przed startem', async () => {
   const { profil: { id } } = await R.utworz({ mc: '1.21.1' }), f = path.join(R.folder(id), 'mods'); fs.writeFileSync(path.join(f, 'veinminer-fabric-2.jar'), 'x'); fs.writeFileSync(path.join(f, 'silk-all-1.jar'), 'x'); R.zmien(id, { mialPaczke: [...R.profil(id).mialPaczke, 'veinminer'] });
   const p = await R.przedStartem(id); a.equal(p.menu, true); a.ok(!fs.readdirSync(f).some(n => /veinminer|silk/.test(n))); fs.writeFileSync(path.join(f, 'veinminer-fabric-2.jar'), 'x'); await R.przedStartem(id); a.ok(fs.existsSync(path.join(f, 'veinminer-fabric-2.jar')), 'dodany ręcznie zostaje');
+});
+
+test('Iris bez shaderów śpi, budzi się po dodaniu shadera, a ręczny wybór gracza zostaje', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1' }), f = R.folder(id), iris = () => R.zawartosc(id).find(x => /^iris/.test(x.plik)); a.equal(iris().wlaczony, true);
+  await R.przedStartem(id); a.equal(iris().wlaczony, false); a.equal(iris().spi, true); a.ok(R.zawartosc(id).find(x => /^sodium/.test(x.plik)).wlaczony);
+  fs.writeFileSync(path.join(f, 'shaderpacks', 'ladny.zip'), ''); await R.przedStartem(id); a.equal(iris().wlaczony, true); a.ok(!iris().spi); fs.rmSync(path.join(f, 'shaderpacks', 'ladny.zip')); await R.przedStartem(id); a.equal(iris().wlaczony, false);
+  await R.przelacz(id, 'mod', iris().plik, true); await R.przedStartem(id); a.equal(iris().wlaczony, true, 'gracz włączył go sam');
+});
+test('Sodium Extra z dawnej paczki znika raz, a dodany przez gracza zostaje', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1' }), m = path.join(R.folder(id), 'mods', 'sodium-extra-fabric-0.9.jar'); fs.writeFileSync(m, 'x'); R.zmien(id, { mialPaczke: [...R.profil(id).mialPaczke, 'sodium-extra'] }); await R.przedStartem(id); a.ok(!fs.existsSync(m)); fs.writeFileSync(m, 'x'); await R.przedStartem(id); a.ok(fs.existsSync(m));
+});
+test('pamięć i Java dobrane do komputera', async () => {
+  const { opcjeJavy, domyslnyRam, java } = require('../java'), mocny = { ram: 32600, watki: 16 }, slaby = { ram: 8000, watki: 4 }; a.deepEqual([8000, 16000, 32600].map(domyslnyRam), [4096, 6144, 8192]); a.deepEqual(['1.16.5', '1.20.4', '1.20.6', '1.21.11', '26.4.1'].map(java), [17, 17, 21, 21, 25]);
+  a.ok(opcjeJavy(8192, '1.21.1', mocny).includes('-XX:+ZGenerational')); a.ok(!opcjeJavy(8192, '26.4.1', mocny).includes('-XX:+ZGenerational')); for (const [r, v, s] of [[8192, '1.20.1', mocny], [4096, '1.21.1', mocny], [6144, '1.21.1', slaby]]) a.ok(opcjeJavy(r, v, s).includes('-XX:+UseG1GC')); a.ok(opcjeJavy(2048, '1.21.1', slaby).includes('-XX:G1HeapRegionSize=8M'));
+  const M = rdzen({ dom: d, minecraft: mc, mody: path.join(d, 'mody'), pobierz: atrapa, sprzet: mocny }), { profil: { id } } = await M.utworz({ mc: '1.21.1', fps: false }), args = () => json(path.join(mc, 'launcher_profiles.json')).profiles['fhclient-' + id].javaArgs; await M.przygotuj(id); a.match(args(), /-Xmx8192M .*UseZGC/); M.zmien(id, { ram: 4096, ramWybrany: true }); await M.przygotuj(id); a.match(args(), /-Xmx4096M .*UseG1GC/, 'wybór gracza zostaje');
 });
 
 test('kilka modów naraz: raport o brakach, wybrany profil i sprawdzenie zgodności', async () => {

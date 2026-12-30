@@ -1,26 +1,27 @@
 // Cała logika launchera bez Electrona, żeby dało się ją testować zwykłym node.
-const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto'), { konflikty, opis, pasuje, coToJest, wizytowka } = require('./zgodnosc'), { czytajPaczke, zrobZip } = require('./paczki'), { platforma: plat, LOADERY, FABRICOWE, NAZWY: PLATFORMY } = require('./platformy');
+const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto'), { konflikty, opis, pasuje, coToJest, wizytowka } = require('./zgodnosc'), { czytajPaczke, zrobZip } = require('./paczki'), { platforma: plat, LOADERY, FABRICOWE, NAZWY: PLATFORMY } = require('./platformy'), { opcjeJavy, domyslnyRam, sprzetTeraz } = require('./java');
 
 const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 const FABRIC = 'https://meta.fabricmc.net/v2/versions/loader', MODRINTH = 'https://api.modrinth.com/v2';
 const FOLDERY = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpacks' };
 // Iris przed Sodium: wskazuje dokładną wersję Sodium, z którą działa.
-const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra', 'better-block-entities', 'ebe-newer', 'particle-core'];
+const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'better-block-entities', 'ebe-newer', 'particle-core'];
+/** Kiedyś w paczce. W pomiarach Sodium Extra zabierał około 10% FPS w każdej klatce, a to, czego używaliśmy, mod FH robi sam. */
+const WYCOFANE = { veinminer: /^(veinminer|silk)/i, 'sodium-extra': /^sodium-extra/i };
+/** Potrzebne tylko razem z czymś w podanym folderze. Bez tego śpią: plik zostaje, ale gra go nie wczytuje i nie traci na niego FPS-ów. */
+const SPIOCHY = [[/^iris/i, 'shaderpacks'], [/^entity_?texture_?features/i, 'resourcepacks']];
 // Tylko tam, gdzie sprawdziliśmy je w grze: ebe-newer na 1.21.5 wywraca Minecrafta, a na 1.21.4 daje 37% FPS przy skrzyniach.
 const TYLKO = { 'better-block-entities': /^1\.21(\.([16789]|10|11))?$/, 'ebe-newer': /^1\.21\.4$/, 'particle-core': /^1\.21(\.\d+)?$/ };
 // Te same mody na innych platformach. Czego autor nie wydał, to po prostu pomijamy.
-const PACZKI = { fabric: PACZKA_FPS, quilt: PACZKA_FPS.filter(m => m !== 'sodium-extra'), // Quilt udaje starszego Fabrica, a Sodium Extra chce najnowszego
-  neoforge: ['iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'dynamic-fps', 'c2me-neoforge', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra'],
+const PACZKI = { fabric: PACZKA_FPS, quilt: PACZKA_FPS,
+  neoforge: ['iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'dynamic-fps', 'c2me-neoforge', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux'],
   forge: ['embeddium', 'oculus', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'dynamic-fps', 'badoptimizations', 'entitytexturefeatures', 'radium'] }; // Canary i Radium to dwie przeróbki tego samego moda, razem wywracają grę
 // Nvidium rysuje świat na kartach NVIDIA (GTX 16xx, RTX) dużo szybciej, ale wymaga konkretnej wersji Sodium. Włącza go gracz w ustawieniach profilu.
 const TURBO = 'nvidium';
 const MAKS_OPCJE = { simulationDistance: 5, particles: 2, renderClouds: '"false"', entityShadows: false, ao: false, biomeBlendRadius: 0, entityDistanceScaling: 0.5, graphicsMode: 0, graphicsPreset: '"custom"', cutoutLeaves: false, textureFiltering: 0, maxAnisotropyBit: 1, weatherRadius: 3, inactivityFpsLimit: '"minimized"', enableVsync: false, maxFps: 260 };
-// Rzeczy, które Sodium i Sodium Extra potrafią wyłączyć, a gra bez nich dalej wygląda normalnie.
+// Rzeczy, które Sodium potrafi wyłączyć, a gra bez nich dalej wygląda normalnie.
 const MAKS_SODIUM = { quality: { weather_quality: 'FAST', leaves_quality: 'FAST', enable_vignette: false }, performance: { animate_only_visible_textures: true, use_entity_culling: true, use_fog_occlusion: true, use_block_face_culling: true } };
-const MAKS_EXTRA = { animation_settings: { animation: false }, particle_settings: { rain_splash: false }, detail_settings: { stars: false, rain_snow: false } };
 const MAKS_BEZ = /^(iris|entitytexturefeatures|entity_texture_features)/i;
-// Przy małej pamięci mniejsze regiony, bo duże się w niej nie mieszczą.
-const JVM = ram => `-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=${ram < 4096 ? 8 : 32}M -XX:+ParallelRefProcEnabled -XX:+PerfDisableSharedMem`;
 /** Od tej liczby w górę kolor to dowolne RGB, jak w Ustawienia.WLASNY. */
 const KOLOR = 0x1ffffff;
 // Wygląd całego HUD-u: [domyślnie, od, do], te same nazwy co w Ustawienia.java.
@@ -40,7 +41,7 @@ const czytaj = (p, brak) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')
 // Zapis przez plik tymczasowy: zanik prądu nie zostawi połowy pliku.
 const zapisz = (p, d) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p + '.tmp', JSON.stringify(d, null, 2)); fs.renameSync(p + '.tmp', p); };
 
-function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = () => {}, platformy: PL = null }) {
+function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = () => {}, platformy: PL = null, sprzet = sprzetTeraz() }) {
   const PLIK = path.join(dom, 'profile.json'), gdzie = id => path.join(dom, 'profile', id);
   const pamiec = new Map();
   const zapytaj = async (url, opcje = {}) => {
@@ -178,11 +179,21 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   async function wylaczone(id) { const f = path.join(gdzie(id), 'config', 'fhclient-wylacz.json'), l = czytaj(f, null); if (!Array.isArray(l)) return; for (const n of l) if (zawartosc(id).some(x => x.typ === 'mod' && x.plik === n && x.wlaczony)) await przelacz(id, 'mod', n, false).catch(() => {}); fs.rmSync(f, { force: true }); }
   // Przed każdym startem: nowe mody z paczki, a Veinminer, który kiedyś dodawał się sam, znika.
   async function uzupelnij(id) {
-    const p = profil(id); if (p.mialPaczke?.includes('veinminer')) { for (const x of zawartosc(id)) if (/^(veinminer|silk)/i.test(x.plik)) await wyrzuc(id, 'mod', x.plik); zmien(id, { mialPaczke: p.mialPaczke.filter(x => x !== 'veinminer') }); }
+    const p = profil(id), dosc = Object.keys(WYCOFANE).filter(s => p.mialPaczke?.includes(s));
+    if (dosc.length) { for (const x of zawartosc(id)) if (x.typ === 'mod' && dosc.some(s => WYCOFANE[s].test(x.plik))) await wyrzuc(id, 'mod', x.plik); zmien(id, { mialPaczke: p.mialPaczke.filter(x => !dosc.includes(x)) }); }
+    if (p.ram === 4096 && !p.ramWybrany && domyslnyRam(sprzet.ram) > 4096) zmien(id, { ram: domyslnyRam(sprzet.ram) }); // kiedyś każdy profil dostawał 4 GB, nawet na mocnym komputerze
     const uwagi = maNvidium(id) && (BEZ_TURBO.has(p.mc) || klopoty(id).length) ? await bezTurbo(id) : [];
-    if (p.paczka) await dolozPaczke(id, PACZKI[plat(p)] ?? []); await wylaczone(id); return uwagi;
+    if (p.paczka) await dolozPaczke(id, PACZKI[plat(p)] ?? []); await wylaczone(id); await spiochy(id); return uwagi;
   }
-  // Na 1.21 i 1.21.1 Nvidium chce Sodium 0.5.11, z którym nie działają Iris, MoreCulling ani Sodium Extra.
+  const cosJest = (id, folder) => { try { return fs.readdirSync(path.join(gdzie(id), folder), { withFileTypes: true }).some(x => x.isDirectory() || /\.zip$/i.test(x.name)); } catch { return false; } };
+  /** Iris bez żadnego shadera i podobne mody zasypiają, a budzą się, gdy pojawi się coś dla nich. Tego, co gracz przełączył sam, nie ruszamy. */
+  async function spiochy(id) {
+    const p = profil(id), spia = new Set(p.spia ?? []); if (!p.paczka || p.maks) return;
+    for (const [n, [re, folder]] of SPIOCHY.entries()) { if (p.recznie?.includes(n)) continue; const cos = cosJest(id, folder); for (const x of zawartosc(id)) if (x.typ === 'mod' && re.test(x.plik) && x.wlaczony !== cos && (!cos || spia.has(n))) { await przelacz(id, 'mod', x.plik, cos); if (cos) spia.delete(n); else spia.add(n); } }
+    zmien(id, { spia: [...spia] });
+  }
+  const recznie = async (id, typ, plik, wl) => { await przelacz(id, typ, plik, wl); const n = SPIOCHY.findIndex(([re]) => re.test(plik)); if (typ !== 'mod' || n < 0) return; const p = profil(id); zmien(id, { spia: (p.spia ?? []).filter(x => x !== n), recznie: [...new Set([...p.recznie ?? [], n])] }); };
+  // Na 1.21 i 1.21.1 Nvidium chce Sodium 0.5.11, z którym nie działają Iris ani MoreCulling.
   const BEZ_TURBO = new Set(['1.21', '1.21.1']), NIE_TUTAJ = mc => `Na Minecrafcie ${mc} Turbo NVIDIA wymaga starego Sodium i psuje inne mody, więc go nie włączam`;
   const maNvidium = id => zawartosc(id).find(x => /^nvidium/i.test(x.plik));
   async function bezTurbo(id) { const x = maNvidium(id); if (x) await wyrzuc(id, 'mod', x.plik); zmien(id, { turbo: false }); return [`Turbo NVIDIA wyłączone, bo nie pasuje do Minecrafta ${profil(id).mc}`, ...await odnowPaczke(id)]; }
@@ -199,7 +210,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   }
   /** Tryb MAX FPS: wyłącza ozdoby i mody od shaderów. Poprzednie ustawienia wracają po wyłączeniu. */
   async function maks(id, wl) {
-    const d = gdzie(id), p = profil(id), kopia = path.join(d, 'fh-przed-maks.json'), PLIKI = ['options.txt', 'config/sodium-options.json', 'config/sodium-extra-options.json'];
+    const d = gdzie(id), p = profil(id), kopia = path.join(d, 'fh-przed-maks.json'), PLIKI = ['options.txt', 'config/sodium-options.json'];
     if (wl === !!p.maks) return p;
     if (wl) {
       const k = { pliki: {}, mody: [] }; for (const n of PLIKI) try { k.pliki[n] = fs.readFileSync(path.join(d, n), 'utf8'); } catch { k.pliki[n] = null; }
@@ -207,7 +218,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       const scal = (a, b) => { const r = { ...a }; for (const [x, y] of Object.entries(b)) r[x] = y && typeof y === 'object' ? scal(r[x] ?? {}, y) : y; return r; };
       for (const x of zawartosc(id)) if (x.typ === 'mod' && x.wlaczony && MAKS_BEZ.test(x.plik)) { await przelacz(id, 'mod', x.plik, false); k.mody.push(x.plik); }
       zapisz(kopia, k); fs.writeFileSync(path.join(d, 'options.txt'), [...w, ...Object.entries(nowe).map(([a, b]) => `${a}:${b}`)].join('\n') + '\n');
-      for (const [n, z] of [[PLIKI[1], MAKS_SODIUM], [PLIKI[2], MAKS_EXTRA]]) zapisz(path.join(d, n), scal(czytaj(path.join(d, n), {}), z));
+      zapisz(path.join(d, PLIKI[1]), scal(czytaj(path.join(d, PLIKI[1]), {}), MAKS_SODIUM));
     } else {
       const k = czytaj(kopia, { pliki: {}, mody: [] }); for (const n of PLIKI) if (k.pliki[n] != null) fs.writeFileSync(path.join(d, n), k.pliki[n]); else if (n !== 'options.txt') fs.rmSync(path.join(d, n), { force: true });
       for (const n of k.mody) await przelacz(id, 'mod', n, true).catch(() => {}); fs.rmSync(kopia, { force: true });
@@ -305,14 +316,14 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
 
   // ── Pliki w profilu (też te dodane ręcznie) ──
   function zawartosc(id) {
-    const s = Object.entries(spis(id)), wynik = [];
+    const s = Object.entries(spis(id)), wynik = [], spia = profil(id).spia ?? [];
     for (const [typ, f] of Object.entries(FOLDERY)) {
       let l; try { l = fs.readdirSync(path.join(gdzie(id), f), { withFileTypes: true }); } catch { continue; }
       for (const x of l) {
         const wl = !x.name.endsWith('.disabled'), plik = wl ? x.name : x.name.slice(0, -9);
         if (!/\.(jar|zip)$/i.test(plik) || plik.startsWith('fhclient-')) continue;
         const z = s.find(([, m]) => m.plik === plik && m.typ === typ);
-        const wiz = z?.[1].ikona ? null : wizytowka(path.join(gdzie(id), f, x.name)); wynik.push({ typ, plik, wlaczony: wl, projekt: z?.[0], tytul: z?.[1].tytul ?? wiz?.tytul ?? plik, ikona: z?.[1].ikona ?? wiz?.ikona, numer: z?.[1].numer ?? 'z pliku' });
+        const wiz = z?.[1].ikona ? null : wizytowka(path.join(gdzie(id), f, x.name)); wynik.push({ typ, plik, wlaczony: wl, spi: !wl && spia.some(n => SPIOCHY[n]?.[0].test(plik)), projekt: z?.[0], tytul: z?.[1].tytul ?? wiz?.tytul ?? plik, ikona: z?.[1].ikona ?? wiz?.ikona, numer: z?.[1].numer ?? 'z pliku' });
       }
     }
     return wynik.sort((a, b) => a.tytul.localeCompare(b.tytul, 'pl'));
@@ -365,7 +376,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     const klucz = { fabric: 'fabric-loader', quilt: 'quilt-loader', neoforge: 'neoforge', forge: 'forge' }[plat(p)]; return zrobZip([['modrinth.index.json', JSON.stringify({ formatVersion: 1, game: 'minecraft', versionId: '1.0.0', name: p.nazwa, files: pliki, dependencies: { minecraft: p.mc, ...(klucz && { [klucz]: p.loader }) } }, null, 1)], ...reszta]);
   }
   async function aktualizuj(id) {
-    let ile = 0; const l = zawartosc(id).filter(x => x.projekt && x.wlaczony), jest = new Set(l.map(x => x.projekt));
+    let ile = 0; const l = zawartosc(id).filter(x => x.projekt && (x.wlaczony || x.spi)), jest = new Set(l.map(x => x.projekt));
     for (const [i, x] of l.entries()) {
       const przez = spis(id)[x.projekt]?.przez; if (przez === 'serwer' || jest.has(przez)) continue; // wersję wybiera mod, który tego wymaga, np. Iris dla Sodium
       postep({ tekst: 'Sprawdzam: ' + x.tytul, ile: i / l.length }); const przed = spis(id)[x.projekt]?.wersja;
@@ -388,9 +399,9 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     fs.copyFileSync(path.join(mody, m), path.join(f, m)); return true;
   }
   async function przygotuj(id) {
-    const p = profil(id), pliki = LISTY.filter(f => fs.existsSync(f));
+    const pliki = LISTY.filter(f => fs.existsSync(f)); profil(id);
     if (!pliki.length) throw new Error('BRAK_LAUNCHERA');
-    const naprawione = await uzupelnij(id);
+    const naprawione = await uzupelnij(id), p = profil(id);
     let wersjaGry = p.mc;
     if (plat(p) === 'fabric') {
       wersjaGry = `fabric-loader-${p.loader}-${p.mc}`; const cel = path.join(minecraft, 'versions', wersjaGry, wersjaGry + '.json');
@@ -402,7 +413,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       const d = czytaj(f, null); if (!d) throw new Error('Nie mogę odczytać ' + path.basename(f));
       if (!fs.existsSync(f + '.fh-kopia')) fs.copyFileSync(f, f + '.fh-kopia');
       const s = d.profiles?.['fhclient-' + id];
-      d.profiles = { ...d.profiles, ['fhclient-' + id]: { created: s?.created ?? teraz, icon: 'Grass', ...s, name: 'FH Client: ' + p.nazwa, type: 'custom', gameDir: gdzie(id), lastVersionId: wersjaGry, lastUsed: teraz, javaArgs: `-Xmx${p.ram}M ${JVM(p.ram)}` } }; zapisz(f, d);
+      d.profiles = { ...d.profiles, ['fhclient-' + id]: { created: s?.created ?? teraz, icon: 'Grass', ...s, name: 'FH Client: ' + p.nazwa, type: 'custom', gameDir: gdzie(id), lastVersionId: wersjaGry, lastUsed: teraz, javaArgs: `-Xmx${p.ram}M ${opcjeJavy(p.ram, p.mc, sprzet).join(' ')}` } }; zapisz(f, d);
     }
     zmien(id, { grany: Date.now() }); return { menu, uwagi };
   }
@@ -449,8 +460,8 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   }
 
   /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
-  async function przedStartem(id) { const p = profil(id); const naprawione = await uzupelnij(id), uwagi = [...naprawione, ...p.fabric ? await pogodz(id) : []]; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
+  async function przedStartem(id) { const naprawione = await uzupelnij(id), p = profil(id), uwagi = [...naprawione, ...p.fabric ? await pogodz(id) : []]; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
 
-  return { obrazki, rozpoznaj, wczytajPaczke, paczkaZModrintha, zapiszPaczke, opisProjektu, numer, instalujWiele, statystyki, testy, ranking, zwyklyProfil, testPrzyStarcie, szukajSkina, skinObraz, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  return { obrazki, rozpoznaj, wczytajPaczke, paczkaZModrintha, zapiszPaczke, opisProjektu, numer, instalujWiele, statystyki, testy, ranking, zwyklyProfil, testPrzyStarcie, szukajSkina, skinObraz, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz: recznie, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS, PACZKI };
