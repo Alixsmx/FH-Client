@@ -15,7 +15,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: |
           chmod +x gradlew; ./gradlew compileJava -Pmc=${{ matrix.mc }} --console=plain -q 2>&1 | tail -3
-          J=$(find ~/.gradle .gradle -name "minecraft-merged*.jar" | grep -v sources | grep -i "mapped\|loom.mappings\|official\|layered" | head -1); [ -n "$J" ] || J=$(find ~/.gradle .gradle -name "*minecraft*merged*.jar" | head -1); echo "JAR $J"
+          for f in $(find ~/.gradle .gradle -name "*.jar" -size +5M 2>/dev/null); do unzip -l "$f" 2>/dev/null | grep -q "net/minecraft/client/gui/GuiGraphics.class" && J="$f"; done; echo "JAR $J"
           p() { javap -p -cp "$J" "$1" 2>/dev/null | grep -E "$2" | sed 's/net.minecraft.//g;s/java.lang.//g;s/java.util.//g' | cut -c1-260; echo "--"; }
           p net.minecraft.client.gui.screens.LoadingOverlay '.'
           p net.minecraft.client.gui.screens.inventory.AbstractContainerScreen 'leftPos|topPos|hoveredSlot|renderSlot|keyPressed|render\(|renderContents'
