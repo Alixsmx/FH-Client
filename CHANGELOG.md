@@ -3,6 +3,7 @@
 - dużo więcej FPS: klient nie robi już w każdej klatce rzeczy, które między klatkami się nie zmieniają. Dotyczy to HUD-u, szukania widocznych chunków, mgły, nieba, postaci i obrysu bloku
 - mniej poleceń dla karty graficznej: powtórzone ustawienia tekstur i shaderów nie są wysyłane drugi raz, a słońce i księżyc za plecami nie są rysowane
 - chunki ładują się płynniej: praca przy nich jest rozłożona na wiele klatek, zamiast blokować jedną
+- w menu FH, na stronie Wydajność, są przełączniki „Szybki HUD” i „Bez deszczu i śniegu”. Tryb MAX FPS chowa deszcz sam
 - mody do shaderów i paczek zasobów śpią, dopóki niczego takiego nie dodasz, i nie zabierają FPS. Budzą się same
 - Java i pamięć dobierają się do komputera. Od 16 GB RAM gra używa pamięci, która sprząta bez przycięć
 - nowy ranking FPS w launcherze i w grze: podium z postaciami 3D w prawdziwych skinach, podzespoły i FPS, a od czwartego miejsca tabela z głowami graczy
