@@ -108,7 +108,7 @@ public final class FHClient implements ClientModInitializer {
 	public static void jasnosc(net.minecraft.client.Options o, boolean wl) { if (Ustawienia.u.jasno) ((app.fhclient.mixin.OpcjaMixin) (Object) o.gamma()).fhclient$ustaw(wl ? 15.0 : Ustawienia.u.jasnoscPrzed); }
 
 	private static void hud(GuiGraphics g) { if (!PROBA) { rysujHud(g); return; } long t = System.nanoTime(); rysujHud(g); hudCzas += System.nanoTime() - t; hudKlatki++; }
-	private static Plotno HUD = new Plotno(); private static final java.util.List<Modul> OSOBNO = new java.util.ArrayList<>(); private static long zlozony; private static int szer, wys;
+	static Plotno HUD = new Plotno(); private static final java.util.List<Modul> OSOBNO = new java.util.ArrayList<>(); private static long zlozony; private static int szer, wys;
 	private static void rysujHud(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return; if (mc.screen == null) Kurtyna.rysuj(g, mc); Czekanie.znikaj(g, mc);
 		Staty.klatka(mc); TestFps.klatka(mc); TestFps.pasek(g, mc); if (Sceny.trwa()) { Sceny.klatka(mc); Sceny.pasek(g, mc); return; } if (TestFps.chowaHud()) return;

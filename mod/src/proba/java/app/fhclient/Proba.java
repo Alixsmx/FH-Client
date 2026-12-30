@@ -14,6 +14,10 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 final class Proba {
 	private static int t = -1, krok, koniec;
 	static void start() { if (Film.WL) { Film.start(); return; } if (Boolean.getBoolean("fhclient.pomiar")) { Pomiar.start(); net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, d) -> Pomiar.klatka()); return; } ClientTickEvents.END_CLIENT_TICK.register(Proba::tick); }
+	/** Ile trwa wysłanie całego HUD-u: gdy napisy układa się co klatkę i gdy są gotowe. */
+	private static int hudPomiar; private static void hud(net.minecraft.client.gui.GuiGraphics g) {
+		if (hudPomiar <= 0) return; hudPomiar--; Minecraft mc = Minecraft.getInstance(); Plotno p = FHClient.HUD; long a = 0, b = 0; for (int i = 0; i < 60; i++) { p.pamiec = null; long t = System.nanoTime(); p.rysuj(g, mc); a += System.nanoTime() - t; t = System.nanoTime(); p.rysuj(g, mc); b += System.nanoTime() - t; } if (hudPomiar == 0) System.out.println("FH-HUDCZAS napisow " + p.napisy.size() + ", co klatke " + a / 60000 + " us, gotowe " + b / 60000 + " us");
+	}
 	static void zrzut(String n) { System.out.println("FH-ZRZUT " + n); Minecraft mc = Minecraft.getInstance(); net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> { }); }
 
 	/** Wybrane ekrany do szybkiego obejrzenia: -Psceny=start,mapa */
@@ -46,6 +50,9 @@ final class Proba {
 		if (SCENY.contains("test")) {
 			ekran("test-opis", () -> new TestOkno(new Glowny()), 40); krok(1, () -> Sceny.start(mc)); String[] n = {"wczytuje", "swiat", "moby", "ludzie"}; krok(250, () -> zrzut(n[0]));
 			krok(1, () -> { if (Sceny.trwa()) { if (++czekam % 60 == 0) zrzut("test-" + czekam / 60); nr--; } }); krok(200, () -> { zrzut("wynik"); var h = Sceny.historia(); System.out.println(h.isEmpty() || h.get(0).srednio == 0 ? "FH-TESTFPS-ZLE" : "FH-TESTFPS-OK " + new com.google.gson.Gson().toJson(h.get(0))); });
+		}
+		if (SCENY.contains("hudczas")) {
+			net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, d) -> hud(g)); krok(1, () -> mc.createWorldOpenFlows().createFreshLevel("hud" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null)); krok(1, () -> { if (mc.player == null || mc.screen != null) nr--; }); krok(100, () -> hudPomiar = 12); krok(1, () -> { if (hudPomiar > 0) nr--; }); krok(1, () -> { wszystkie(mc); }); krok(60, () -> hudPomiar = 12); krok(1, () -> { if (hudPomiar > 0) nr--; });
 		}
 		if (SCENY.contains("skiny")) {
 			krok(1, () -> { SkinOkno o = new SkinOkno(new Glowny()); mc.setScreen(o); o.szukajTego("knight"); }); krok(200, () -> zrzut("skiny-szukaj")); krok(1, () -> { if (mc.screen instanceof SkinOkno o) { System.out.println("FH-SKINY " + o.ile()); o.wez(1); } }); krok(20, () -> zrzut("skiny-wybrany"));
