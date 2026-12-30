@@ -27,7 +27,7 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 /**
- * Test FPS: najpierw zwykły świat dokładnie na ustawieniach gracza, potem ten sam świat i pięć scen na ustawieniach wspólnych dla wszystkich. Każdą mierzymy na zmianę z domyślnymi ustawieniami Minecrafta i z ustawieniami FH Client,
+ * Test FPS: zwykły świat na ustawieniach wspólnych dla wszystkich, potem ten sam widok dokładnie na ustawieniach gracza i cztery cięższe sceny. Każdą mierzymy na zmianę z domyślnymi ustawieniami Minecrafta i z ustawieniami FH Client,
  * oba razy z tym samym zasięgiem widzenia. Na końcu wszystko wraca do ustawień gracza.
  */
 final class Sceny {
@@ -55,10 +55,10 @@ final class Sceny {
 		if (mc.level != null) { // z otwartego świata trzeba najpierw wyjść, inaczej gra stanie na tworzeniu nowego
 			new Thread(() -> mc.execute(() -> { Glowny e = new Glowny(); if (mc.level != null) { if (mc.getSingleplayerServer() != null) mc.getSingleplayerServer().halt(false); mc.disconnect(e, false); } mc.setScreen(e); mc.execute(() -> start(mc)); }), "FH Client: test").start(); return;
 		}
-		Sprzet.sprawdz(mc); w = new Wynik(); faza = 0; tik = krok = chunki = bezZmian = 0; mierzy = false; wlasny = true; KLATKI.clear(); FH.clear(); LUDZIE.clear(); szczyt = 0;
+		Sprzet.sprawdz(mc); w = new Wynik(); faza = 0; tik = krok = chunki = bezZmian = 0; mierzy = wlasny = false; KLATKI.clear(); FH.clear(); LUDZIE.clear(); szczyt = 0;
 		var o = mc.options; Ustawienia u = Ustawienia.u; int rd = o.renderDistance().get(), sd = o.simulationDistance().get(), fps = o.framerateLimit().get(), bb = o.biomeBlendRadius().get(), lb = u.limitBytow, zo = u.zasiegOzdob, ce = u.cel, po = u.pora; double ed = o.entityDistanceScaling().get(); var cz = o.particles().get(); var ch = o.cloudStatus().get(); boolean es = o.entityShadows().get(), vs = o.enableVsync().get(), ao = o.ambientOcclusion().get(), hg = o.hideGui;
 		przywroc = () -> { o.renderDistance().set(rd); o.simulationDistance().set(sd); o.framerateLimit().set(fps); o.biomeBlendRadius().set(bb); o.entityDistanceScaling().set(ed); o.particles().set(cz); o.cloudStatus().set(ch); o.entityShadows().set(es); o.enableVsync().set(vs); o.ambientOcclusion().set(ao); o.hideGui = hg; u.limitBytow = lb; u.zasiegOzdob = zo; u.cel = ce; u.pora = po; };
-		w.zasieg = rd; o.enableVsync().set(false); o.framerateLimit().set(260); o.hideGui = false; Path s = Modrinth.GRA.resolve("saves").resolve(SWIAT); usun(s);
+		w.zasieg = rd; o.enableVsync().set(false); o.framerateLimit().set(260); o.hideGui = false; wspolne(mc); Path s = Modrinth.GRA.resolve("saves").resolve(SWIAT); usun(s);
 		mc.createWorldOpenFlows().createFreshLevel(SWIAT, MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, true, false), WorldPresets::createNormalWorldDimensions, null);
 	}
 	/** Launcher może poprosić o test zaraz po włączeniu gry. */
@@ -68,8 +68,10 @@ final class Sceny {
 
 	/** Od tej chwili wszyscy mierzą tak samo: 12 chunków i bez automatycznej płynności. */
 	private static void wspolne(Minecraft mc) { mc.options.renderDistance().set(ZASIEG); mc.options.simulationDistance().set(6); Ustawienia.u.cel = 0; Ustawienia.u.pora = 0; }
+	/** Dokładnie to, co gracz ma w swoim świecie, tylko bez limitu FPS. Mierzymy po pierwszej scenie, bo świeżo włączona gra jest wolniejsza. */
+	private static void naSwoich(Minecraft mc) { przywroc.run(); mc.options.enableVsync().set(false); mc.options.framerateLimit().set(260); mc.options.hideGui = false; }
 	/** Świat jest gotowy, gdy od 3 s nie doszedł żaden chunk i wszystko widoczne jest narysowane. Inaczej mierzylibyśmy wczytywanie, a nie grę. */
-	private static boolean gotowy(Minecraft mc) { int n = mc.level.getChunkSource().getLoadedChunksCount(); bezZmian = n == chunki ? bezZmian + 1 : 0; chunki = n; return tik >= MAKS_CZEKANIA || tik >= (wlasny ? CZEKAJ : Math.min(CZEKAJ, 240)) && bezZmian >= 60 && mc.levelRenderer.hasRenderedAllSections(); }
+	private static boolean gotowy(Minecraft mc) { int n = mc.level.getChunkSource().getLoadedChunksCount(); bezZmian = n == chunki ? bezZmian + 1 : 0; chunki = n; return tik >= MAKS_CZEKANIA || tik >= (krok == 0 ? CZEKAJ : Math.min(CZEKAJ, 240)) && bezZmian >= 60 && mc.levelRenderer.hasRenderedAllSections(); }
 
 	/** fh: ustawienia FH Client, inaczej domyślne ustawienia Minecrafta. Zasięg widzenia jest ten sam. */
 	private static void ustaw(Minecraft mc, boolean fh) {
@@ -81,7 +83,7 @@ final class Sceny {
 		if (faza < 0) return; tik++;
 		if (faza == 0) { if (mc.player == null || mc.screen != null) { if (tik > 3000) przerwij(mc); return; } faza = 1; tik = 0; polecenia(mc, "gamemode creative @a", "time set 5000", "weather clear 1000000", "spreadplayers 214 524 0 1 false @a"); return; }
 		if (mc.player == null || mc.level == null) { koniec(null, mc); return; }
-		if (faza == 1) { patrz(mc, 0); if (wlasny && tik == 40) polecenia(mc, "spreadplayers 214 524 0 1 false @a", "gamerule doMobLoot false", "gamerule mob_drops false"); if (wlasny && tik == CZEKAJ / 2) { int px = mc.player.getBlockX(), py = mc.player.getBlockY(), pz = mc.player.getBlockZ(); polecenia(mc, String.format("fill %d %d %d %d %d %d air", px - 2, py, pz - 2, px + 2, py + 2, pz + 2)); } if (!gotowy(mc)) return; ziemia = mc.player.getBlockY(); faza = 2; tik = 0; od = 0; if (!wlasny) { scena(mc, 0); ustaw(mc, false); } }
+		if (faza == 1) { patrz(mc, 0); if (krok == 0 && tik == 40) polecenia(mc, "spreadplayers 214 524 0 1 false @a", "gamerule doMobLoot false", "gamerule mob_drops false"); if (krok == 0 && tik == CZEKAJ / 2) { int px = mc.player.getBlockX(), py = mc.player.getBlockY(), pz = mc.player.getBlockZ(); polecenia(mc, String.format("fill %d %d %d %d %d %d air", px - 2, py, pz - 2, px + 2, py + 2, pz + 2)); } if (!gotowy(mc)) return; if (krok == 0) ziemia = mc.player.getBlockY(); faza = 2; tik = 0; od = 0; if (!wlasny) { scena(mc, krok / (RUNDY * 2)); ustaw(mc, false); } }
 		if (faza == 2) { ludzie(mc); if (krok / (RUNDY * 2) == 4) czasteczki(mc); }
 	}
 	private static int ziemia;
@@ -117,7 +119,7 @@ final class Sceny {
 		KLATKI.add(d); if (fh) FH.add(d); if (n - od < dlugosc(s)) return; double fps = KLATKI.size() * 1e9 / (n - od); mierzy = false;
 		if (wlasny) { w.swoje = (int) Math.round(fps); w.swojSzczyt = Math.max(w.swoje, jakLicznik()); wlasny = false; wspolne(mc); faza = 1; tik = bezZmian = 0; return; }
 		(fh ? w.fh : w.zwykly)[s] += fps / RUNDY; if (fh) { long q = 0; int i = 0; for (int j = 0; j < KLATKI.size(); j++) { q += KLATKI.get(j); while (q > 500_000_000L) { szczyt = Math.max(szczyt, (int) Math.round((j - i + 1) * 1e9 / q)); q -= KLATKI.get(i++); } } }
-		krok++; od = n; if (krok == ILE) { gotowe(mc); return; } if (krok % (RUNDY * 2) == 0) scena(mc, krok / (RUNDY * 2)); ustaw(mc, krok % 2 == 1);
+		krok++; od = n; if (krok == ILE) { gotowe(mc); return; } if (w.swoje == 0 && krok == RUNDY * 2) { wlasny = true; naSwoich(mc); faza = 1; tik = bezZmian = 0; return; } if (krok % (RUNDY * 2) == 0) scena(mc, krok / (RUNDY * 2)); ustaw(mc, krok % 2 == 1);
 	}
 	/** To samo, co pokazuje licznik „FPS max”: najszybsze 10% klatek z każdego pół sekundy, tu uśrednione z całego pomiaru. */
 	private static int jakLicznik() { double suma = 0; int okien = 0, a = 0; long q = 0; for (int j = 0; j < KLATKI.size(); j++) { q += KLATKI.get(j); if (q < 500_000_000L) continue; int[] k = KLATKI.subList(a, j + 1).stream().mapToInt(Integer::intValue).sorted().toArray(); int m = Math.max(1, k.length / 10); long c = 0; for (int i = 0; i < m; i++) c += k[i]; suma += m * 1e9 / Math.max(1, c); okien++; a = j + 1; q = 0; } return okien == 0 ? 0 : (int) Math.round(suma / okien); }
@@ -141,10 +143,10 @@ final class Sceny {
 	private static void napis(Plotno o, Rys r, String s, String c, int x, int y, int k) { o.napis(Rys.t(s, c, r.p).getVisualOrderText(), x, y, k, false); }
 	private static void zloz(Plotno o, Rys r) {
 		int w0 = 430, x = (r.w - w0) / 2, y = 18; prost(o, x, y, w0, 74, 2, 0xFF6A6A74); prost(o, x + 1, y + 1, w0 - 2, 72, 2, 0xFF0C0C0E);
-		if (faza == 1) { napis(o, r, wlasny ? t("Wczytuję świat testu", "Loading the test world") : t("Ustawiam 12 chunków, jak u wszystkich", "Setting 12 chunks, same for everyone"), "przycisk", x + 18, y + 19, 0xFFFFFFFF); napis(o, r, t("Nie ruszaj myszką ani klawiaturą, to potrwa około 4 minut", "Leave the mouse and keyboard, this takes about 4 minutes"), "tekst", x + 18, y + 36, 0xFFA4A4AB); prost(o, x + 18, y + 55, w0 - 36, 5, 0, 0xFF313137); prost(o, x + 18, y + 55, Math.max(4, (w0 - 36) * Math.min(tik, CZEKAJ) / CZEKAJ), 5, 0, Ustawienia.akcent()); return; }
-		int sc = Math.min(SCEN - 1, krok / (RUNDY * 2)); boolean fh = wlasny || krok % 2 == 1; String tr = wlasny ? t("Twoje ustawienia", "Your settings") : fh ? "FH Client" : t("Zwykłe ustawienia", "Default settings"), f = "" + biezacy; napis(o, r, nazwy()[sc], "przycisk", x + 18, y + 18, 0xFFFFFFFF); int sz = r.szerG(tr) + 20; prost(o, x + 18, y + 31, sz, 18, 1, fh ? 0xFFFFFFFF : 0xFF313137); napis(o, r, tr, "przycisk", x + 28, y + 37, fh ? 0xFF000000 : 0xFFD6D6DB);
+		if (faza == 1) { napis(o, r, krok == 0 ? t("Wczytuję świat testu", "Loading the test world") : wlasny ? t("Włączam Twoje ustawienia", "Applying your settings") : t("Wracam do 12 chunków, jak u wszystkich", "Back to 12 chunks, same for everyone"), "przycisk", x + 18, y + 19, 0xFFFFFFFF); napis(o, r, t("Nie ruszaj myszką ani klawiaturą, to potrwa około 4 minut", "Leave the mouse and keyboard, this takes about 4 minutes"), "tekst", x + 18, y + 36, 0xFFA4A4AB); prost(o, x + 18, y + 55, w0 - 36, 5, 0, 0xFF313137); prost(o, x + 18, y + 55, Math.max(4, (w0 - 36) * Math.min(tik, CZEKAJ) / CZEKAJ), 5, 0, Ustawienia.akcent()); return; }
+		int sc = wlasny ? 0 : Math.min(SCEN - 1, krok / (RUNDY * 2)); boolean fh = wlasny || krok % 2 == 1; String tr = wlasny ? t("Twoje ustawienia", "Your settings") : fh ? "FH Client" : t("Zwykłe ustawienia", "Default settings"), f = "" + biezacy; napis(o, r, nazwy()[wlasny ? 0 : sc], "przycisk", x + 18, y + 18, 0xFFFFFFFF); int sz = r.szerG(tr) + 20; prost(o, x + 18, y + 31, sz, 18, 1, fh ? 0xFFFFFFFF : 0xFF313137); napis(o, r, tr, "przycisk", x + 28, y + 37, fh ? 0xFF000000 : 0xFFD6D6DB);
 		napis(o, r, f, "tytul", x + w0 - 56 - r.f.width(Rys.t(f, "tytul", r.p)), y + 31, 0xFFFFFFFF); napis(o, r, "FPS", "przycisk", x + w0 - 50, y + 30, 0xFFA4A4AB);
-		float czesc = mierzy ? Math.min(1, (System.nanoTime() - od) / (float) dlugosc(sc)) : 0, ile = wlasny ? czesc : 1 + (krok + czesc) / (RUNDY * 2); int kw = (w0 - 36 - SCEN * 5) / (SCEN + 1); for (int i = 0; i <= SCEN; i++) { float q = Math.max(0, Math.min(1, ile - i)); prost(o, x + 18 + i * (kw + 5), y + 59, kw, 5, 0, 0xFF313137); if (q > .03f) prost(o, x + 18 + i * (kw + 5), y + 59, Math.max(4, Math.round(kw * q)), 5, 0, Ustawienia.akcent()); }
-		double zost = -czesc * dlugosc(sc) / 1e9 + (wlasny ? 14 + dlugosc(0) / 1e9 : 0); for (int k = krok; k < ILE; k++) zost += 1.2 + dlugosc(k / (RUNDY * 2)) / 1e9; int z = (int) Math.max(0, zost); napis(o, r, t("Zostało ", "Left ") + z / 60 + ":" + String.format("%02d", z % 60), "tekst", x + 40 + sz, y + 36, 0xFFA4A4AB);
+		float czesc = mierzy ? Math.min(1, (System.nanoTime() - od) / (float) dlugosc(sc)) : 0, ile = wlasny ? 1 + czesc : (krok + czesc) / (RUNDY * 2) + (w.swoje > 0 ? 1 : 0); int kw = (w0 - 36 - SCEN * 5) / (SCEN + 1); for (int i = 0; i <= SCEN; i++) { float q = Math.max(0, Math.min(1, ile - i)); prost(o, x + 18 + i * (kw + 5), y + 59, kw, 5, 0, 0xFF313137); if (q > .03f) prost(o, x + 18 + i * (kw + 5), y + 59, Math.max(4, Math.round(kw * q)), 5, 0, Ustawienia.akcent()); }
+		double zost = -czesc * dlugosc(sc) / 1e9 + (wlasny ? 14 + dlugosc(0) / 1e9 : w.swoje == 0 ? 30 + dlugosc(0) / 1e9 : 0); for (int k = krok; k < ILE; k++) zost += 1.2 + dlugosc(k / (RUNDY * 2)) / 1e9; int z = (int) Math.max(0, zost); napis(o, r, t("Zostało ", "Left ") + z / 60 + ":" + String.format("%02d", z % 60), "tekst", x + 40 + sz, y + 36, 0xFFA4A4AB);
 	}
 }

@@ -83,7 +83,7 @@ final class Skiny {
 
 	// ── Zmiana skina ──
 	/** Podmienia skin na własnej postaci w tej grze. */
-	static void naSobie(Skin s) { if (s.dane == null) return; Pliki.Rys stary = zalozony; zalozony = Pliki.obraz("naSobie", s.dane); smukly = s.smukly; if (stary != null) stary.usun(); }
+	static void naSobie(Skin s) { if (s.dane == null) return; Pliki.Rys stary = zalozony; zalozony = Pliki.obraz("nasobie", s.dane); smukly = s.smukly; if (stary != null) stary.usun(); }
 	/** Wysyła skin do Mojanga kontem, na którym gracz właśnie gra. */
 	static void zaloz(Minecraft mc, Skin s, BiConsumer<Boolean, String> na) {
 		Modrinth.PRACA.execute(() -> {

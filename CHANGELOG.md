@@ -1,7 +1,7 @@
 ## 2.1.2
 
 - dodawanie wyniku do rankingu znowu działa
-- test FPS pokazuje teraz to, co masz w grze: najpierw mierzy zwykły świat z poziomu ziemi, na Twoich ustawieniach
+- test FPS pokazuje teraz to, co masz w grze: zwykły świat mierzy z poziomu ziemi, na Twoich ustawieniach
 - obok średniej widać, ile pokazałby licznik „FPS max” z HUD-u, więc łatwo porównasz test ze swoim światem
 - pomiar rusza dopiero, gdy świat w całości się wczyta, a pasek testu już nie zabiera FPS-ów
 - w rankingu liczy się zwykły świat z 12 chunkami, taki sam dla każdego gracza
