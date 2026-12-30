@@ -16,7 +16,7 @@ final class TestOkno extends Okno {
 	void pokaz(Sceny.Wynik x) { odswiez(); w = x; pokazano = Zegar.ms(); }
 	@Override protected void init() { Sprzet.sprawdz(minecraft); }
 	private void sprzet(int x, int y, int sz) { String[][] s = {{Ikony.GRAPHICS_CARD, Sprzet.gpu}, {Ikony.CPU, Sprzet.cpu}, {Ikony.MEMORY, Sprzet.ram}}; int k = (sz - 16) / 3; for (int i = 0; i < 3; i++) { int px = x + i * (k + 8); r.ramka(px, y, k, 36, 8, KARTA, RAMKA); r.ikona(s[i][0], px + 19, y + 18, CICHY); r.tekst(r.utnij(s[i][1].isEmpty() ? t("Sprawdzam", "Checking") : s[i][1], k - 44, false), px + 34, y + 18, BIALY); } }
-	private void start() { if (minecraft.level != null) { dymek(t("Najpierw wyjdź ze świata do menu", "Leave the world first")); return; } Sceny.start(minecraft); }
+	private void start() { Sceny.start(minecraft); }
 
 	@Override void rysuj() {
 		int dol = ty + th - 38; sprzet(tx, ty, tw);

@@ -21,7 +21,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 /** Nagranie przejścia przez klienta. Animacje idą równo po 33 ms na klatkę, więc film jest płynny także na maszynie bez karty graficznej. */
 final class Film {
-	static final boolean WL = System.getProperty("fhclient.sceny", "").equals("film");
+	static final boolean WL = System.getProperty("fhclient.sceny", "").startsWith("film"); private static final boolean TEST = System.getProperty("fhclient.sceny", "").equals("film-test");
 	/** Jeden krok filmu. nagrywa: czy klatki trafiają do filmu. Zwraca true, gdy koniec. */
 	private record Krok(String rozdzial, boolean nagrywa, BooleanSupplier f) { }
 	private static final List<Krok> PLAN = new ArrayList<>(); private static int nr, n, zapisane; private static double kx = 1200, ky = 800, x0, y0; private static boolean gotowe, stoj, wsrodku; private static final StringBuilder OPIS = new StringBuilder();
@@ -50,7 +50,7 @@ final class Film {
 	private static void zakladka(int i) { punkt(180, 118 + i * 32, 11); klik(); }
 
 	private static void plan() {
-		Minecraft mc = mc();
+		Minecraft mc = mc(); if (TEST) { az(() -> mc.screen instanceof Glowny && mc.getOverlay() == null && !Kurtyna.trwa(), 9000); czekaj("menu2", 30); test(mc); return; }
 		PLAN.add(new Krok("start", true, () -> (mc.screen instanceof Glowny) && mc.getOverlay() == null && !Kurtyna.trwa()));
 		czekaj("menu", 50); for (String s : new String[]{"Mody i dodatki", "Shadery", "Układ HUD-u", "Celownik", "Test FPS", "Ranking FPS"}) { jedz(() -> Okno.GDZIE.get(s), 9); czekaj("", 7); } jedz(() -> Okno.GDZIE.get("Discord"), 24); czekaj("", 26); jedz(() -> new int[]{mc.getWindow().getWidth() / Rys.piksele(mc) - 90, 36}, 26); klik(); czekaj("profil", 64); klik("Zamknij (Esc)", 20); czekaj("", 10);
 		klik("Mody i dodatki", 20); az(() -> Modrinth.MAM.size() > 3, 200); cisza(60); czekaj("mody", 40); klik("Jedzenie", 18); cisza(60); czekaj("", 30); klik("Wszystkie", 14); cisza(60); czekaj("", 14); klik("v2", 16); klik("v3", 10); klik("v5", 10); czekaj("", 24); przewin(-2, 30); przewin(2, 24); klik("#1", 16); cisza(60); czekaj("mod-w-grze", 60); przewin(-2, 40); czekaj("", 14); klik("Zamknij (Esc)", 20); czekaj("", 8); klik("Zamknij (Esc)", 14);
@@ -70,7 +70,10 @@ final class Film {
 		ekran("mapa", () -> new MapaOkno(null), 50); klik("Oddal", 18); czekaj("", 14); klik("Przybliż", 8); klik("Przybliż", 6); czekaj("", 14); klik("*Kopalnia", 18); czekaj("", 24); klik("Dodaj tutaj (B)", 20); czekaj("punkt", 12); klik("nazwa", 12); pisz("Portal"); czekaj("", 40); zrob(() -> mc.setScreen(null)); czekaj("punkty-w-grze", 40);
 		ekran("kolo", () -> new Kolo(null, false), 20); int rk = 0; for (int[] q : new int[][]{{0, -150}, {180, -100}, {250, 0}, {180, 100}, {0, 150}}) jedz(() -> new int[]{mc.getWindow().getWidth() / Rys.piksele(mc) / 2 + q[0], mc.getWindow().getHeight() / Rys.piksele(mc) / 2 - 14 + q[1]}, 10); jedz(() -> new int[]{mc.getWindow().getWidth() / Rys.piksele(mc) / 2, mc.getWindow().getHeight() / Rys.piksele(mc) / 2 - 164}, 14); klik(); czekaj("", 40);
 		ekran("pauza", () -> new PauseScreen(true), 50); punkt(180, 330, 20); czekaj("", 20); zrob(() -> { Menu m = new Menu(null); mc.setScreen(m); m.pokaz(5, null); }); czekaj("wydajnosc", 36); przewin(-1, 50); czekaj("", 16); komendy("tick rate 20"); cisza(20);
-		zrob(() -> mc.setScreen(new TestOkno(null))); czekaj("test", 44); klik("Zacznij test (około 3 min)", 20); az(() -> Sceny.gotowaScena(0), 9000); czekaj("test-swiat", 60); az(() -> Sceny.gotowaScena(1), 3000); czekaj("test-moby", 56); az(() -> Sceny.gotowaScena(2), 3000); czekaj("test-ludzie", 60); az(() -> Sceny.gotowaScena(3), 3000); czekaj("test-skrzynie", 50); az(() -> Sceny.gotowaScena(4), 3000); cisza(30); czekaj("test-wybuchy", 60); az(() -> !Sceny.trwa() && mc.screen instanceof TestOkno, 4000); zrob(() -> { if (mc.screen instanceof TestOkno t && !Sceny.historia().isEmpty()) t.pokaz(Sceny.historia().get(0)); }); czekaj("wynik", 100);
+		test(mc);
+	}
+	private static void test(Minecraft mc) {
+		zrob(() -> mc.setScreen(new TestOkno(new Glowny()))); czekaj("test", 44); klik("Zacznij test (około 3 min)", 20); az(() -> Sceny.gotowaScena(0), 9000); czekaj("test-swiat", 60); az(() -> Sceny.gotowaScena(1), 3000); czekaj("test-moby", 56); az(() -> Sceny.gotowaScena(2), 3000); czekaj("test-ludzie", 60); az(() -> Sceny.gotowaScena(3), 3000); czekaj("test-skrzynie", 50); az(() -> Sceny.gotowaScena(4), 3000); cisza(30); czekaj("test-wybuchy", 60); az(() -> !Sceny.trwa() && mc.screen instanceof TestOkno, 4000); zrob(() -> { if (mc.screen instanceof TestOkno t && !Sceny.historia().isEmpty()) t.pokaz(Sceny.historia().get(0)); }); czekaj("wynik", 100);
 		zrob(() -> { Ranking r = new Ranking(new Glowny()); mc.setScreen(r); }); cisza(80); zrob(() -> { List<Ranking.Wpis> l = new ArrayList<>(); String[] g = {"RTX 4090", "RTX 4070 Ti", "RTX 3060", "GTX 1660 Super", "RTX 2060", "GTX 1050 Ti"}; for (int i = 0; i < 6; i++) { Ranking.Wpis w = new Ranking.Wpis(); w.nick = "Przyklad" + (i + 1); w.gpu = "NVIDIA GeForce " + g[i]; w.cpu = "Intel Core i5-13400F"; w.ram = "32 GB DDR4"; w.fps = 1890 - i * 263; l.add(w); } if (mc.screen instanceof Ranking r) r.pokaz(l); }); czekaj("ranking", 120); klik("Zamknij (Esc)", 20); czekaj("koniec", 70);
 	}
 
