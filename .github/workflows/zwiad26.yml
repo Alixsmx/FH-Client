@@ -12,7 +12,11 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "25" }
       - run: |
-          set +e; chmod +x gradlew; ./gradlew compileJava -Pmc=26.3 --console=plain > b.log 2>&1; grep -aE "BUILD|went wrong|Could not|errors$" -A3 b.log | cut -c1-260 | head -40; grep -ac "error:" b.log
-          grep -a "error:" b.log | sed -E 's/.*error: //' | sort | uniq -c | sort -rn | head -30; grep -aA3 "error: cannot find symbol" b.log | grep -a "symbol:" | sed -E 's/ +/ /g' | sort | uniq -c | sort -rn | head -80
-          grep -a "error:" b.log | sed -E 's/:[0-9]+: error.*//; s#.*/##' | sort | uniq -c | sort -rn | head -60
-          mkdir -p w; cp b.log w/; cd w; git init -qb z; git config user.name FH; git config user.email fh@users.noreply.github.com; git add -A; git commit -qm zwiad; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" z:zwiad26-log
+          set +e; chmod +x gradlew
+          cat >> build.gradle <<'G'
+          tasks.register('sciezki') { doLast { new File(projectDir, 'cp.txt').text = configurations.compileClasspath.files.collect { it.path }.join('\n') } }
+          G
+          ./gradlew sciezki -Pmc=26.3 --console=plain | tail -5; grep -iE "minecraft|sodium|fabric-(key|screen|rendering|lifecycle|message|networking)|lwjgl" cp.txt
+          mkdir -p w; for j in $(grep -iE "minecraft-|sodium|fabric-|lwjgl" cp.txt | grep "\.jar$"); do n=$(basename $j .jar); unzip -l $j | awk '{print $4}' | grep "\.class$" | grep -vE "/(data|server|gametest)/.*worldgen|package-info" | sed 's/\.class$//' > l.txt; [ -s l.txt ] || continue; echo "$n $(wc -l < l.txt)"; xargs -a l.txt -n 400 -P 4 sh -c 'javap -p -cp '$j' "$@" 2>/dev/null' _ >> w/$n.txt; done
+          ls -la w; for f in w/*.txt; do gzip -9 $f; done
+          cd w; git init -qb z; git config user.name FH; git config user.email fh@users.noreply.github.com; git add -A; git commit -qm zwiad; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" z:zwiad26-log
