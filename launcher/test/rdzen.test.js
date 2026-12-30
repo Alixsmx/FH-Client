@@ -54,9 +54,21 @@ test('układ HUD-u zapisuje się tam, gdzie czyta go gra, i nie psuje reszty ust
 test('lista elementów HUD-u jest taka sama w launcherze i w modzie', () => {
   const j = fs.readFileSync(path.join(__dirname, '../../mod/src/main/java/app/fhclient/Moduly.java'), 'utf8'), HUD = new Function(fs.readFileSync(path.join(__dirname, '../ui/hud.js'), 'utf8') + ';return HUD')();
   const m = [...j.matchAll(/(new Modul|new Przedmioty|super)\("(\w+)", Ikony\.\w+, "([^"]+)", "[^"]+", (true|false)(?:, (true|false))?, ([.\d]+)f, ([.\d]+)f/g)].map(([, r, id, n, x, y, px, py]) => [id, n, r === 'new Przedmioty' ? false : x === 'true', (r === 'new Przedmioty' ? x : y) === 'true', +px, +py]);
-  a.deepEqual(HUD.map(h => [h[0], h[2], h[3], h[4], h[5], h[6]]), m); a.equal(m.length, 35);
+  a.deepEqual(HUD.map(h => [h[0], h[2], h[3], h[4], h[5], h[6]]), m); a.equal(m.length, 52);
 });
 test('Veinminer dodany kiedyś automatycznie znika przed startem', async () => {
   const { profil: { id } } = await R.utworz({ mc: '1.21.1' }), f = path.join(R.folder(id), 'mods'); fs.writeFileSync(path.join(f, 'veinminer-fabric-2.jar'), 'x'); fs.writeFileSync(path.join(f, 'silk-all-1.jar'), 'x'); R.zmien(id, { mialPaczke: [...R.profil(id).mialPaczke, 'veinminer'] });
   const p = await R.przedStartem(id); a.equal(p.menu, true); a.ok(!fs.readdirSync(f).some(n => /veinminer|silk/.test(n))); fs.writeFileSync(path.join(f, 'veinminer-fabric-2.jar'), 'x'); await R.przedStartem(id); a.ok(fs.existsSync(path.join(f, 'veinminer-fabric-2.jar')), 'dodany ręcznie zostaje');
 });
+
+test('kilka modów naraz: raport o brakach, wybrany profil i sprawdzenie zgodności', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }), w = await R.instalujWiele(id, [{ id: 'sodium', tytul: 'Sodium' }, { id: 'lithium', tytul: 'Lithium' }, { id: 'niemaTakiego', tytul: 'Nic' }], 'mod');
+  a.equal(w.brak.length, 1); a.equal(w.brak[0].tytul, 'Nic'); a.ok(w.dodane >= 2); a.deepEqual(w.uwagi, []); a.ok(w.sprawdzone >= 2); await a.rejects(R.instalujWiele(id, Array(99).fill({ id: 'x' }), 'mod'), /Za dużo/);
+});
+test('statystyki ze światów, wyniki testu i profil do porównania', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }), d = R.folder(id), u = '0a1b2c3d4e5f60718293a4b5c6d7e8f9', w = (p, x) => { fs.mkdirSync(path.dirname(path.join(d, p)), { recursive: true }); fs.writeFileSync(path.join(d, p), JSON.stringify(x)); };
+  w('config/fhclient-czas.json', { razem: 7200000, starty: 3, dni: { '2020-01-01': 5 } }); w(`saves/Test/stats/0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9.json`, { stats: { 'minecraft:custom': { 'minecraft:play_time': 1200, 'minecraft:mob_kills': 4, 'minecraft:walk_one_cm': 500, 'minecraft:fly_one_cm': 700 }, 'minecraft:mined': { 'minecraft:stone': 9, 'minecraft:dirt': 1 } } }); w('config/fhclient-test.json', { l: [{ kiedy: 5, mc: '1.21.1', srednio: 300, przed: 200 }] });
+  const s = R.statystyki(u); a.equal(s.fh, 7200000); a.equal(s.czas, 60000); a.equal(s.bloki, 10); a.equal(s.droga, 1200); a.equal(s.moby, 4); a.ok(s.swiaty >= 1); a.equal(R.testy()[0].srednio, 300);
+  const z = await R.zwyklyProfil('1.21.1'); a.equal(await R.zwyklyProfil('1.21.1'), z); a.ok(!R.zawartosc(z).some(x => /sodium/i.test(x.plik))); R.testPrzyStarcie(z); a.ok(fs.existsSync(path.join(R.folder(z), 'config', 'fhclient-autotest')));
+});
+test('szukanie skinów pomija kawałki ciała i obce adresy', async () => { const w = await R.szukajSkina('dark'); a.deepEqual(w.lista.map(x => x.nazwa), ['Dark Steve', 'Dark Knight', 'Dark Alex']); a.match(w.lista[0].obraz, /^data:image\/png/); a.equal(w.dalej, false); a.deepEqual(await R.ranking(), []); });

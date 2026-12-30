@@ -70,7 +70,7 @@ public final class FHClient implements ClientModInitializer {
 	private static void tick(Minecraft mc) {
 		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); pora(mc);
 		Ustawienia.odswiez();
-		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
+		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); Sceny.zLaunchera(mc); }
 		while (edytor.consumeClick()) if (mc.screen == null) mc.setScreen(new EdytorHud(null));
 		while (mapa.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new MapaOkno(null));
 		while (shadery.consumeClick()) if (mc.screen == null) mc.setScreen(new Shadery(null));

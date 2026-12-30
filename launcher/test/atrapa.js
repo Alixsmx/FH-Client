@@ -8,7 +8,9 @@ module.exports = async (url, o = {}) => {
   if (u.host === 'cdn.modrinth.com') { const n = u.pathname.split('/').pop(); return d(n.startsWith('zly') ? Buffer.from('podmieniony') : plik(n)); }
   if (u.host === 'api.mojang.com') return u.pathname.endsWith('/Alix') ? d({ id: 'abc123', name: 'Alix' }) : d('brak', 404);
   if (u.host === 'sessionserver.mojang.com') return d({ id: 'abc123', name: 'Alix', properties: [{ name: 'textures', value: Buffer.from(JSON.stringify({ textures: { SKIN: { url: 'http://textures.minecraft.net/texture/x', metadata: { model: 'slim' } } } })).toString('base64') }] });
-  if (u.host === 'textures.minecraft.net') return d(Buffer.from('PNG'));
+  if (u.host === 'textures.minecraft.net') return d(u.pathname.includes('skin') ? module.exports.skin(+u.pathname.at(-1)) : Buffer.from('PNG'));
+  if (u.host === 'api.mineskin.org') return d({ skins: ['Dark Steve', 'Dark Knight', 'x_LEG_RIGHT_1', 'Dark Alex'].map((name, i) => ({ name, url: 'http://textures.minecraft.net/texture/skin' + i })) });
+  if (u.host === 'fhclient.netlify.app' && u.pathname === '/ranking') return d({ lista: module.exports.ranking });
   if (u.host === 'fhclient.netlify.app') { // ta sama zasada co w nazwy/: nazwa należy do klucza
     const n = u.pathname.split('/').pop(), j = module.exports.nazwy.get(n); if (o.method !== 'PUT') { if (!j) return d({ blad: 'Nie ma takiego serwera' }, 404); const { klucz, ...r } = j; return d(r); }
     const x = JSON.parse(o.body); if (j && j.klucz !== x.klucz) return d({ blad: 'Ta nazwa jest zajęta' }, 409); module.exports.nazwy.set(n, x); return d({ ok: true });
@@ -23,4 +25,4 @@ module.exports = async (url, o = {}) => {
   if (c[2] === 'version') { if (m[1] === 'zoom' && u.searchParams.get('game_versions') !== '["1.21.1"]') return d([]); const n = `${m[1]}-${module.exports.nr ?? 1}.jar`; return d([{ id: 'v' + (module.exports.nr ?? 1) + m[0], project_id: m[0], version_number: '1.' + (module.exports.nr ?? 1), version_type: 'release', files: [{ url: 'https://cdn.modrinth.com/data/' + (module.exports.zly === m[1] ? 'zly-' : '') + n, filename: n, primary: true, hashes: { sha512: sha(plik(n)) } }], dependencies: m[1] === 'zoom' ? [{ dependency_type: 'required', project_id: 'P7dR8mSH' }] : m[1] === 'iris' ? [{ dependency_type: 'required', project_id: 'AANobbMI', version_id: 'pin' }] : [] }]); }
   return d({ title: m[2], slug: m[1], icon_url: null, client_side: 'required', server_side: ['sodium', 'iris'].includes(m[1]) ? 'unsupported' : 'optional' });
 };
-module.exports.nazwy = new Map();
+module.exports.nazwy = new Map(); module.exports.ranking = []; module.exports.skin = () => { const b = Buffer.alloc(40); b.writeUInt32BE(0x89504e47, 0); b.write('IHDR', 12, 'latin1'); b.writeUInt32BE(64, 16); b.writeUInt32BE(64, 20); return b; };

@@ -1,3 +1,20 @@
+## 2.0.0
+
+- nowe ładowanie gry: logo FH wypełnia się falą, a potem ekran rozcina się po skosie i odsłania menu
+- nowe menu główne z ruchomym nocnym krajobrazem z bloków, takim samym w każdym menu gry
+- profil gracza: skin, czas w kliencie i statystyki Minecrafta ze wszystkich światów
+- mapa (N), minimapa i do 20 punktów (B) z promieniem do nieba albo małym znacznikiem
+- shadery pod O: włączanie, zmiana i pobieranie bez wychodzenia ze świata
+- mody i shadery z Modrintha także w grze i w launcherze: 30 na stronie, zaznaczasz kilka, wybierasz profil i pobierasz jednym przyciskiem. FH Client sprawdza, czy działają razem
+- test FPS z trzema scenami i porównaniem z Minecraftem bez modów oraz ranking z podium
+- wyszukiwarka skinów w launcherze
+- launcher po zapytaniu sam rozpoznaje konto z launchera Minecrafta
+- nowe przedmioty w ekwipunku świecą, a ważne zaznaczysz sam klawiszem V
+- 17 nowych elementów HUD-u i nowe opcje: pora dnia, bez deszczu, bez ognia na ekranie, godzina na czacie
+- cały launcher i menu w czarno-białym stylu
+
+Pobierz **FHClient-Setup-2.0.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 1.5.1
 
 - naprawione wchodzenie na własne serwery: mod Krypton gryzł się z modem od adresu i każdego wyrzucało z błędem „Mixin transformation of class_3248 failed”

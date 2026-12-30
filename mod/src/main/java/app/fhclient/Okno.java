@@ -22,7 +22,7 @@ abstract class Okno extends Ekran {
 	/** Treść okna: miejsce to tx, ty, tw, th. */
 	abstract void rysuj();
 	void pisano() { }
-	void dymek(String s) { dymek = s; dymekDo = Zegar.ms() + 4500; }
+	void dymek(String s) { dymek = s; dymekDo = Zegar.ms() + 4500 + s.length() * 30L; }
 
 	/** Miejsce, które można kliknąć. Zwraca true, gdy jest nad nim mysz. */
 	boolean strefa(int x, int y, int w, int h, Runnable akcja) {
@@ -62,7 +62,10 @@ abstract class Okno extends Ekran {
 		} else { x = y = 0; w = r.w; h = r.h; }
 		rysuj(); strefy = rysowane; ozdoby();
 		if (podpowiedz != null) { int s = r.szer(podpowiedz) + 16, px = (int) Math.max(4, Math.min(r.w - s - 4, a - s / 2.0)), py = (int) (b < 40 ? b + 18 : b - 30); r.ramka(px, py, s, 22, 5, 0xFF050506, 0xFF6A6A74); r.tekst(podpowiedz, px + 8, py + 11, BIALY); }
-		if (n < dymekDo) { int s = Math.min(r.w - 40, r.szer(dymek) + 28); r.ramka((r.w - s) / 2, r.h - 58, s, 32, 9, 0xFF050506, BIALY); r.tekst(r.utnij(dymek, s - 24, false), (r.w - s) / 2 + 14, r.h - 42, BIALY); }
+		if (n < dymekDo) {
+			List<String> l = new ArrayList<>(); String z = ""; int max = Math.min(560, r.w - 60); for (String q : dymek.split(" ")) { String p = z.isEmpty() ? q : z + " " + q; if (r.szer(p) > max && !z.isEmpty()) { l.add(z); z = q; } else z = p; } l.add(z); int s = 28, hh = l.size() * 15 + 18; for (String q : l) s = Math.max(s, r.szer(q) + 28);
+			r.ramka((r.w - s) / 2, r.h - 26 - hh, s, hh, 9, 0xFF050506, BIALY); for (int i = 0; i < l.size(); i++) r.tekst(l.get(i), (r.w - s) / 2 + 14, r.h - 26 - hh + 17 + i * 15, BIALY);
+		}
 		r.koniec();
 	}
 	void ozdoby() { }

@@ -1,12 +1,13 @@
 // Świat z bloków za interfejsem: warstwy rysowane raz, ruszają się tylko przesunięciem na karcie graficznej.
 const SCENY = {
+  fh: { n: 'Noc FH', a: '#ffffff', niebo: ['#060606'], gory: [], las: '#0b0b0d', gora: '#4a4a50', ziemia: '#1c1c1f', kamien: '#141416', ruda: '#ffffff', s: '#ffffff', pyl: ['#ffffff', -.08, -.1] },
   zmierzch: { n: 'Zmierzch', a: '#ff7847', niebo: ['#191338', '#33204f', '#5f2c60', '#a63f5c', '#ea6a4c', '#ffa560', '#ffcf8a'], gory: ['#8a3f63', '#552a50'], las: '#2c1a35', gora: '#e2694a', ziemia: '#5b3040', kamien: '#33202f', ruda: '#ffb25c', s: '#fff0c4', pyl: ['#ffb27a', -.25, .12] },
   zorza: { n: 'Zorza', a: '#6ff0b8', niebo: ['#050b1e', '#081730', '#0b2742', '#0f3b52', '#15555f', '#22756f', '#4ba08a'], gory: ['#1d5563', '#16424f'], las: '#08202a', gora: '#e6fbf5', ziemia: '#3a6470', kamien: '#1b3742', ruda: '#6ff0b8', s: '#f2fffb', zorza: true, snieg: true, pyl: ['#ffffff', -.1, .35] },
   ocean: { n: 'Ocean', a: '#62b6ff', niebo: ['#0d2a86', '#1743b4', '#2560db', '#3f86f2', '#66a9ff', '#96caff', '#cdeaff'], gory: ['#4a86d8', '#2f62b4'], las: '#1d4488', gora: '#f3dea0', ziemia: '#cfae72', kamien: '#7c6a62', ruda: '#62b6ff', s: '#ffffff', pyl: ['#ffffff', .2, -.05] },
   nether: { n: 'Nether', a: '#ff5a52', niebo: ['#150206', '#2c050b', '#4b0a11', '#741217', '#a51f1b', '#d63d1f', '#ff7a2c'], gory: ['#7a161a', '#4a0c12'], las: '#26060b', gora: '#b3242b', ziemia: '#5a1219', kamien: '#2e0a10', ruda: '#ffb02e', s: '#ffd06a', pyl: ['#ff9a3c', .08, -.4] },
   zloto: { n: 'Pustynia', a: '#ffc83d', niebo: ['#33190a', '#63340f', '#9c5a14', '#d08825', '#f0b148', '#ffd27a', '#ffe9b4'], gory: ['#b9742a', '#85501f'], las: '#4a2c14', gora: '#f6c760', ziemia: '#c98d3c', kamien: '#7a4f24', ruda: '#fff0b0', s: '#fffbe6', pyl: ['#ffe3a0', .45, .03] },
 };
-const scena = p => p?.scena in SCENY ? p.scena : Object.keys(SCENY)[parseInt((p?.id ?? '0').slice(0, 4), 16) % 5];
+const scena = p => p?.scena in SCENY ? p.scena : 'fh';
 
 const swiat = (() => {
   const B = 12;
@@ -14,7 +15,15 @@ const swiat = (() => {
   const jasn = (k, o) => { const n = parseInt(k.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v + o))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
   const ciemniej = (k, m) => '#' + [1, 3, 5].map(i => Math.round(parseInt(k.slice(i, i + 2), 16) * m).toString(16).padStart(2, '0')).join('');
   const LAMPKI = ['#ff5a52', '#ffc72e', '#6ff0b8', '#62b6ff', '#ff8fd0']; let choinka = [];
+  // Scena FH: te same obrazki, które przesuwa menu w grze. Domek stoi na prawo od postaci.
+  const FH = Object.fromEntries(['niebo', 'gwiazdy', 'ksiezyc', 'chmury', 'gory', 'wzgorza', 'las', 'ziemia', 'winieta'].map(n => { const i = new Image(); i.src = `tlo/${n}.png`; return [n, i]; })), gotowe = Promise.all(Object.values(FH).map(i => i.decode().catch(() => {})));
+  function nocFH(p, w, h, kolumna) {
+    const maly = kolumna * B > w, x0 = maly ? -(parseInt(p.id.slice(0, 4), 16) % 300) - 60 : (kolumna + .5) * B - 262, y0 = maly ? h - 236 : h - 48 - 224, nowa = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, rys = (g, n, dx = 0) => { for (let x = ((x0 + dx) % 512 + 512) % 512 - 512; x < w; x += 512) g.drawImage(FH[n], x, y0); };
+    const [niebo, n] = nowa(), [dal, d] = nowa(), [las, l] = nowa(), [grunt, g] = nowa(); n.fillStyle = '#060606'; n.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 512) n.drawImage(FH.niebo, x, 0, 512, h); rys(n, 'gwiazdy', 90); n.drawImage(FH.ksiezyc, w * (maly ? .56 : .44), maly ? -8 : 8); rys(n, 'chmury', 40); rys(d, 'gory', 70); rys(d, 'wzgorza', 120); rys(l, 'las', 30); g.fillStyle = '#0a0a0b'; g.fillRect(0, y0 + 250, w, h); rys(g, 'ziemia');
+    for (let x = (x0 % 512 + 512) % 512 - 512; x < w; x += 512) { g.fillStyle = '#ffffff18'; g.fillRect(x + 321, y0 + 195, 26, 24); g.fillStyle = '#e8e8e8'; g.fillRect(x + 334, y0 + 196, 10, 10); g.fillStyle = '#1a1a1c'; g.fillRect(x + 338, y0 + 196, 1, 10); g.fillRect(x + 334, y0 + 200, 10, 1); } return { niebo, dal, las, grunt, ziemia: h - 48 };
+  }
   function warstwy(p, w, h, kolumna, rzedy, sw = '') {
+    if (scena(p) === 'fh') { const q = nocFH(p, w, h, kolumna); if (sw === 'swieta' && kolumna * B < w) drzewko(q.grunt.getContext('2d'), kolumna, q.ziemia); return q; }
     const S0 = SCENY[scena(p)], S = sw === 'nowyrok' ? { ...S0, niebo: S0.niebo.map((k, i) => ciemniej(k, .42 + i * .05)) } : sw ? { ...S0, gora: '#eef6ff', snieg: true } : S0, los = losuj(parseInt(p.id.slice(0, 8), 16)), nowa = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); return [c, (k, x, y, a, b) => { g.fillStyle = k; g.fillRect(Math.round(x), Math.round(y), a, b); }, g]; };
     const [niebo, n, ng] = nowa(), pas = h * .8 / S.niebo.length, ziemia = h - rzedy * B;
     S.niebo.forEach((k, i) => { n(k, 0, i * pas, w, h); if (i) for (let x = 0; x < w; x += 2) for (const [o, sz] of [[2, .66], [4, .4], [6, .18]]) if (los() < sz) n(k, x, i * pas - o, 2, 2); });
@@ -34,12 +43,14 @@ const swiat = (() => {
       for (let q = 0; q < wy; q++) { const y = h - (wy - q) * B; blok(q < 2 ? S.ziemia : S.kamien, c * B, y, !q); if (q > 1 && los() < .16) for (let i = 0; i < 5; i++) gr(S.ruda, c * B + 2 + (los() * 4 | 0) * 2, y + 2 + (los() * 4 | 0) * 2, 2, 2); }
       const y = h - wy * B; if (od > 2 && los() < .34) for (let i = 0; i < 3; i++) gr(jasn(S.gora, -18), c * B + 1 + i * 4, y - 2 - (los() * 3 | 0), 2, 5); else if (od > 3 && los() < .1) { gr(S.kamien, c * B + 5, y - 7, 2, 7); gr(S.ruda, c * B + 4, y - 10, 4, 4); gr('#fff', c * B + 5, y - 9, 2, 2); }
     }
-    if (sw === 'swieta' && kolumna < w / B) { // choinka z prezentami obok postaci
-      const x = Math.round(kolumna * B - 62), y = ziemia; choinka = []; gr('#5b3a22', x - 3, y - 10, 6, 10);
+    if (sw === 'swieta' && kolumna < w / B) drzewko(grunt.getContext('2d'), kolumna, ziemia);
+    return { niebo, dal, las, grunt, ziemia };
+  }
+  /** Choinka z prezentami obok postaci. */
+  function drzewko(ctx, kolumna, ziemia) {
+      const gr = (k, x, y, a, b) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x), Math.round(y), a, b); }, x = Math.round(kolumna * B - 62), y = ziemia; choinka = []; gr('#5b3a22', x - 3, y - 10, 6, 10);
       for (let q = 0; q < 6; q++) { const sz = 46 - q * 7, yy = y - 18 - q * 10; gr('#14532d', x - sz / 2, yy, sz, 11); gr('#1d7a42', x - sz / 2, yy, sz, 4); gr('#eef6ff', x - sz / 2, yy, 6, 2); gr('#eef6ff', x + sz / 2 - 8, yy, 8, 2); for (let i = 0; i < 4 - q / 2; i++) choinka.push([x - sz / 2 + 4 + i * (sz - 8) / Math.max(1, 3 - q / 2), yy + 6]); }
       gr('#ffd84d', x - 2, y - 84, 4, 14); gr('#ffd84d', x - 7, y - 79, 14, 4); [['#d7263d', '#fff', -30, 14], ['#2f7de1', '#ffd84d', 17, 12], ['#ffc72e', '#d7263d', 30, 9]].forEach(([k, t, o, s]) => { gr(k, x + o, y - s, s, s); gr(t, x + o + s / 2 - 1, y - s, 2, s); gr(t, x + o, y - s / 2 - 1, s, 2); });
-    }
-    return { niebo, dal, las, grunt, ziemia };
   }
   // Mały obrazek na karcie profilu.
   function mini(c, p, w = 160, h = 100) { const q = warstwy(p, w, h, 99, 1, ust('swieta', '1') === '1' ? okres() : ''); c.width = w; c.height = h; const g = c.getContext('2d'); for (const k of ['niebo', 'dal', 'las', 'grunt']) g.drawImage(q[k], 0, 0); }
@@ -52,7 +63,7 @@ const swiat = (() => {
   }
   const spokoj = matchMedia('(prefers-reduced-motion:reduce)');
   setInterval(() => { // drobinki w powietrzu, 20 razy na sekundę i tylko w aktywnym oknie
-    if (!el || window.cisza || spokoj.matches || document.hidden || !document.hasFocus() || document.body.dataset.widok !== 'graj') return; const c = $('[data-w="pyl"]', el), g = c.getContext('2d'), [k, vx, vy] = sw === 'swieta' ? ['#ffffff', -.15, .55] : SCENY[ktory.slice(12).split('|')[0]].pyl, t = performance.now() / 1000; g.clearRect(0, 0, W, H); g.fillStyle = k;
+    if (!el || window.cisza || spokoj.matches || document.hidden || !document.hasFocus() || document.body.dataset.widok !== 'graj') return; const c = $('[data-w="pyl"]', el), g = c.getContext('2d'), [k, vx, vy] = sw === 'swieta' ? ['#ffffff', -.15, .55] : SCENY[ktory.replace(/^[0-9a-f]+/, m => m.slice(12)).split('|')[0]]?.pyl ?? SCENY.fh.pyl, t = performance.now() / 1000; g.clearRect(0, 0, W, H); g.fillStyle = k;
     for (const q of pyl) { q.x = (q.x + vx * q.m + Math.sin(t + q.f) * .12 + W) % W; q.y = (q.y + vy * q.m + H) % H; g.globalAlpha = .25 + .55 * Math.abs(Math.sin(t * .8 + q.f)); g.fillRect(q.x | 0, q.y | 0, q.m > 1.1 ? 2 : 1, q.m > 1.1 ? 2 : 1); }
     g.globalAlpha = 1; if (sw === 'swieta') choinka.forEach(([x, y], i) => { g.globalAlpha = Math.sin(t * 3 + i * 1.7) > -.2 ? 1 : .35; g.fillStyle = LAMPKI[i % 5]; g.fillRect(x | 0, y | 0, 3, 3); });
     if (sw === 'nowyrok') {
@@ -63,5 +74,5 @@ const swiat = (() => {
     g.globalAlpha = 1;
   }, 50);
   addEventListener('resize', rozmiar); addEventListener('pointermove', e => { if (el && !spokoj.matches && document.body.dataset.widok === 'graj') el.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); });
-  return { pokaz, mini, rozmiar, okres: () => sw };
+  return { gotowe, pokaz, mini, rozmiar, okres: () => sw };
 })();

@@ -24,6 +24,8 @@ const TRYBY = {
   ladny: { renderDistance: 32, simulationDistance: 10, entityShadows: true, particles: 0, mipmapLevels: 4, biomeBlendRadius: 2, entityDistanceScaling: 1.0 },
 };
 
+/** Drugi adres to ten sam ranking i te same dane, zanim główny zostanie opublikowany. */
+const RANKING = ['https://fhclient.netlify.app/ranking', 'https://agent-6b3476551069194de5d296bc--fhclient.netlify.app/ranking'];
 const DOLACZ = path.join('config', 'fhclient-dolacz.txt');
 const bezpieczna = n => { const b = path.basename(String(n).replace(/\\/g, '/')); if (!b || b.startsWith('.') || /[<>:"|?*\x00-\x1f]/.test(b)) throw new Error('Zła nazwa pliku: ' + n); return b; };
 const czytaj = (p, brak) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return brak; } };
@@ -71,6 +73,37 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       zapiszHud(id, {}, { cel: 60, limitBytow: 30, zasiegOzdob: 16 }); if (fabric && fps) { await maks(id, true); await skala(id, 70).catch(() => {}); }
     }
     postep(null); return { profil: profil(id), brak };
+  }
+
+  /** Kilka modów naraz: najnowsze pasujące wersje, potem dopasowanie ich do siebie. Zwraca, czego nie ma i co się wykluczało. */
+  async function instalujWiele(id, lista, typ) {
+    const brak = [], przed = new Set(zawartosc(id).map(x => x.projekt)); if (!Array.isArray(lista) || lista.length > 60) throw new Error('Za dużo naraz');
+    for (const [i, m] of lista.entries()) { postep({ tekst: `Pobieram: ${m.tytul}`, ile: i / lista.length }); try { await instaluj(id, m.id, typ); } catch (e) { brak.push({ tytul: m.tytul, czemu: /^Brak wersji/.test(e.message) ? 'nie ma wersji na Minecraft ' + profil(id).mc : e.message }); } }
+    const uwagi = typ === 'mod' ? await pogodz(id) : []; postep(null); return { dodane: zawartosc(id).filter(x => !przed.has(x.projekt)).length, brak, uwagi, sprawdzone: typ === 'mod' ? wlaczoneMody(id).length : 0 };
+  }
+
+  // ── Statystyki i test FPS: czytamy to, co zapisała gra ──
+  function statystyki(uuid) {
+    const w = { fh: 0, dzis: 0, starty: 0, dni: {}, czas: 0, moby: 0, gracze: 0, smierci: 0, bloki: 0, droga: 0, swiaty: 0 }, id = String(uuid ?? '').replace(/-/g, '').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5'), d0 = new Date(), dzis = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
+    for (const d of [minecraft, ...profile().map(p => gdzie(p.id))]) {
+      const c = czytaj(path.join(d, 'config', 'fhclient-czas.json'), {}); w.fh += c.razem || 0; w.starty += c.starty || 0; for (const [k, v] of Object.entries(c.dni ?? {})) w.dni[k] = (w.dni[k] ?? 0) + v;
+      let s = []; try { s = fs.readdirSync(path.join(d, 'saves'), { withFileTypes: true }).filter(x => x.isDirectory() && x.name !== 'FH Test FPS'); } catch {} w.swiaty += s.length;
+      for (const x of s) { const t = czytaj(path.join(d, 'saves', x.name, 'stats', id + '.json'), {}).stats, u = t?.['minecraft:custom'] ?? {}; w.czas += (u['minecraft:play_time'] ?? 0) * 50; w.moby += u['minecraft:mob_kills'] ?? 0; w.gracze += u['minecraft:player_kills'] ?? 0; w.smierci += u['minecraft:deaths'] ?? 0; w.bloki += Object.values(t?.['minecraft:mined'] ?? {}).reduce((a, b) => a + b, 0); w.droga += Object.entries(u).reduce((a, [k, v]) => a + (k.endsWith('_one_cm') ? v : 0), 0); }
+    }
+    w.dzis = w.dni[dzis] ?? 0; return w;
+  }
+  const testy = () => profile().flatMap(p => (czytaj(path.join(gdzie(p.id), 'config', 'fhclient-test.json'), {}).l ?? []).map(w => ({ ...w, profil: p.nazwa, id: p.id }))).sort((a, b) => b.kiedy - a.kiedy);
+  const ranking = async () => { for (const u of RANKING) try { return (await (await zapytaj(u, { czas: 12000 })).json()).lista ?? []; } catch (e) { if (u === RANKING.at(-1)) throw e; } };
+  /** Profil z samym Fabric API: pokazuje, ile FPS ma Minecraft bez modów na tym komputerze. */
+  async function zwyklyProfil(mc) { const p = profile().find(p => p.czysty && p.mc === mc); if (p) return p.id; const n = await utworz({ nazwa: 'Zwykły ' + mc, mc, fps: false, tryb: 'pvp' }); zmien(n.profil.id, { czysty: true }); return n.profil.id; }
+  const testPrzyStarcie = id => { const f = path.join(gdzie(id), 'config', 'fhclient-autotest'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, String(Date.now())); };
+
+  // ── Szukanie skinów po opisie, np. „dark” ──
+  async function szukajSkina(co, strona = 0) {
+    const q = String(co ?? '').trim().slice(0, 40), d = await json(`https://api.mineskin.org/get/list/${Math.max(0, strona | 0)}?${new URLSearchParams({ size: 24, filter: q })}`, 600000), byl = new Set();
+    const l = (d.skins ?? []).filter(s => s.name && !/_(leg|arm|head|body)_/i.test(s.name) && !byl.has(s.url) && byl.add(s.url)).slice(0, 24);
+    const w = await Promise.all(l.map(async s => { try { const u = new URL(s.url); if (u.host !== 'textures.minecraft.net') return null; u.protocol = 'https:'; const b = Buffer.from(await (await zapytaj(u.href)).arrayBuffer()); if (b.length > 100000 || b.readUInt32BE(16) !== 64) return null; return { nazwa: String(s.name).slice(0, 40), obraz: 'data:image/png;base64,' + b.toString('base64') }; } catch { return null; } }));
+    return { lista: w.filter(Boolean), dalej: (d.skins ?? []).length >= 24 };
   }
 
   // Dokłada mody, których profil jeszcze nie dostał. Usuniętych przez gracza nie przywraca, a nowe z aktualizacji FH Client trafią też do starych profili.
@@ -209,7 +242,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   // ── Modrinth ──
   function szukaj({ co = '', typ = 'mod', mc, sort = 'relevance', od = 0, kategoria }) {
     const f = [[`project_type:${typ}`]]; if (mc) f.push([`versions:${mc}`]); if (typ === 'mod') f.push(['categories:fabric']); if (kategoria) f.push([`categories:${kategoria}`]);
-    return json(`${MODRINTH}/search?${new URLSearchParams({ query: co, facets: JSON.stringify(f), index: sort, offset: od, limit: 24 })}`, 60000);
+    return json(`${MODRINTH}/search?${new URLSearchParams({ query: co, facets: JSON.stringify(f), index: sort, offset: od, limit: 30 })}`, 60000);
   }
   async function najnowsza(projekt, typ, mc) {
     const q = new URLSearchParams({ game_versions: JSON.stringify([mc]) }); if (typ === 'mod') q.set('loaders', '["fabric"]');
@@ -347,6 +380,6 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
   async function przedStartem(id) { const p = profil(id); const naprawione = await uzupelnij(id), uwagi = [...naprawione, ...p.fabric ? await pogodz(id) : []]; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
 
-  return { skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  return { instalujWiele, statystyki, testy, ranking, zwyklyProfil, testPrzyStarcie, szukajSkina, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS };

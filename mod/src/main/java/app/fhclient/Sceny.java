@@ -55,6 +55,8 @@ final class Sceny {
 		o.renderDistance().set(ZASIEG); o.simulationDistance().set(6); o.enableVsync().set(false); o.framerateLimit().set(260); o.hideGui = false; u.cel = 0; u.pora = 0; Path s = Modrinth.GRA.resolve("saves").resolve(SWIAT); usun(s);
 		mc.createWorldOpenFlows().createFreshLevel(SWIAT, MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, true, false), WorldPresets::createNormalWorldDimensions, null);
 	}
+	/** Launcher może poprosić o test zaraz po włączeniu gry. */
+	static void zLaunchera(Minecraft mc) { Path p = Modrinth.GRA.resolve("config/fhclient-autotest"); try { if (Files.exists(p)) { boolean s = System.currentTimeMillis() - Files.getLastModifiedTime(p).toMillis() < 1800000; Files.delete(p); if (s) start(mc); } } catch (Exception e) { FHClient.LOG.warn("Test z launchera", e); } }
 	private static final int ZASIEG = Integer.getInteger("fhclient.zasieg", 12);
 	private static void usun(Path p) { if (Files.isDirectory(p)) try (var l = Files.walk(p)) { for (Path x : l.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(x); } catch (Exception e) { FHClient.LOG.warn("Stary świat testu został", e); } }
 
