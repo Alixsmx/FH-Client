@@ -26,7 +26,7 @@ public final class Obraz {
 	void wyslij() { t.upload(); }
 	void usun() { Minecraft.getInstance().getTextureManager().release(id); }
 	/** Rysuje w x, y wycinek w na h obrazka rozciągniętego do tw na th, zaczynając od u, v. k zabarwia. */
-	void rysuj(GuiGraphics g, int x, int y, float u, float v, int w, int h, int tw, int th, int k) { RenderSystem.enableBlend(); g.setColor((k >> 16 & 255) / 255f, (k >> 8 & 255) / 255f, (k & 255) / 255f, (k >>> 24) / 255f); g.blit(id, x, y, w, h, u, v, w, h, tw, th); g.setColor(1, 1, 1, 1); }
+	void rysuj(GuiGraphics g, int x, int y, float u, float v, int w, int h, int tw, int th, int k) { /* Przezroczystość obrazu musi zostać pełna, bo rozmycie menu ją czyta. */ RenderSystem.enableBlend(); RenderSystem.blendFuncSeparate(770, 771, 1, 771); g.setColor((k >> 16 & 255) / 255f, (k >> 8 & 255) / 255f, (k & 255) / 255f, (k >>> 24) / 255f); g.blit(id, x, y, w, h, u, v, w, h, tw, th); g.setColor(1, 1, 1, 1); RenderSystem.defaultBlendFunc(); }
 	void rysuj(GuiGraphics g, int x, int y, int w, int h) { rysuj(g, x, y, 0, 0, w, h, w, h, -1); }
 	/** Po wczytaniu zasobów menu układa się od nowa, tak jak w grze. */
 	public static void odnow(Minecraft mc, net.minecraft.client.gui.screens.Screen s, int w, int h) { s.resize(mc, w, h); }

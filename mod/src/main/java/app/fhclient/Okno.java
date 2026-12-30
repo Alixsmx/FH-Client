@@ -16,7 +16,7 @@ abstract class Okno extends Ekran {
 	private record Strefa(int x, int y, int w, int h, Runnable akcja) { }
 	private List<Strefa> strefy = new ArrayList<>(), rysowane = new ArrayList<>(); private final Map<String, Float> ruch = new HashMap<>();
 	final Screen wroc; final String tytul, ikona; Rys r; double a, b; float krok, przewin, cel; int x, y, w, h, tx, ty, tw, th, wys; String szukaj = ""; boolean pisze; int maksW = 860, maksH = 470;
-	private final long start = Zegar.ms(); private long ostatnio = start, dymekDo; private String dymek = "", podpowiedz; private int gy0, gy1 = Integer.MAX_VALUE;
+	private final long start = Zegar.ms(); private long ostatnio = start, dymekDo; private String dymek = ""; String podpowiedz; private int gy0, gy1 = Integer.MAX_VALUE;
 
 	Okno(Screen wroc, String tytul, String ikona) { this.wroc = wroc; this.tytul = tytul; this.ikona = ikona; }
 	/** Treść okna: miejsce to tx, ty, tw, th. */

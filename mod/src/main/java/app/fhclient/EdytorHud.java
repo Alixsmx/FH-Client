@@ -71,7 +71,7 @@ final class EdytorHud extends Ekran {
 	}
 
 	@Override public void render(GuiGraphics g, int mx, int my, float d) {
-		if (minecraft.player == null) g.fill(0, 0, width, height, 0xFF161619); else g.fill(0, 0, width, height, 0x73000000);
+		if (minecraft.player == null) renderPanorama(g, d); g.fill(0, 0, width, height, 0x73000000);
 		int akcent = Ustawienia.akcent(); Modul nad = trzymany != null ? trzymany : pod(mx, my);
 		for (Modul m : Moduly.WSZYSTKIE) if (m.u().wl) {
 			m.rysuj(g, minecraft, true); if (m.pusty()) continue;
@@ -96,7 +96,7 @@ final class EdytorHud extends Ekran {
 	}
 
 	private void wybor(Rys r, int x, int y, int w, double a, double b) {
-		Modul m = wybrany; Ustawienia.Hud u = m.u(); r.ikona(m.ikona, x + 24, y + 28, Ustawienia.akcent()); r.gruby(r.utnij(m.nazwa(), w - 410, true), x + 38, y + 28, 0xFFFFFFFF);
+		Modul m = wybrany; Ustawienia.Hud u = m.u(); r.ikona(m.ikona, x + 24, y + 28, Ustawienia.akcent()); r.gruby(r.utnij(m.nazwa(), w - 440, true), x + 38, y + 28, 0xFFFFFFFF);
 		int gx = x + w - 12 - 26; maly(r, gx, y + 15, Ikony.EYE_SLASH, false, a, b, () -> { u.wl = false; wybrany = null; });
 		gx -= 30; maly(r, gx, y + 15, Ikony.SQUARES_FOUR, !u.bezTla, a, b, () -> u.bezTla = !u.bezTla);
 		gx -= 30; maly(r, gx, y + 15, Ikony.PLUS, false, a, b, () -> wielkosc(m, .1f)); String s = Math.round(u.s * 100) + "%"; r.srodek(s, gx - 19, y + 28, 0xFFFFFFFF); gx -= 64; maly(r, gx, y + 15, Ikony.MINUS, false, a, b, () -> wielkosc(m, -.1f));

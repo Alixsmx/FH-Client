@@ -44,9 +44,15 @@ public final class Glowny extends Okno {
 		r.gruby(n, x + 46, y + 15, BIALY); r.g.drawString(r.f, Rys.t("\ue000", "znak", r.p), x + 46, y + 27, Ustawienia.akcent(), false); r.gruby("FH Client", x + 60, y + 31, CICHY);
 	}
 	static void naklejka(GuiGraphics g, Minecraft mc, Screen e) {
-		if (mc.screen != e) return; Rys r = Rys.start(g, mc); if (r.w > 620) rog(r, mc); if (e instanceof PauseScreen) logo(r, 24, 34, Ustawienia.akcent()); r.koniec();
+		if (mc.screen != e) return; Rys r = Rys.start(g, mc); if (r.w > 620) rog(r, mc); if (e instanceof PauseScreen) pauza(r, mc); r.koniec();
 	}
 
+	/** Lewy górny róg i prawa strona menu pauzy: logo, postać i to, gdzie teraz jest gracz. */
+	private static void pauza(Rys r, Minecraft mc) {
+		int x0 = Math.round(Math.max(16, mc.screen.width / 14) / (float) r.gra(1000) * 1000); PLOTNO.czysc(); PLOTNO.miejsce(0, 0, 1 / (float) mc.getWindow().getGuiScale()); float s = 34f * r.p / Litery.WYS; for (float[] q : new float[][]{Litery.F, Litery.H}) Litery.litera(PLOTNO, q, x0 * r.p, 26 * r.p, s, 0, BIALY, null); r.wGrze(() -> PLOTNO.rysuj(r.g, mc)); r.tytul("Client", x0 + 60, 43, BIALY); if (r.w < 760 || mc.player == null) return;
+		int sz = 250, x = r.w - sz - 60, d = r.h - 40, h = Math.min(330, r.h - 130), cx = x + sz / 2; for (int i = 0; i < 6; i++) r.g.fill(cx - 60 + i * 8, d - 58 + i, cx + 60 - i * 8, d - 57 + i, 0x30000000); r.wGrze(() -> net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(r.g, r.gra(cx - 110), r.gra(d - 60 - h), r.gra(cx + 110), r.gra(d - 50), Math.max(10, r.gra(Math.round(h / 2.3f))), .0625f, (float) (mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth()), (float) (mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight()), mc.player));
+		r.ramka(x, d - 44, sz, 44, 9, 0xE6101012, 0xFF4A4A52); String sw = mc.getCurrentServer() != null ? mc.getCurrentServer().ip : mc.getSingleplayerServer() != null ? mc.getSingleplayerServer().getWorldData().getLevelName() : ""; r.ikona(Ikony.GLOBE, x + 22, d - 22, BIALY); r.gruby(r.utnij(sw, sz - 56, true), x + 42, d - 29, BIALY); r.tekst(mc.player.getBlockX() + "  " + mc.player.getBlockY() + "  " + mc.player.getBlockZ() + t(", dzisiaj ", ", today ") + Czas.opis(Czas.dzis()), x + 42, d - 14, CICHY);
+	}
 	@Override boolean panel() { return false; }
 	@Override protected void init() {
 		if (Czas.suma == null) Czas.policz(minecraft); ostatni = null; Path p = Modrinth.GRA.resolve("saves"); if (!Files.isDirectory(p)) return;

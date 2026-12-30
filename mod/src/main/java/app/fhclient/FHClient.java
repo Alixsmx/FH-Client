@@ -49,7 +49,7 @@ public final class FHClient implements ClientModInitializer {
 		});
 		ScreenEvents.AFTER_INIT.register((mc, ekran, w, h) -> {
 			if (ekran instanceof PauseScreen && Screens.getButtons(ekran).size() > 1) dodajPrzycisk(mc, ekran);
-			else if (ekran instanceof TitleScreen) { if (Ustawienia.u.naszeMenu) mc.execute(() -> { if (mc.screen == ekran) mc.setScreen(new Glowny()); }); else Screens.getButtons(ekran).add(przycisk(mc, ekran, w - 84, 4, 80)); }
+			else if (ekran instanceof TitleScreen) { if (Ustawienia.u.naszeMenu) mc.execute(() -> { if (mc.screen == ekran) mc.setScreen(new Glowny()); }); else Screens.getButtons(ekran).add(przycisk(mc, ekran, "FH Client", w - 84, 4, 80, () -> new Menu(ekran))); }
 			ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Kurtyna.rysuj(g, mc); });
 			if (ekran instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> p) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Nowe.rysuj(g, mc, p); });
 			if (Ustawienia.u.naszeMenu && ekran.getClass().getName().startsWith("net.minecraft.") && !(ekran instanceof TitleScreen) && (mc.level == null || ekran instanceof PauseScreen)) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> Glowny.naklejka(g, mc, e));
@@ -57,15 +57,15 @@ public final class FHClient implements ClientModInitializer {
 		if (PROBA) try { Class.forName("app.fhclient.Proba").getDeclaredMethod("start").invoke(null); } catch (ReflectiveOperationException e) { LOG.info("Bez próby"); }
 	}
 
-	/** Pod ostatnim przyciskiem menu pauzy; gdy się nie mieści, w rogu. */
+	/** Menu pauzy: przyciski gry przechodzą na lewo, pod nimi są skróty FH Client, a po prawej stoi postać gracza. Inne mody zachowują swoje przyciski. */
 	private static void dodajPrzycisk(Minecraft mc, Screen e) {
-		int dol = 0; for (AbstractWidget b : Screens.getButtons(e)) if (b instanceof Button) dol = Math.max(dol, b.getY() + b.getHeight());
-		boolean miesci = dol + 24 < e.height;
-		Screens.getButtons(e).add(miesci ? przycisk(mc, e, e.width / 2 - 102, dol + 4, 204) : przycisk(mc, e, 4, 4, 80));
+		var l = Screens.getButtons(e); int x = 9999, y = 9999, p = 0, d = 0; for (AbstractWidget b : l) if (b instanceof Button && b.visible) { x = Math.min(x, b.getX()); y = Math.min(y, b.getY()); p = Math.max(p, b.getX() + b.getWidth()); d = Math.max(d, b.getY() + b.getHeight()); }
+		boolean duzo = Ustawienia.u.naszeMenu && e.width >= 400 && p - x < 300; int wys = d - y + 2 * 24 + 6;
+		if (duzo && wys + 56 < e.height) { int dx = Math.max(16, e.width / 14) - x, dy = Math.max(48, (e.height - wys) / 2 + 14) - y; for (AbstractWidget b : l) { if (b instanceof Button) { b.setX(b.getX() + dx); b.setY(b.getY() + dy); } else b.visible = false; } x += dx; d += dy; p += dx; }
+		else { if (d + 24 < e.height) l.add(przycisk(mc, e, "FH Client", e.width / 2 - 102, d + 4, 204, () -> new Menu(e))); else l.add(przycisk(mc, e, "FH Client", 4, 4, 80, () -> new Menu(e))); return; }
+		int w = (p - x - 4) / 2; l.add(przycisk(mc, e, "FH Client", x, d + 10, w, () -> new Menu(e))); l.add(przycisk(mc, e, Ustawienia.t("Mapa i punkty", "Map and points"), x + w + 4, d + 10, p - x - w - 4, () -> new MapaOkno(e))); l.add(przycisk(mc, e, Ustawienia.t("Shadery", "Shaders"), x, d + 34, w, () -> new Shadery(e))); l.add(przycisk(mc, e, Ustawienia.t("Układ HUD-u", "Arrange HUD"), x + w + 4, d + 34, p - x - w - 4, () -> new EdytorHud(e)));
 	}
-	private static Button przycisk(Minecraft mc, Screen e, int x, int y, int w) {
-		return Button.builder(Component.literal("FH Client"), b -> mc.setScreen(new Menu(e))).bounds(x, y, w, 20).build();
-	}
+	private static Button przycisk(Minecraft mc, Screen e, String n, int x, int y, int w, java.util.function.Supplier<Screen> s) { return Button.builder(Component.literal(n), b -> mc.setScreen(s.get())).bounds(x, y, w, 20).build(); }
 
 	private static void tick(Minecraft mc) {
 		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); pora(mc);

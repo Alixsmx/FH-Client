@@ -33,6 +33,7 @@ final class Proba {
 				String[] n = {"Baza", "Kopalnia", "Wioska"}; for (int i = 0; i < 3; i++) { Punkty.Punkt p = Punkty.nowy(mc); double q = Math.toRadians(mc.player.getYRot() + i * 34 - 34); p.x += (int) (-Math.sin(q) * 40); p.z += (int) (Math.cos(q) * 40); p.nazwa = n[i]; p.kolor = i * 2; p.promien = i != 1; if (i == 0) p.opis = "Skrzynie i farma"; Punkty.l.add(p); } });
 			krok(200, () -> zrzut("hud")); ekran("mapa", () -> new MapaOkno(null), 30); ekran("nowy-punkt", () -> new PunktOkno(null, Punkty.nowy(mc), true), 20);
 			ekran("ekwipunek", () -> { Ustawienia.u.zaznaczone.add("minecraft:diamond_sword"); return new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player); }, 20);
+			ekran("pauza", () -> new PauseScreen(true), 25); ekran("edytor", () -> new EdytorHud(null), 20);
 			ekran("rozgrywka", () -> { Menu m = new Menu(null); return m; }, 5); krok(1, () -> ((Menu) mc.screen).pokaz(3, null)); krok(15, () -> zrzut("rozgrywka2"));
 		}
 		if (SCENY.contains("test")) {
