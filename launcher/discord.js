@@ -6,7 +6,8 @@ const ramka = (op, d) => { const t = Buffer.from(JSON.stringify(d)), h = Buffer.
 function discord({ na = () => {}, coIle = 15000 } = {}) {
   let id = '', gra = null, menu = null, co = '', g = null, gotowy = false, czasomierz = null, proba = 0;
   const wyslij = a => g?.write(ramka(1, { cmd: 'SET_ACTIVITY', nonce: String(Date.now()), args: { pid: process.pid, activity: a } }));
-  const PRZYCISK = [{ label: 'Pobierz FH Client', url: 'https://github.com/Alixsmx/FH-Client/releases/latest' }], OBRAZ = { large_image: 'https://raw.githubusercontent.com/Alixsmx/FH-Client/main/launcher/ui/ikona.png', large_text: 'FH Client' };
+  // Discord zapamiętuje obrazek po adresie na zawsze, więc nowe logo to zawsze nowa nazwa pliku.
+  const PRZYCISK = [{ label: 'Pobierz FH Client', url: 'https://github.com/Alixsmx/FH-Client/releases/latest' }], OBRAZ = { large_image: 'https://raw.githubusercontent.com/Alixsmx/FH-Client/main/docs/logo-noc.png', large_text: 'FH Client' };
   /** W grze: wersja i to, gdzie gracz jest. W samym launcherze: że ma włączony FH Client. */
   const status = () => gra ? { details: `Minecraft ${gra.mc}`, state: co || 'Gra przez FH Client', timestamps: { start: gra.od }, assets: OBRAZ, buttons: PRZYCISK } : { details: 'W launcherze FH Client', state: 'Zaraz wchodzi do gry', timestamps: { start: menu }, assets: OBRAZ, buttons: PRZYCISK };
   const rozlacz = () => { proba++; clearTimeout(czasomierz); gotowy = false; g?.destroy(); g = null; };

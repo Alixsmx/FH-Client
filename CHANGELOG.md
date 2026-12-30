@@ -11,7 +11,7 @@
 - dwa nowe mody w paczce FPS, dodadzą się same także do starych profili: Better Block Entities (skrzynie) i Particle Core (cząsteczki)
 - MAX FPS na 1.21.11 naprawdę wyłącza filtrowanie tekstur
 - lżejszy HUD na Minecraft 1.21.6 i nowszych: napisy są układane raz, a nie w każdej klatce
-- nowy adres serwera Discord
+- nowy adres serwera Discord, a w statusie na Discordzie jest już nowe, nocne logo
 
 Pobierz **FHClient-Setup-2.1.2.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
 
