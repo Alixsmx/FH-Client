@@ -1,0 +1,21 @@
+# Porównuje FPS z dodatkowym modem i bez niego: ta sama maszyna, te same sceny, bez samego rysowania, więc liczy się praca procesora jak na mocnej karcie.
+name: Porównanie modów
+on: { push: { branches: [porownanie] } }
+jobs:
+  fps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.4", "1.21.8", "1.21.11"] } }
+    defaults: { run: { working-directory: mod } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21\n25" }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 libgl-dev >/dev/null; gcc -shared -fPIC -O2 -o /tmp/pusty.so ../narzedzia/pustygl.c -ldl -lGL; chmod +x gradlew
+          bieg() { rm -rf run; mkdir -p run; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:8\nlang:pl_pl\nguiScale:3\nnarrator:0\nmaxFps:260\nenableVsync:false\ninactivityFpsLimit:"minimized"\nsoundCategory_master:0.0\n' > run/options.txt
+            MAKS=0 DODAJ=$2 node ../launcher/test/paczka.js ${{ matrix.mc }} | grep -E "dodany|BRAK|mody:"; PUSTE=1 LIBGL_ALWAYS_SOFTWARE=1 CI=true timeout 600 ./gradlew proba -Pproba -Psceny=test "-Pjvm=-Dorg.lwjgl.opengl.libname=/tmp/pusty.so -Xmx3G" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Pmc=${{ matrix.mc }} --console=plain > gra.log 2>&1 || true
+            echo "WYNIK $1 $(grep -aoE 'FH-TESTFPS.*' gra.log | head -1 | grep -oE '"(zwykly|fh)":\[[^]]*\]|"minimum":[0-9]+' | tr '\n' ' ')"; ls run/crash-reports 2>/dev/null && sed -n 1,25p run/crash-reports/*; true; }
+          bieg A1 ""; bieg BBE better-block-entities; bieg CZASTKI particle-core; bieg A2 ""

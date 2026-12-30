@@ -47,6 +47,7 @@ if (project.hasProperty('proba')) {
 		useXVFB = true
 		jvmArgs.add('-Dfhclient.proba=true')
 		if (project.hasProperty('sceny') && project.sceny.startsWith('film')) jvmArgs.addAll('-Dfhclient.sceny=' + project.sceny, '-Dfhclient.zasieg=8', '-Xmx5G') else if (project.hasProperty("sceny")) jvmArgs.addAll("-Dfhclient.zasieg=5", "-Dfhclient.czekaj=300", "-Dfhclient.pomiarMs=2500", "-Dfhclient.sceny=${project.sceny}")
+		if (project.hasProperty('jvm')) jvmArgs.addAll(project.jvm.split(' ').findAll { it })
 		if (project.hasProperty('pomiar')) jvmArgs.addAll(['-Dfhclient.pomiar=true', *project.pomiar.split(' ').findAll { it }])
 		programArgs.addAll('--width', '1920', '--height', '1080')
 		javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of((project.findProperty('wersjaJavy') ?: '21') as int) }
