@@ -1,3 +1,17 @@
+## 2.2.0
+
+- dużo więcej FPS: klient nie robi już w każdej klatce rzeczy, które między klatkami się nie zmieniają. Dotyczy to HUD-u, szukania widocznych chunków, mgły, nieba, postaci i obrysu bloku
+- mniej poleceń dla karty graficznej: powtórzone ustawienia tekstur i shaderów nie są wysyłane drugi raz, a słońce i księżyc za plecami nie są rysowane
+- chunki ładują się płynniej: praca przy nich jest rozłożona na wiele klatek, zamiast blokować jedną
+- mody do shaderów i paczek zasobów śpią, dopóki niczego takiego nie dodasz, i nie zabierają FPS. Budzą się same
+- Java i pamięć dobierają się do komputera. Od 16 GB RAM gra używa pamięci, która sprząta bez przycięć
+- nowy ranking FPS w launcherze i w grze: podium z postaciami 3D w prawdziwych skinach, podzespoły i FPS, a od czwartego miejsca tabela z głowami graczy
+- trzy kropki na ekranie głównym: 56 kolorów klienta, własny kolor i tęcza, 31 póz i animacji postaci, 14 światów w tle, drobinki w powietrzu i tapeta 1080p do zapisania. Kolor może iść też do gry
+- domyślnie klient jest biały, a postać po prostu stoi
+- test FPS stoi na równej ziemi, więc sceny z mobami i tłumem wyglądają tak samo na każdej wersji gry
+
+Pobierz **FHClient-Setup-2.2.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 2.1.2
 
 - dodawanie wyniku do rankingu znowu działa
