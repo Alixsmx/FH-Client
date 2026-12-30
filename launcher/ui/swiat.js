@@ -6,6 +6,20 @@ const SCENY = {
   ocean: { n: 'Ocean', a: '#62b6ff', niebo: ['#0d2a86', '#1743b4', '#2560db', '#3f86f2', '#66a9ff', '#96caff', '#cdeaff'], gory: ['#4a86d8', '#2f62b4'], las: '#1d4488', gora: '#f3dea0', ziemia: '#cfae72', kamien: '#7c6a62', ruda: '#62b6ff', s: '#ffffff', pyl: ['#ffffff', .2, -.05] },
   nether: { n: 'Nether', a: '#ff5a52', niebo: ['#150206', '#2c050b', '#4b0a11', '#741217', '#a51f1b', '#d63d1f', '#ff7a2c'], gory: ['#7a161a', '#4a0c12'], las: '#26060b', gora: '#b3242b', ziemia: '#5a1219', kamien: '#2e0a10', ruda: '#ffb02e', s: '#ffd06a', pyl: ['#ff9a3c', .08, -.4] },
   zloto: { n: 'Pustynia', a: '#ffc83d', niebo: ['#33190a', '#63340f', '#9c5a14', '#d08825', '#f0b148', '#ffd27a', '#ffe9b4'], gory: ['#b9742a', '#85501f'], las: '#4a2c14', gora: '#f6c760', ziemia: '#c98d3c', kamien: '#7a4f24', ruda: '#fff0b0', s: '#fffbe6', pyl: ['#ffe3a0', .45, .03] },
+  wisnie: { n: 'Kwitnące wiśnie', a: '#ffb0cf', niebo: ['#2f2148', '#553064', '#8a4680', '#c26a98', '#ee96b2', '#ffc2cd', '#ffe3de'], gory: ['#8a5590', '#643d72'], las: '#4b2c55', gora: '#9fd477', ziemia: '#7a5a4c', kamien: '#4f4052', ruda: '#ffb0cf', s: '#fff4ec', pyl: ['#ffc6dd', .32, .2] },
+  las: { n: 'Las o świcie', a: '#b4ec7a', niebo: ['#0e2a30', '#184545', '#286354', '#468a63', '#7cb472', '#bcd98f', '#f1f2bd'], gory: ['#3f7d63', '#295849'], las: '#173b33', gora: '#7cc552', ziemia: '#6b4d33', kamien: '#454b46', ruda: '#f3e27c', s: '#fffbd9', pyl: ['#f6ffc9', .12, -.08] },
+  zima: { n: 'Zimowy poranek', a: '#bfe6ff', niebo: ['#1a2a4c', '#2d4672', '#4a6b9d', '#7599c4', '#a6c5e2', '#d3e5f4', '#f6fbff'], gory: ['#7f9cc4', '#5d7ca8'], las: '#2c4468', gora: '#f7fcff', ziemia: '#8fa6bf', kamien: '#5a6b82', ruda: '#8fe0ff', s: '#ffffff', snieg: true, pyl: ['#ffffff', -.18, .42] },
+  kres: { n: 'Kres', a: '#d59bff', niebo: ['#04020a', '#0a0615', '#120b22', '#1a112f', '#24183f', '#2f2050', '#3d2a63'], gory: ['#3a2b57', '#271c3f'], las: '#120c20', gora: '#e4e4ae', ziemia: '#c9c98f', kamien: '#8d8d62', ruda: '#d07bff', s: '#e9d8ff', pyl: ['#d07bff', .1, -.22] },
+  jaskinia: { n: 'Bujna jaskinia', a: '#ffcf6b', niebo: ['#040908', '#07110d', '#0b1c14', '#112a1d', '#193c28', '#235234', '#316b43'], gory: ['#1f4a32', '#153424'], las: '#0b1d15', gora: '#6cc04a', ziemia: '#4b4038', kamien: '#33363a', ruda: '#ffb347', s: '#ffe9a8', pyl: ['#ffd27a', .05, -.14] },
+  burza: { n: 'Burza', a: '#9cc4ff', niebo: ['#0b0f16', '#141b26', '#1f2937', '#2d3a4d', '#3f4f65', '#58697f', '#7b8ca3'], gory: ['#36455a', '#263242'], las: '#151e2a', gora: '#587a5a', ziemia: '#4d4038', kamien: '#30343c', ruda: '#ffe45c', s: '#c9d6e8', pyl: ['#b9d2ff', -.5, 2.6] },
+  neon: { n: 'Neonowa noc', a: '#5ff2ff', niebo: ['#060012', '#100028', '#210047', '#40006a', '#720a88', '#bb1f92', '#ff559f'], gory: ['#5a0a78', '#380457'], las: '#1a0233', gora: '#5ff2ff', ziemia: '#3a0d5e', kamien: '#1f0838', ruda: '#ff559f', s: '#ffd1ec', pyl: ['#5ff2ff', .16, -.16] },
+  lawenda: { n: 'Lawendowe pola', a: '#cdb8ff', niebo: ['#1d1b45', '#332d68', '#54458c', '#7f68b0', '#ad90cd', '#d8bbe2', '#f8e4ef'], gory: ['#7a6aae', '#57498a'], las: '#372f63', gora: '#b48ce8', ziemia: '#5d4a6a', kamien: '#403853', ruda: '#f6d5ff', s: '#fff2e3', pyl: ['#e7d6ff', .22, -.05] },
+};
+/** Drobinki: liczba, kolor, prędkość w bok i w dół. buja: jak mocno tańczą, r: wielkość, dl: długość kropli. */
+const EFEKTY = {
+  auto: { n: 'Jak świat', ile: 34 }, brak: { n: 'Brak' }, snieg: { n: 'Śnieg', ile: 130, k: '#ffffff', vx: -.15, vy: .55 }, deszcz: { n: 'Deszcz', ile: 150, k: '#a9c8ff', vx: -.8, vy: 7, dl: 9 },
+  swietliki: { n: 'Świetliki', ile: 42, k: ['#e8ff7a', '#c9ff6b', '#fff3a0'], vx: .05, vy: -.02, buja: .5, r: 2, miga: true }, iskry: { n: 'Iskry', ile: 60, k: ['#ffb35c', '#ff7a2c', '#ffe08a'], vx: .12, vy: -.95, buja: .35 }, liscie: { n: 'Liście', ile: 38, k: ['#8cc152', '#d79a3c', '#e2b84c', '#c2632f'], vx: .55, vy: .42, buja: .6, r: 4, plaski: true },
+  platki: { n: 'Płatki wiśni', ile: 48, k: ['#ffc6dd', '#ff9fc4', '#ffe1ec'], vx: .42, vy: .34, buja: .55, r: 3, plaski: true }, banki: { n: 'Bąbelki', ile: 34, k: '#cfeaff', vx: .03, vy: -.38, buja: .3, banka: true }, gwiazdy: { n: 'Gwiezdny pył', ile: 80, k: ['#ffffff', '#bcd2ff', '#ffe9b8'], vx: -.05, vy: .02, buja: .05, r: 2, miga: true },
 };
 const scena = p => p?.scena in SCENY ? p.scena : 'fh';
 
@@ -59,12 +73,18 @@ const swiat = (() => {
   function rozmiar() { if (!el) return; const s = Math.max(el.clientWidth * 1.05 / W, el.clientHeight / H); el.style.setProperty('--s', s); el.style.setProperty('--grunt', RZ * B * s + 'px'); el.style.setProperty('--postac', `calc(50% + ${((KOL + .5) * B - W / 2) * s}px)`); }
   function pokaz(e, p) {
     el = e; const teraz = ust('swieta', '1') === '1' ? okres() : '', k = p.id + scena(p) + '|' + teraz; sw = teraz; if (k === ktory) return rozmiar(); ktory = k; const q = warstwy(p, W, H, KOL, RZ, sw); for (const n of ['niebo', 'dal', 'las', 'grunt']) { const c = $(`[data-w="${n}"]`, e); c.width = W; c.height = H; c.getContext('2d').drawImage(q[n], 0, 0); }
-    const c = $('[data-w="pyl"]', e); c.width = W; c.height = H; pyl = Array.from({ length: sw === 'swieta' ? 120 : 34 }, () => ({ x: Math.random() * W, y: Math.random() * H, f: Math.random() * 7, m: .5 + Math.random() })); rozmiar();
+    const c = $('[data-w="pyl"]', e); c.width = W; c.height = H; nowyPyl(); rozmiar();
   }
   const spokoj = matchMedia('(prefers-reduced-motion:reduce)');
-  setInterval(() => { // drobinki w powietrzu, 20 razy na sekundę i tylko w aktywnym oknie
-    if (!el || window.cisza || spokoj.matches || document.hidden || !document.hasFocus() || document.body.dataset.widok !== 'graj') return; const c = $('[data-w="pyl"]', el), g = c.getContext('2d'), [k, vx, vy] = sw === 'swieta' ? ['#ffffff', -.15, .55] : SCENY[ktory.replace(/^[0-9a-f]+/, m => m.slice(12)).split('|')[0]]?.pyl ?? SCENY.fh.pyl, t = performance.now() / 1000; g.clearRect(0, 0, W, H); g.fillStyle = k;
-    for (const q of pyl) { q.x = (q.x + vx * q.m + Math.sin(t + q.f) * .12 + W) % W; q.y = (q.y + vy * q.m + H) % H; g.globalAlpha = .25 + .55 * Math.abs(Math.sin(t * .8 + q.f)); g.fillRect(q.x | 0, q.y | 0, q.m > 1.1 ? 2 : 1, q.m > 1.1 ? 2 : 1); }
+  /** Drobinki w powietrzu do wyboru. Bez wyboru lecą te, które pasują do świata. */
+  const drobinki = () => sw === 'swieta' ? EFEKTY.snieg : EFEKTY[ust('drobinki', 'auto')]?.k ? EFEKTY[ust('drobinki', 'auto')] : ust('drobinki', 'auto') === 'brak' ? null : { ...EFEKTY.auto, ...Object.fromEntries((([k, vx, vy]) => [['k', k], ['vx', vx], ['vy', vy]])((SCENY[ktory.replace(/^[0-9a-f]+/, m => m.slice(12)).split('|')[0]] ?? SCENY.fh).pyl)) };
+  function nowyPyl() { const e = drobinki(); pyl = e ? Array.from({ length: e.ile }, () => ({ x: Math.random() * W, y: Math.random() * H, f: Math.random() * 7, m: .5 + Math.random(), c: Math.random() * 9 | 0 })) : []; }
+  setInterval(() => { // drobinki, 20 razy na sekundę i tylko w aktywnym oknie
+    if (!el || window.cisza || spokoj.matches || document.hidden || !document.hasFocus() || document.body.dataset.widok !== 'graj') return; const c = $('[data-w="pyl"]', el), g = c.getContext('2d'), e = drobinki(), t = performance.now() / 1000; g.clearRect(0, 0, W, H);
+    if (e) for (const q of pyl) {
+      q.x = (q.x + e.vx * q.m + Math.sin(t + q.f) * (e.buja ?? .12) + W) % W; q.y = (q.y + e.vy * q.m + Math.cos(t * .7 + q.f) * (e.buja ?? 0) * .4 + H) % H; g.fillStyle = Array.isArray(e.k) ? e.k[q.c % e.k.length] : e.k; const d = e.r ?? (q.m > 1.1 ? 2 : 1); g.globalAlpha = e.miga ? Math.max(0, Math.sin(t * 1.6 * q.m + q.f)) ** 2 : .25 + .55 * Math.abs(Math.sin(t * .8 + q.f));
+      if (e.dl) g.fillRect(q.x | 0, q.y | 0, 1, e.dl * q.m | 0); else if (e.banka) { g.globalAlpha *= .7; g.strokeStyle = g.fillStyle; g.lineWidth = 1; const s = 3 + q.c % 4; g.strokeRect((q.x | 0) + .5, (q.y | 0) + .5, s, s); g.fillRect((q.x | 0) + 2, (q.y | 0) + 2, 1, 1); } else { if (e.miga) { const p = g.globalAlpha; g.globalAlpha = p * .22; g.fillRect((q.x | 0) - 2, (q.y | 0) - 2, d + 4, d + 4); g.globalAlpha = p; } g.fillRect(q.x | 0, q.y | 0, d, e.plaski ? Math.max(1, Math.round(d * Math.abs(Math.sin(t * 2.4 * q.m + q.f)))) : d); }
+    }
     g.globalAlpha = 1; if (sw === 'swieta') choinka.forEach(([x, y], i) => { g.globalAlpha = Math.sin(t * 3 + i * 1.7) > -.2 ? 1 : .35; g.fillStyle = LAMPKI[i % 5]; g.fillRect(x | 0, y | 0, 3, 3); });
     if (sw === 'nowyrok') {
       if (Math.random() < .07 && rakiety.length < 7) rakiety.push({ x: 40 + Math.random() * (W - 80), y: H * .75, c: 18 + Math.random() * H * .3, k: LAMPKI[Math.random() * 5 | 0], t: 0, r: 26 + Math.random() * 22 });
@@ -74,5 +94,9 @@ const swiat = (() => {
     g.globalAlpha = 1;
   }, 50);
   addEventListener('resize', rozmiar); addEventListener('pointermove', e => { if (el && !spokoj.matches && document.body.dataset.widok === 'graj') el.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); });
-  return { gotowe, pokaz, mini, rozmiar, okres: () => sw };
+  /** Cały świat na jednym obrazku. x: środek postaci, grunt: wysokość ziemi od dołu. */
+  async function tapeta(w, h) { // obrazki wczytane z pliku blokują zapis, więc do tapety bierzemy je jeszcze raz jako dane
+    if (scena(profil() ?? PUSTY) === 'fh') for (const [n, o] of Object.entries(await api('tlo'))) if (FH[n] && !FH[n].src.startsWith('data:')) { const i = new Image(); i.src = o; await i.decode(); FH[n] = i; }
+    const q = warstwy(profil() ?? PUSTY, W, H, KOL, RZ, sw), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), s = Math.max(w / W, h / H), x0 = Math.round(w / 2 - W * s / 2), y0 = Math.round(h - H * s); g.imageSmoothingEnabled = false; for (const n of ['niebo', 'dal', 'las', 'grunt', 'pyl']) g.drawImage(q[n] ?? $(`[data-w="${n}"]`, el), x0, y0, W * s, H * s); return { obraz: c, x: w / 2 + ((KOL + .5) * B - W / 2) * s, grunt: RZ * B * s }; }
+  return { gotowe, pokaz, mini, rozmiar, nowyPyl, tapeta, okres: () => sw };
 })();

@@ -25,7 +25,7 @@ const MAKS_BEZ = /^(iris|entitytexturefeatures|entity_texture_features)/i;
 /** Od tej liczby w górę kolor to dowolne RGB, jak w Ustawienia.WLASNY. */
 const KOLOR = 0x1ffffff;
 // Wygląd całego HUD-u: [domyślnie, od, do], te same nazwy co w Ustawienia.java.
-const HUD_OGOLNE = { wielkosc: [100, 50, 200], tlo: [70, 0, 100], ramka: [true], ramkaStyl: [0, 0, 6], kolorHud: [0, 0, KOLOR], kolorRamki: [0, 0, KOLOR], kolorTla: [0, 0, KOLOR], mnoznik: [20, 11, 100], bujanie: [0, 0, 10], ekwipunek: [1, 0, 3], menuGry: [1, 0, 3], rekaWielkosc: [100, 20, 200], rekaDruga: [100, 20, 200], tecza: [false], cien: [true], szczyt: [true], podbity: [false], cel: [0, 0, 240], limitBytow: [100, 0, 300], zasiegOzdob: [48, 0, 128] };
+const HUD_OGOLNE = { kolor: [0, 0, KOLOR], wielkosc: [100, 50, 200], tlo: [70, 0, 100], ramka: [true], ramkaStyl: [0, 0, 6], kolorHud: [0, 0, KOLOR], kolorRamki: [0, 0, KOLOR], kolorTla: [0, 0, KOLOR], mnoznik: [20, 11, 100], bujanie: [0, 0, 10], ekwipunek: [1, 0, 3], menuGry: [1, 0, 3], rekaWielkosc: [100, 20, 200], rekaDruga: [100, 20, 200], tecza: [false], cien: [true], szczyt: [true], podbity: [false], cel: [0, 0, 240], limitBytow: [100, 0, 300], zasiegOzdob: [48, 0, 128] };
 const TRYBY = {
   slaby: { renderDistance: 5, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 1, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.5, renderClouds: '"false"', graphicsMode: 0, inactivityFpsLimit: '"minimized"' },
   fps: { renderDistance: 8, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 2, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.75 },
@@ -426,16 +426,24 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     return null;
   }
   const zapomnij = () => pamiec.clear(), numer = async n => (await json('https://api.mojang.com/users/profiles/minecraft/' + encodeURIComponent(n))).id;
+  /** Skin z serwera Mojang po numerze konta. null: konto bez własnego skina. */
+  async function tekstura(uuid) {
+    const d = await json(`https://sessionserver.mojang.com/session/minecraft/profile/${uuid.replace(/[^0-9a-f]/gi, '')}`), t = JSON.parse(Buffer.from(d.properties.find(p => p.name === 'textures').value, 'base64')).textures.SKIN; if (!t) return null;
+    const u = new URL(t.url); if (u.host !== 'textures.minecraft.net') throw new Error('Zły adres skina'); u.protocol = 'https:'; return { smukly: t.metadata?.model === 'slim', obraz: 'data:image/png;base64,' + Buffer.from(await (await zapytaj(u.href)).arrayBuffer()).toString('base64') };
+  }
+  /** Skin kogoś z rankingu. Na dysku leży dobę, bo Mojang nie pozwala pytać o to samo co chwilę. */
+  async function skinGracza(uuid) {
+    const id = String(uuid ?? '').replace(/-/g, '').toLowerCase(); if (!/^[0-9a-f]{32}$/.test(id)) throw new Error('Nie ma takiego gracza'); const f = path.join(dom, 'skiny-graczy', id + '.json'), k = czytaj(f, null); if (k && Date.now() - k.kiedy < 864e5) return k;
+    try { const s = { ...await tekstura(id) ?? { obraz: null, smukly: false }, kiedy: Date.now() }; zapisz(f, s); return s; } catch (e) { if (k) return k; throw e; }
+  }
   async function skin(nick, zalogowany) {
     let k = zalogowany ?? konto();
     if (nick) { if (!/^\w{2,16}$/.test(nick)) throw new Error('Taki nick nie istnieje'); const d = await json('https://api.mojang.com/users/profiles/minecraft/' + nick).catch(e => { if (e.status === 404) throw new Error('Nie ma konta premium o tym nicku'); throw e; }); k = { id: d.id, nazwa: d.name }; }
     if (!k) return null;
     const plik = path.join(dom, 'skin.json'), kopia = czytaj(plik, null);
     try {
-      const d = await json(`https://sessionserver.mojang.com/session/minecraft/profile/${k.id.replace(/[^0-9a-f]/gi, '')}`), t = JSON.parse(Buffer.from(d.properties.find(p => p.name === 'textures').value, 'base64')).textures.SKIN;
-      if (!t) return { nazwa: k.nazwa, obraz: null };
-      const u = new URL(t.url); if (u.host !== 'textures.minecraft.net') throw new Error('Zły adres skina'); u.protocol = 'https:';
-      const s = { id: k.id, nazwa: k.nazwa, smukly: t.metadata?.model === 'slim', obraz: 'data:image/png;base64,' + Buffer.from(await (await zapytaj(u.href)).arrayBuffer()).toString('base64') }; zapisz(plik, s); return s;
+      const t = await tekstura(k.id); if (!t) return { nazwa: k.nazwa, obraz: null };
+      const s = { id: k.id, nazwa: k.nazwa, ...t }; zapisz(plik, s); return s;
     } catch (e) { return kopia?.id === k.id ? kopia : { nazwa: k.nazwa, obraz: null }; }
   }
 
@@ -462,6 +470,6 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
   async function przedStartem(id) { const naprawione = await uzupelnij(id), p = profil(id), uwagi = [...naprawione, ...p.fabric ? await pogodz(id) : []]; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
 
-  return { obrazki, rozpoznaj, wczytajPaczke, paczkaZModrintha, zapiszPaczke, opisProjektu, numer, instalujWiele, statystyki, testy, ranking, zwyklyProfil, testPrzyStarcie, szukajSkina, skinObraz, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz: recznie, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  return { obrazki, rozpoznaj, wczytajPaczke, paczkaZModrintha, zapiszPaczke, opisProjektu, numer, instalujWiele, statystyki, testy, ranking, zwyklyProfil, testPrzyStarcie, szukajSkina, skinObraz, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, skinGracza, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz: recznie, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS, PACZKI };
