@@ -1,0 +1,11 @@
+# Zwiad: które mody istnieją na danej wersji gry i co jest w rankingu. Tylko do pracy, nie do wydania.
+name: Zwiad
+on: { push: { branches: [zwiad] } }
+jobs:
+  z:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: node narzedzia/zwiad.js
