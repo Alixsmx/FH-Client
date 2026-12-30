@@ -1,0 +1,16 @@
+R 0 dom
+R 244 platformy
+R 458 mody
+R 576 kategorie
+R 723 pobieranie
+R 868 strona-moda
+R 1061 paczki
+R 1231 zestawy
+R 1379 hud
+R 1514 skiny
+R 1678 serwery
+R 1883 serwer-panel
+R 2359 mody-serwera
+R 2415 ranking
+R 2586 graj
+R 2691 koniec
