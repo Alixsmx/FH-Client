@@ -59,6 +59,8 @@ public final class Ustawienia {
 	/** Mapa zapisuje okolicę także wtedy, gdy minimapa jest schowana. */
 	boolean mapa = true, punkty = true, punktSmierci = true, noweRzeczy = true, uwagaNarzedzie = true; int mapaZoom = 2;
 	public boolean godzinaCzatu = false, bezDeszczu = false, bezOgnia = false;
+	/** Koło wiadomości i drobne wygody. przerwa: co ile minut przypominać o odpoczynku, 0 wyłącza. */
+	String[] kolo; boolean wolanie = true, odrodz = false, wracaj = false; int przerwa = 0;
 	/** Pora dnia na ekranie gracza: 0 prawdziwa, 1 ranek, 2 południe, 3 zachód, 4 noc. */
 	int pora = 0; java.util.Set<String> zaznaczone = new java.util.HashSet<>();
 	/** Płynność: tylu FPS pilnuje FH Client, sam zmniejszając liczbę rysowanych postaci i ozdób. 0: wyłączone. */

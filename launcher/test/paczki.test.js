@@ -14,3 +14,7 @@ test('profil do pliku i z powrotem, mody mają nazwy', async () => {
   const w = await R.wczytajPaczke(b, { ram: 5120 }); a.equal(w.modow, 3); a.equal(w.profil.ram, 5120); a.equal(w.profil.nazwa, 'Mój'); a.deepEqual(R.zawartosc(w.profil.id).map(x => x.tytul), ['Fabric API', 'Lithium', 'wlasny.jar']);
   const ile = R.profile().length; atrapa.zly = 'lithium'; const zly = zrobZip([['modrinth.index.json', JSON.stringify({ name: 'Y', dependencies: { minecraft: '1.21.1', 'fabric-loader': '0.20.1' }, files: [{ path: 'mods/a.jar', downloads: ['https://cdn.modrinth.com/data/zly.jar'], hashes: { sha512: 'a'.repeat(128) } }] })]]); await a.rejects(R.wczytajPaczke(zly), /uszkodzony/); a.equal(R.profile().length, ile); atrapa.zly = null;
 });
+test('mod spoza Modrintha ma nazwę i obrazek z własnego pliku', () => {
+  const { wizytowka } = require('../zgodnosc'), png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(20)]), d = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-')), z = (n, l) => { fs.writeFileSync(path.join(d, n), zrobZip(l)); return wizytowka(path.join(d, n)); };
+  for (const w of [z('a.jar', [['fabric.mod.json', '{"id":"a","name":"Mój mod","icon":"assets/a/icon.png"}'], ['assets/a/icon.png', png]]), z('b.jar', [['META-INF/neoforge.mods.toml', '[[mods]]\nmodId="b"\ndisplayName="Mój mod"\nlogoFile="logo.png"'], ['logo.png', png]])]) { a.equal(w.tytul, 'Mój mod'); a.match(w.ikona, /^data:image\/png;base64,/); } a.match(z('c.zip', [['pack.png', png]]).ikona, /^data/); a.deepEqual(z('d.jar', [['x', 'y']]), { tytul: null, ikona: null });
+});

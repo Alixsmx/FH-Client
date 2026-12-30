@@ -70,8 +70,10 @@ public final class Glowny extends Okno {
 		pozycja(Ikony.PUZZLE_PIECE, t("Mody", "Mods"), x0, y0 + 104, p2, 42, false, () -> minecraft.setScreen(new MenuMody(this, "mod"))); pozycja(Ikony.SLIDERS_HORIZONTAL, "FH Client", x0 + p2 + 8, y0 + 104, p2, 42, false, () -> minecraft.setScreen(new Menu(this)));
 		pozycja(Ikony.GEAR_SIX, t("Ustawienia", "Options"), x0, y0 + 154, p2, 42, false, () -> minecraft.setScreen(new OptionsScreen(this, minecraft.options))); pozycja(Ikony.POWER, t("Wyjdź", "Quit"), x0 + p2 + 8, y0 + 154, p2, 42, false, minecraft::stop);
 		gracz(); if (r.w > 700) karty();
-		r.gruby("FH Client " + FHClient.wersja(), x0, r.h - 27, BIALY); r.tekst("Minecraft " + Nazwy.wersja() + ", Fabric", x0, r.h - 14, CICHY); String n = t("Nieoficjalny klient. Nie jest produktem Mojang ani Microsoft.", "Unofficial client. Not a Mojang or Microsoft product."); if (r.w > 760) r.tekst(n, r.w - 24 - r.szer(n), r.h - 14, 0x88FFFFFF);
+		guzik(Ikony.DISCORD_LOGO, "Discord", x0, r.h - 42, 104, 32, false, Pomoc::discord); r.gruby("FH Client " + FHClient.wersja(), x0 + 116, r.h - 33, BIALY); r.tekst("Minecraft " + Nazwy.wersja() + ", " + loader(), x0 + 116, r.h - 19, CICHY); String n = t("Nieoficjalny klient. Nie jest produktem Mojang ani Microsoft.", "Unofficial client. Not a Mojang or Microsoft product."); if (r.w > 760) r.tekst(n, r.w - 24 - r.szer(n), r.h - 14, 0x88FFFFFF);
 	}
+	/** Fabric albo Quilt, zależnie od tego, co uruchomiło grę. */
+	private static String loader() { return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("quilt_loader") ? "Quilt" : "Fabric"; }
 	private static final Plotno PLOTNO = new Plotno();
 	/** Prawy górny róg: kliknięcie otwiera profil. */
 	private void gracz() {

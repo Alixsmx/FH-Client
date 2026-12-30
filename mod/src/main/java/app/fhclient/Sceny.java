@@ -51,7 +51,11 @@ final class Sceny {
 	}
 
 	static void start(Minecraft mc) {
-		if (trwa()) return; Sprzet.sprawdz(mc); w = new Wynik(); faza = 0; tik = krok = 0; mierzy = false; KLATKI.clear(); FH.clear(); LUDZIE.clear(); szczyt = 0;
+		if (trwa()) return;
+		if (mc.level != null) { // z otwartego świata trzeba najpierw wyjść, inaczej gra stanie na tworzeniu nowego
+			new Thread(() -> mc.execute(() -> { Glowny e = new Glowny(); if (mc.level != null) { if (mc.getSingleplayerServer() != null) mc.getSingleplayerServer().halt(false); mc.disconnect(e, false); } mc.setScreen(e); mc.execute(() -> start(mc)); }), "FH Client: test").start(); return;
+		}
+		Sprzet.sprawdz(mc); w = new Wynik(); faza = 0; tik = krok = 0; mierzy = false; KLATKI.clear(); FH.clear(); LUDZIE.clear(); szczyt = 0;
 		var o = mc.options; Ustawienia u = Ustawienia.u; int rd = o.renderDistance().get(), sd = o.simulationDistance().get(), fps = o.framerateLimit().get(), bb = o.biomeBlendRadius().get(), lb = u.limitBytow, zo = u.zasiegOzdob, ce = u.cel, po = u.pora; double ed = o.entityDistanceScaling().get(); var cz = o.particles().get(); var ch = o.cloudStatus().get(); boolean es = o.entityShadows().get(), vs = o.enableVsync().get(), ao = o.ambientOcclusion().get(), hg = o.hideGui;
 		przywroc = () -> { o.renderDistance().set(rd); o.simulationDistance().set(sd); o.framerateLimit().set(fps); o.biomeBlendRadius().set(bb); o.entityDistanceScaling().set(ed); o.particles().set(cz); o.cloudStatus().set(ch); o.entityShadows().set(es); o.enableVsync().set(vs); o.ambientOcclusion().set(ao); o.hideGui = hg; u.limitBytow = lb; u.zasiegOzdob = zo; u.cel = ce; u.pora = po; };
 		o.renderDistance().set(ZASIEG); o.simulationDistance().set(6); o.enableVsync().set(false); o.framerateLimit().set(260); o.hideGui = false; u.cel = 0; u.pora = 0; Path s = Modrinth.GRA.resolve("saves").resolve(SWIAT); usun(s);

@@ -99,6 +99,9 @@ final class Ikony {
 	static final String WIND = "\ue5d2";
 	static final String CHAT_CIRCLE = "\ue168";
 	static final String FILM_STRIP = "\ue792";
+	static final String DISCORD_LOGO = "\ue61a";
+	static final String HAND_WAVING = "\ue580";
+	static final String MEGAPHONE = "\ue324";
 	static final String BOOK_OPEN = "\ue0e6";
 	static final String DROP = "\ue210";
 	static final String CARROT = "\ued38";

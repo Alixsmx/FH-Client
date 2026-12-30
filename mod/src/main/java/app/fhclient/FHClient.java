@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 
 public final class FHClient implements ClientModInitializer {
 	static final Logger LOG = LoggerFactory.getLogger("FH Client");
-	private static KeyMapping menu, zoom, edytor, mapa, punkt, shadery, stoper; static long stoperOd = -1, stoperMa;
+	private static KeyMapping menu, zoom, edytor, mapa, punkt, shadery, stoper, kolo; static long stoperOd = -1, stoperMa;
 	private static int fovPrzed = -1; private static boolean poStarcie, zLaunchera;
 	static final boolean PROBA = Boolean.getBoolean("fhclient.proba"); static long hudCzas; static int hudKlatki;
 
@@ -38,7 +38,7 @@ public final class FHClient implements ClientModInitializer {
 		edytor = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.hud", GLFW.GLFW_KEY_H));
 
 		mapa = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.mapa", GLFW.GLFW_KEY_N)); punkt = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.punkt", GLFW.GLFW_KEY_B)); shadery = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.shadery", GLFW.GLFW_KEY_O));
-		stoper = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.stoper", GLFW.GLFW_KEY_UNKNOWN)); Nowe.klawisz = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zaznacz", GLFW.GLFW_KEY_Y));
+		stoper = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.stoper", GLFW.GLFW_KEY_UNKNOWN)); kolo = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.kolo", GLFW.GLFW_KEY_J)); Pomoc.start(); Nowe.klawisz = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zaznacz", GLFW.GLFW_KEY_Y));
 
 		ClientTickEvents.END_CLIENT_TICK.register(FHClient::tick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Uklady.koniec(); Ustawienia.zapisz(); Czas.zapisz(); Mapa.koniec(); });
@@ -48,8 +48,9 @@ public final class FHClient implements ClientModInitializer {
 			return InteractionResult.PASS;
 		});
 		ScreenEvents.AFTER_INIT.register((mc, ekran, w, h) -> {
-			if (ekran instanceof PauseScreen && Screens.getButtons(ekran).size() > 1) dodajPrzycisk(mc, ekran);
-			else if (ekran instanceof TitleScreen) { if (Ustawienia.u.naszeMenu) mc.execute(() -> { if (mc.screen == ekran) mc.setScreen(new Glowny()); }); else Screens.getButtons(ekran).add(przycisk(mc, ekran, "FH Client", w - 84, 4, 80, () -> new Menu(ekran))); }
+			if (ekran instanceof PauseScreen && Screens.getButtons(ekran).size() > 1) { dodajPrzycisk(mc, ekran); Screens.getButtons(ekran).add(Pomoc.przyciskDiscorda(6, h - 26)); }
+			else if (ekran instanceof TitleScreen) { if (Ustawienia.u.naszeMenu) mc.execute(() -> { if (mc.screen == ekran) mc.setScreen(new Glowny()); }); else Screens.getButtons(ekran).add(przycisk(mc, ekran, "FH Client", w - 84, 4, 80, () -> new Menu(ekran))); if (!Ustawienia.u.naszeMenu) Screens.getButtons(ekran).add(Pomoc.przyciskDiscorda(4, 4)); }
+			Pomoc.ekran(mc, ekran);
 			ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Kurtyna.rysuj(g, mc); });
 			if (ekran.getClass().getName().startsWith("net.minecraft.") && mc.level != null) { ScreenEvents.beforeRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Skala.przed(g, e); }); ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> Skala.po(g)); }
 			if (Ekran.czeka(ekran)) ScreenEvents.afterRender(ekran).register((e, g, mx, my, d) -> { if (mc.screen == e) Czekanie.rysuj(g, mc, e); });
@@ -70,7 +71,7 @@ public final class FHClient implements ClientModInitializer {
 	private static Button przycisk(Minecraft mc, Screen e, String n, int x, int y, int w, java.util.function.Supplier<Screen> s) { return Button.builder(Component.literal(n), b -> mc.setScreen(s.get())).bounds(x, y, w, 20).build(); }
 
 	private static void tick(Minecraft mc) {
-		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); Uklady.tick(mc); pora(mc);
+		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); Uklady.tick(mc); Pomoc.tick(mc); pora(mc);
 		Ustawienia.odswiez();
 		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
 		if (poStarcie && !zLaunchera && !Kurtyna.trwa()) { zLaunchera = true; Sceny.zLaunchera(mc); }
@@ -78,6 +79,7 @@ public final class FHClient implements ClientModInitializer {
 		while (mapa.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new MapaOkno(null));
 		while (shadery.consumeClick()) if (mc.screen == null) mc.setScreen(new Shadery(null));
 		while (punkt.consumeClick()) if (mc.screen == null && mc.player != null) { if (Punkty.l.size() < Punkty.MAKS) mc.setScreen(new PunktOkno(null, Punkty.nowy(mc), true)); else mc.player.displayClientMessage(Component.literal(Ustawienia.t("Masz już 60 punktów. Usuń któryś na mapie (N).", "You already have 60 points. Delete one on the map (N).")), true); }
+		while (kolo.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new Kolo(null, false));
 		while (stoper.consumeClick()) if (stoperOd < 0) stoperOd = System.currentTimeMillis(); else { stoperMa += System.currentTimeMillis() - stoperOd; stoperOd = -1; }
 		while (menu.consumeClick()) if (mc.screen == null) mc.setScreen(new Menu(null));
 		if (mc.player != null && Ustawienia.u.sprint && mc.screen == null) mc.options.keySprint.setDown(true);

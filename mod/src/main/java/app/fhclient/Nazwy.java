@@ -73,6 +73,9 @@ public final class Nazwy {
 		zgoda = n; ConnectScreen.startConnecting(wroc, mc, ServerAddress.parseString(d.ip), d, false, null);
 	}
 
+	/** Ponowne wejście na serwer, z którego właśnie wyrzuciło. */
+	static void wroc(Minecraft mc, ServerData d) { ConnectScreen.startConnecting(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(Glowny.zamiast(new net.minecraft.client.gui.screens.TitleScreen())), mc, ServerAddress.parseString(d.ip), d, false, null); }
+
 	static boolean jest(Mod m) { return m.id != null && !m.id.isEmpty() && FabricLoader.getInstance().isModLoaded(m.id); }
 	static boolean mozna(Mod m) { return m.url != null && m.sha512 != null && m.plik != null && m.url.startsWith("https://cdn.modrinth.com/") && m.plik.matches("[\\w.+()\\[\\] -]{1,120}\\.jar"); }
 	static boolean pobrany(Mod m) { return mozna(m) && Files.exists(MODY.resolve(m.plik)); }

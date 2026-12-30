@@ -1,5 +1,5 @@
 // Platformy modów: która wersja pasuje do której gry i jak ją zainstalować. Forge i NeoForge instalują się swoim oficjalnym instalatorem bez okienek.
-const fs = require('fs'), fsp = fs.promises, path = require('path'), { spawn } = require('child_process');
+const fs = require('fs'), fsp = fs.promises, path = require('path'), { spawn } = require('child_process'), { porownaj } = require('./zgodnosc');
 const FABRIC = 'https://meta.fabricmc.net/v2/versions', QUILT = 'https://meta.quiltmc.org/v3/versions', NEO = 'https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge', FORGE = 'https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json', PAPER = 'https://fill.papermc.io/v3/projects/paper', PURPUR = 'https://api.purpurmc.org/v2/purpur';
 const NAZWY = { fabric: 'Fabric', quilt: 'Quilt', neoforge: 'NeoForge', forge: 'Forge', paper: 'Paper', purpur: 'Purpur', vanilla: 'Vanilla' };
 /** Jak Modrinth nazywa mody pasujące do platformy. Quilt włącza też mody z Fabrica. */
@@ -11,7 +11,7 @@ function platformy({ json, sciagnij, java, manifest, dom }) {
   const pamiec = new Map(), raz = async (u, ile = 1800000) => { const p = pamiec.get(u); if (p && Date.now() - p.t < ile) return p.d; const d = await json(u); pamiec.set(u, { d, t: Date.now() }); return d; };
   const neo = async mc => { const n = nr(mc); if (n && (n[0] < 20 || (n[0] === 20 && n[1] < 2))) return null; const pocz = n ? `${n[0]}.${n[1]}.` : (mc.split('.').length < 3 ? mc + '.0' : mc) + '.', l = (await raz(NEO)).versions.filter(v => v.startsWith(pocz)); return l.filter(v => !v.includes('-')).at(-1) ?? l.at(-1) ?? null; };
   const forge = async mc => { const n = nr(mc); if (n && n[0] < 17) return null; const p = (await raz(FORGE)).promos; return p[mc + '-recommended'] ?? p[mc + '-latest'] ?? null; };
-  const quilt = async mc => { if (!(await raz(QUILT + '/game')).some(v => v.version === mc)) return null; const l = await raz(`${QUILT}/loader/${encodeURIComponent(mc)}`); return (l.find(x => !x.loader.version.includes('-')) ?? l[0])?.loader.version ?? null; };
+  const quilt = async mc => { if (!(await raz(QUILT + '/game')).some(v => v.version === mc)) return null; const l = (await raz(`${QUILT}/loader/${encodeURIComponent(mc)}`)).map(x => x.loader.version).sort((a, b) => porownaj(b, a)); return l.find(v => !v.includes('-')) ?? l[0] ?? null; };
   const fabric = async mc => { const l = await raz(`${FABRIC}/loader/${encodeURIComponent(mc)}`).catch(() => []); return (l.find?.(x => x.loader.stable) ?? l[0])?.loader.version ?? null; };
   const paper = async mc => { const b = await raz(`${PAPER}/versions/${encodeURIComponent(mc)}/builds/latest`, 300000).catch(() => null), d = b?.downloads?.['server:default']; return d ? { wersja: String(b.id), url: d.url, sha256: d.checksums?.sha256 } : null; };
   const purpur = async mc => { const b = await raz(`${PURPUR}/${encodeURIComponent(mc)}`, 300000).catch(() => null); return b?.builds?.latest ? { wersja: String(b.builds.latest), url: `${PURPUR}/${encodeURIComponent(mc)}/${b.builds.latest}/download` } : null; };

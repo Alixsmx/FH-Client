@@ -21,6 +21,16 @@ function opis(sciezka) {
   const s = fs.statSync(sciezka), k = `${sciezka}:${s.size}:${s.mtimeMs}`; if (!pamiec.has(k)) { let o = null; try { o = JSON.parse(zZipa(fs.readFileSync(sciezka), 'fabric.mod.json').toString().replace(/[\x00-\x1f]+/g, ' ')); } catch {} pamiec.set(k, o); } return pamiec.get(k);
 }
 
+/** Nazwa i obrazek zapisane w samym pliku moda albo paczki, gdy nie ma go na Modrincie. */
+const karty = new Map();
+function wizytowka(sciezka) {
+  const st = fs.statSync(sciezka), k = `${sciezka}:${st.size}:${st.mtimeMs}`; if (karty.has(k)) return karty.get(k); const w = { tytul: null, ikona: null }; try {
+    const b = fs.readFileSync(sciezka), tekst = n => zZipa(b, n)?.toString('utf8') ?? '', f = tekst('fabric.mod.json'), q = f ? '' : tekst('quilt.mod.json'), t = f || q ? '' : tekst('META-INF/neoforge.mods.toml') || tekst('META-INF/mods.toml'); let i = null;
+    if (f || q) { const o = JSON.parse((f || q).replace(/[\x00-\x1f]+/g, ' ')), m = f ? o : { name: o.quilt_loader?.metadata?.name, icon: o.quilt_loader?.metadata?.icon }; w.tytul = m.name; i = typeof m.icon === 'object' && m.icon ? Object.values(m.icon).at(-1) : m.icon; } else if (t) { w.tytul = /^\s*displayName\s*=\s*["'](.+?)["']/m.exec(t)?.[1]; i = /^\s*logoFile\s*=\s*["'](.+?)["']/m.exec(t)?.[1]; } else i = 'pack.png';
+    const g = i && zZipa(b, String(i).replace(/^\.?\//, '')); if (g && g.length < 400000 && g.readUInt32BE(0) === 0x89504e47) w.ikona = 'data:image/png;base64,' + g.toString('base64');
+  } catch {} if (karty.size > 400) karty.clear(); karty.set(k, w); return w;
+}
+
 const rozbij = v => { const [r, ...p] = String(v).split('+')[0].split('-'); return { l: r.split('.').map(x => /^\d+$/.test(x) ? +x : x), p: p.length ? p.join('-') : null }; };
 function porownaj(a, b) {
   const x = rozbij(a), y = rozbij(b); for (let i = 0; i < Math.max(x.l.length, y.l.length); i++) { const d = (x.l[i] ?? 0) - (y.l[i] ?? 0); if (d) return d; }
@@ -45,4 +55,4 @@ function konflikty(mody, srodowisko = {}) {
   }
   return w;
 }
-module.exports = { opis, konflikty, pasuje, porownaj, coToJest };
+module.exports = { opis, konflikty, pasuje, porownaj, coToJest, wizytowka };

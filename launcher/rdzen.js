@@ -1,5 +1,5 @@
 // Cała logika launchera bez Electrona, żeby dało się ją testować zwykłym node.
-const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto'), { konflikty, opis, pasuje, coToJest } = require('./zgodnosc'), { czytajPaczke, zrobZip } = require('./paczki'), { platforma: plat, LOADERY, FABRICOWE, NAZWY: PLATFORMY } = require('./platformy');
+const fs = require('fs'), fsp = fs.promises, path = require('path'), crypto = require('crypto'), { konflikty, opis, pasuje, coToJest, wizytowka } = require('./zgodnosc'), { czytajPaczke, zrobZip } = require('./paczki'), { platforma: plat, LOADERY, FABRICOWE, NAZWY: PLATFORMY } = require('./platformy');
 
 const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 const FABRIC = 'https://meta.fabricmc.net/v2/versions/loader', MODRINTH = 'https://api.modrinth.com/v2';
@@ -9,7 +9,7 @@ const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', '
 // Te same mody na innych platformach. Czego autor nie wydał, to po prostu pomijamy.
 const PACZKI = { fabric: PACZKA_FPS, quilt: PACZKA_FPS,
   neoforge: ['iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'dynamic-fps', 'c2me-neoforge', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra'],
-  forge: ['embeddium', 'oculus', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'dynamic-fps', 'badoptimizations', 'entitytexturefeatures', 'radium', 'canary'] };
+  forge: ['embeddium', 'oculus', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'dynamic-fps', 'badoptimizations', 'entitytexturefeatures', 'radium'] }; // Canary i Radium to dwie przeróbki tego samego moda, razem wywracają grę
 // Nvidium rysuje świat na kartach NVIDIA (GTX 16xx, RTX) dużo szybciej, ale wymaga konkretnej wersji Sodium. Włącza go gracz w ustawieniach profilu.
 const TURBO = 'nvidium';
 const MAKS_OPCJE = { simulationDistance: 5, particles: 2, renderClouds: '"false"', entityShadows: false, ao: false, biomeBlendRadius: 0, entityDistanceScaling: 0.5, graphicsMode: 0, graphicsPreset: '"custom"', cutoutLeaves: false, maxAnisotropyBit: 0, weatherRadius: 3, inactivityFpsLimit: '"minimized"', enableVsync: false, maxFps: 260 };
@@ -259,6 +259,8 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     const p = id ? profil(id) : null, i = await json(`${MODRINTH}/project/${encodeURIComponent(projekt)}`), wydania = typ === 'modpack' ? (await json(`${MODRINTH}/project/${encodeURIComponent(projekt)}/version`)).slice(0, 60) : null, w = wydania ? wydania.find(v => v.version_type === 'release') ?? wydania[0] : p && (typ !== 'mod' || plat(p) !== 'vanilla') ? await najnowsza(projekt, typ, p.mc, LOADERY[plat(p)]).catch(() => null) : null, f = w?.files.find(f => f.primary) ?? w?.files[0];
     return { tytul: i.title, opis: i.description, tresc: i.body, ikona: i.icon_url, pobrania: i.downloads, obserwuje: i.followers, gry: i.game_versions, loadery: i.loaders, licencja: i.license?.id, zmieniony: i.updated, galeria: (i.gallery ?? []).sort((a, b) => b.featured - a.featured || a.ordering - b.ordering).slice(0, 6).map(g => g.url), wersja: w && { numer: w.version_number, data: w.date_published, id: w.id, rozmiar: f?.size, zaleznosci: (w.dependencies ?? []).filter(d => d.dependency_type === 'required').length }, wydania: wydania?.map(v => ({ id: v.id, numer: v.version_number, mc: v.game_versions?.at(-1), platforma: v.loaders?.find(l => l !== 'mrpack') ?? '' })), ma: !!p && Object.keys(spis(id)).includes(i.id) };
   }
+  /** Prawdziwe grafiki i nazwy dla listy projektów, np. gotowych zestawów. */
+  const obrazki = async l => Object.fromEntries((await json(`${MODRINTH}/projects?ids=${encodeURIComponent(JSON.stringify(l.slice(0, 100).map(String)))}`, 86400000)).map(p => [p.slug, { tytul: p.title, ikona: p.icon_url }]));
   async function najnowsza(projekt, typ, mc, loadery = ['fabric']) {
     const q = new URLSearchParams({ game_versions: JSON.stringify([mc]) }); if (typ === 'mod') q.set('loaders', JSON.stringify(loadery));
     const w = await json(`${MODRINTH}/project/${encodeURIComponent(projekt)}/version?${q}`);
@@ -295,7 +297,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
         const wl = !x.name.endsWith('.disabled'), plik = wl ? x.name : x.name.slice(0, -9);
         if (!/\.(jar|zip)$/i.test(plik) || plik.startsWith('fhclient-')) continue;
         const z = s.find(([, m]) => m.plik === plik && m.typ === typ);
-        wynik.push({ typ, plik, wlaczony: wl, projekt: z?.[0], tytul: z?.[1].tytul ?? plik, ikona: z?.[1].ikona, numer: z?.[1].numer ?? 'z pliku' });
+        const wiz = z?.[1].ikona ? null : wizytowka(path.join(gdzie(id), f, x.name)); wynik.push({ typ, plik, wlaczony: wl, projekt: z?.[0], tytul: z?.[1].tytul ?? wiz?.tytul ?? plik, ikona: z?.[1].ikona ?? wiz?.ikona, numer: z?.[1].numer ?? 'z pliku' });
       }
     }
     return wynik.sort((a, b) => a.tytul.localeCompare(b.tytul, 'pl'));
@@ -434,6 +436,6 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
   async function przedStartem(id) { const p = profil(id); const naprawione = await uzupelnij(id), uwagi = [...naprawione, ...p.fabric ? await pogodz(id) : []]; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
 
-  return { rozpoznaj, wczytajPaczke, paczkaZModrintha, zapiszPaczke, opisProjektu, numer, instalujWiele, statystyki, testy, ranking, zwyklyProfil, testPrzyStarcie, szukajSkina, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  return { obrazki, rozpoznaj, wczytajPaczke, paczkaZModrintha, zapiszPaczke, opisProjektu, numer, instalujWiele, statystyki, testy, ranking, zwyklyProfil, testPrzyStarcie, szukajSkina, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS, PACZKI };
