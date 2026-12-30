@@ -6,6 +6,7 @@
  "key.fhclient.punkt": "FH Client: new map point",
  "key.fhclient.shadery": "FH Client: shaders",
  "key.fhclient.stoper": "FH Client: stopwatch start and stop",
+ "key.fhclient.klip": "FH Client: save a clip of the last seconds",
  "key.fhclient.kolo": "FH Client: message wheel",
  "key.fhclient.zaznacz": "FH Client: mark an item in inventory"
 }
