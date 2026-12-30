@@ -77,13 +77,14 @@ final class Sceny {
 	private static void ustaw(Minecraft mc, boolean fh) {
 		var o = mc.options; Ustawienia u = Ustawienia.u; u.limitBytow = fh ? 60 : 0; u.zasiegOzdob = fh ? 32 : 0; o.entityShadows().set(!fh); o.entityDistanceScaling().set(fh ? .75 : 1.0); var p = o.particles(); p.set(p.get().getDeclaringClass().getEnumConstants()[fh ? 1 : 0]); o.cloudStatus().set(fh ? CloudStatus.OFF : CloudStatus.FANCY);
 	}
-	private static void polecenia(Minecraft mc, String... p) { MinecraftServer s = mc.getSingleplayerServer(); if (s != null) s.execute(() -> { for (String x : p) s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), "execute in minecraft:overworld run " + x); }); }
+	private static void polecenia(Minecraft mc, String... p) { MinecraftServer s = mc.getSingleplayerServer(); if (s != null) s.execute(() -> { for (String x : p) s.getCommands().performPrefixedCommand(FHClient.PROBA ? s.createCommandSourceStack() : s.createCommandSourceStack().withSuppressedOutput(), "execute in minecraft:overworld run " + x); }); }
 
 	static void tick(Minecraft mc) {
 		if (faza < 0) return; tik++;
 		if (faza == 0) { if (mc.player == null || mc.screen != null) { if (tik > 3000) przerwij(mc); return; } faza = 1; tik = 0; polecenia(mc, "gamemode creative @a", "time set 5000", "weather clear 1000000", "spreadplayers 214 524 0 1 false @a"); return; }
 		if (mc.player == null || mc.level == null) { koniec(null, mc); return; }
 		if (faza == 1) { patrz(mc, 0); if (krok == 0 && tik == 40) polecenia(mc, "spreadplayers 214 524 0 1 false @a", "gamerule doMobLoot false", "gamerule mob_drops false"); if (krok == 0 && tik == CZEKAJ / 2) { int px = mc.player.getBlockX(), py = mc.player.getBlockY(), pz = mc.player.getBlockZ(); polecenia(mc, String.format("fill %d %d %d %d %d %d air", px - 2, py, pz - 2, px + 2, py + 2, pz + 2)); } if (!gotowy(mc)) return; if (krok == 0) ziemia = mc.player.getBlockY(); faza = 2; tik = 0; od = 0; if (!wlasny) { scena(mc, krok / (RUNDY * 2)); ustaw(mc, false); } }
+		if (FHClient.PROBA && tik % 40 == 0) { StringBuilder b = new StringBuilder(); for (int i = -2; i < 4; i++) b.append(mc.level.getBlockState(mc.player.blockPosition().offset(0, i, 1)).getBlock().getDescriptionId().replaceAll(".*\\.", "")).append(' '); var sl = mc.getSingleplayerServer().overworld(); StringBuilder c = new StringBuilder(); for (int i = -2; i < 4; i++) c.append(sl.getBlockState(mc.player.blockPosition().offset(0, i, 1)).getBlock().getDescriptionId().replaceAll(".*\\.", "")).append(' '); System.out.println("FH-MIEJSCE faza=" + faza + " krok=" + krok + " ziemia=" + ziemia + " gracz=" + mc.player.position() + " przed: " + b + " serwer: " + c); }
 		if (faza == 2) { ludzie(mc); if (krok / (RUNDY * 2) == 4) czasteczki(mc); }
 	}
 	private static int ziemia;
