@@ -121,8 +121,8 @@ final class Sceny {
 	static void klatka(Minecraft mc) {
 		if (faza != 2 || mc.player == null) return; long n = System.nanoTime(); int s = krok / (RUNDY * 2); boolean fh = krok % 2 == 1; patrz(mc, s); if (od == 0) { od = n; ost = n; mierzy = false; return; } int d = (int) Math.min(Integer.MAX_VALUE, n - ost); ost = n;
 		ileOkno++; if (n - okno > 250_000_000L) { biezacy = (int) Math.round(ileOkno * 1e9 / (n - okno)); okno = n; ileOkno = 0; }
-		if (!mierzy) { if (n - od > (krok % (RUNDY * 2) == 0 ? 2_400_000_000L : 1_200_000_000L)) { mierzy = true; od = n; KLATKI.clear(); } return; }
-		KLATKI.add(d); if (fh) FH.add(d); if (n - od < dlugosc(s)) return; double fps = KLATKI.size() * 1e9 / (n - od); mierzy = false;
+		if (!mierzy) { if (n - od > (krok % (RUNDY * 2) == 0 ? 2_400_000_000L : 1_200_000_000L)) { mierzy = true; od = n; KLATKI.clear(); System.out.println("FH-SCENA " + s + (fh ? "f" : "z") + " OD " + System.currentTimeMillis()); } return; }
+		KLATKI.add(d); if (fh) FH.add(d); if (n - od < dlugosc(s)) return; double fps = KLATKI.size() * 1e9 / (n - od); mierzy = false; System.out.println("FH-SCENA " + s + (fh ? "f" : "z") + " DO " + System.currentTimeMillis() + " " + KLATKI.size() + " " + Math.round(fps));
 		if (fh && s == 0) licznik += jakLicznik() / (double) RUNDY;
 		(fh ? w.fh : w.zwykly)[s] += fps / RUNDY; if (fh) { long q = 0; int i = 0; for (int j = 0; j < KLATKI.size(); j++) { q += KLATKI.get(j); while (q > 500_000_000L) { szczyt = Math.max(szczyt, (int) Math.round((j - i + 1) * 1e9 / q)); q -= KLATKI.get(i++); } } }
 		krok++; od = n; if (krok == ILE) { gotowe(mc); return; } if (krok % (RUNDY * 2) == 0) scena(mc, krok / (RUNDY * 2)); ustaw(mc, krok % 2 == 1);
