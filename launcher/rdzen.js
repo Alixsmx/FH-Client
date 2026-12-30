@@ -27,7 +27,7 @@ const MAKS_BEZ = /^(iris|entitytexturefeatures|entity_texture_features)/i;
 /** Od tej liczby w górę kolor to dowolne RGB, jak w Ustawienia.WLASNY. */
 const KOLOR = 0x2000000; // najwyższy numer koloru: 0x1rrggbb to dowolny kolor, a 0x2000000 to tęcza
 // Wygląd całego HUD-u: [domyślnie, od, do], te same nazwy co w Ustawienia.java.
-const HUD_OGOLNE = { kolor: [0, 0, KOLOR], wielkosc: [100, 50, 200], tlo: [70, 0, 100], ramka: [true], ramkaStyl: [0, 0, 6], kolorHud: [0, 0, KOLOR], kolorRamki: [0, 0, KOLOR], kolorTla: [0, 0, KOLOR], mnoznik: [20, 11, 100], bujanie: [0, 0, 10], ekwipunek: [1, 0, 3], menuGry: [1, 0, 3], rekaWielkosc: [100, 20, 200], rekaDruga: [100, 20, 200], tecza: [false], cien: [true], szczyt: [true], podbity: [false], cel: [0, 0, 240], limitBytow: [100, 0, 300], zasiegOzdob: [48, 0, 128] };
+const HUD_OGOLNE = { kolor: [0, 0, KOLOR], wielkosc: [100, 50, 200], tlo: [70, 0, 100], ramka: [true], ramkaStyl: [0, 0, 6], kolorHud: [0, 0, KOLOR], kolorRamki: [0, 0, KOLOR], kolorTla: [0, 0, KOLOR], mnoznik: [20, 11, 100], bujanie: [0, 0, 10], ekwipunek: [1, 0, 3], menuGry: [1, 0, 3], rekaWielkosc: [100, 20, 200], rekaDruga: [100, 20, 200], tecza: [false], cien: [true], szczyt: [true], podbity: [false], cel: [0, 0, 240], limitBytow: [100, 0, 300], zasiegOzdob: [48, 0, 128], bezDeszczu: [false] };
 const TRYBY = {
   slaby: { renderDistance: 5, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 1, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.5, renderClouds: '"false"', graphicsMode: 0, inactivityFpsLimit: '"minimized"' },
   fps: { renderDistance: 8, simulationDistance: 5, entityShadows: false, particles: 2, mipmapLevels: 2, biomeBlendRadius: 0, ao: false, entityDistanceScaling: 0.75 },
@@ -220,10 +220,10 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       const scal = (a, b) => { const r = { ...a }; for (const [x, y] of Object.entries(b)) r[x] = y && typeof y === 'object' ? scal(r[x] ?? {}, y) : y; return r; };
       for (const x of zawartosc(id)) if (x.typ === 'mod' && x.wlaczony && MAKS_BEZ.test(x.plik)) { await przelacz(id, 'mod', x.plik, false); k.mody.push(x.plik); }
       zapisz(kopia, k); fs.writeFileSync(path.join(d, 'options.txt'), [...w, ...Object.entries(nowe).map(([a, b]) => `${a}:${b}`)].join('\n') + '\n');
-      zapisz(path.join(d, PLIKI[1]), scal(czytaj(path.join(d, PLIKI[1]), {}), MAKS_SODIUM));
+      zapisz(path.join(d, PLIKI[1]), scal(czytaj(path.join(d, PLIKI[1]), {}), MAKS_SODIUM)); if (p.fabric) { zapisz(kopia, { ...k, deszcz: !hud(id).bezDeszczu }); zapiszHud(id, {}, { bezDeszczu: true }); }
     } else {
       const k = czytaj(kopia, { pliki: {}, mody: [] }); for (const n of PLIKI) if (k.pliki[n] != null) fs.writeFileSync(path.join(d, n), k.pliki[n]); else if (n !== 'options.txt') fs.rmSync(path.join(d, n), { force: true });
-      for (const n of k.mody) await przelacz(id, 'mod', n, true).catch(() => {}); fs.rmSync(kopia, { force: true });
+      for (const n of k.mody) await przelacz(id, 'mod', n, true).catch(() => {}); if (k.deszcz) zapiszHud(id, {}, { bezDeszczu: false }); fs.rmSync(kopia, { force: true });
     }
     return zmien(id, { maks: wl });
   }
