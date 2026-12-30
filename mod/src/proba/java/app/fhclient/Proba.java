@@ -36,6 +36,7 @@ final class Proba {
 			ekran("pauza", () -> new PauseScreen(true), 25); ekran("edytor", () -> new EdytorHud(null), 20);
 			ekran("rozgrywka", () -> { Menu m = new Menu(null); return m; }, 5); krok(1, () -> ((Menu) mc.screen).pokaz(3, null)); krok(15, () -> zrzut("rozgrywka2"));
 		}
+		if (SCENY.contains("auto")) { krok(20, () -> System.out.println(Sceny.trwa() ? "FH-AUTO-OK" : "FH-AUTO-ZLE")); krok(1, () -> { if (Sceny.trwa()) nr--; }); krok(60, () -> { zrzut("auto"); var h = Sceny.historia(); System.out.println(!h.isEmpty() && h.get(0).czysty && h.get(0).przed > 0 ? "FH-CZYSTY-OK" : "FH-CZYSTY-ZLE"); }); }
 		if (SCENY.contains("test")) {
 			ekran("test-opis", () -> new TestOkno(new Glowny()), 40); krok(1, () -> Sceny.start(mc)); String[] n = {"wczytuje", "swiat", "moby", "ludzie"}; krok(250, () -> zrzut(n[0]));
 			krok(1, () -> { if (Sceny.trwa()) { if (++czekam % 60 == 0) zrzut("test-" + czekam / 60); nr--; } }); krok(60, () -> { zrzut("wynik"); var h = Sceny.historia(); System.out.println(h.isEmpty() || h.get(0).srednio == 0 ? "FH-TESTFPS-ZLE" : "FH-TESTFPS-OK " + new com.google.gson.Gson().toJson(h.get(0))); });

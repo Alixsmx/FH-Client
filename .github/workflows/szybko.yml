@@ -20,7 +20,7 @@ jobs:
         run: |
           sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
           mkdir -p run zrzuty; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:5\nlang:pl_pl\nguiScale:3\nnarrator:0\nmaxFps:60\nsoundCategory_master:0.0\n' > run/options.txt
-          node ../launcher/test/paczka.js ${{ matrix.mc }}
+          if grep -q auto ../.github/sceny; then mkdir -p run/config; touch run/config/fhclient-autotest; else node ../launcher/test/paczka.js ${{ matrix.mc }}; fi
           export LIBGL_ALWAYS_SOFTWARE=1 CI=true
           (timeout 600 ./gradlew proba -Pproba -Psceny="$(cat ../.github/sceny 2>/dev/null || echo start)" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Pmc=${{ matrix.mc }} --console=plain 2>&1 || true) > gra.log
           grep -aE 'FH-|Exception|Caused|at app\.fhclient' gra.log | cut -c1-260 | head -80
