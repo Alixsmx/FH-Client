@@ -28,17 +28,19 @@ abstract class Okno extends Ekran {
 	boolean strefa(int x, int y, int w, int h, Runnable akcja) {
 		int g = Math.max(y, gy0), d = Math.min(y + h, gy1); if (d <= g) return false; if (akcja != null) rysowane.add(new Strefa(x, g, w, d - g, akcja)); return a >= x && b >= g && a < x + w && b < d;
 	}
+	/** Tylko w testach: gdzie na ekranie jest przycisk o tej nazwie. */
+	static final Map<String, int[]> GDZIE = new HashMap<>();
 	/** Płynne przejście 0-1 dla elementu o tej nazwie. */
 	float ruch(String id, boolean wl) { float v = ruch.getOrDefault(id, wl && id.startsWith("!") ? 1f : 0f); v += ((wl ? 1 : 0) - v) * krok; if (Math.abs(v - (wl ? 1 : 0)) < .01f) v = wl ? 1 : 0; ruch.put(id, v); return v; }
 
 	void guzik(String ikona, String nazwa, int x, int y, int w, int h, boolean glowny, Runnable akcja) {
-		boolean n = strefa(x, y, w, h, akcja) && akcja != null; float m = ruch(nazwa + x + y, n); int k = Ustawienia.akcent(), c = akcja == null ? 0xFF74747C : glowny ? CZARNY : BIALY;
+		if (FHClient.PROBA) GDZIE.put(nazwa, new int[]{x + w / 2, y + h / 2}); boolean n = strefa(x, y, w, h, akcja) && akcja != null; float m = ruch(nazwa + x + y, n); int k = Ustawienia.akcent(), c = akcja == null ? 0xFF74747C : glowny ? CZARNY : BIALY;
 		if (glowny && akcja != null) r.prost(x, y, w, h, 8, Rys.miks(k, k == BIALY ? 0xFFD2D2D8 : BIALY, m * (k == BIALY ? 1 : .3f))); else r.ramka(x, y, w, h, 8, Rys.miks(0xF0161619, 0xFF2A2A30, m), Rys.miks(akcja == null ? 0xFF2A2A2F : 0xFF4A4A52, BIALY, m));
 		boolean ma = ikona != null; String s = r.utnij(nazwa, w - (ma ? 38 : 16), true); int sz = r.szerG(s) + (ma ? 20 : 0), lx = h >= 40 && ma ? x + 16 : x + (w - sz) / 2; if (ma) r.ikona(ikona, lx + 7, y + h / 2, glowny ? c : akcja == null ? c : k); r.gruby(s, lx + (ma ? h >= 40 ? 24 : 20 : 0), y + h / 2, c);
 	}
 	/** Kwadratowy przycisk z samą ikoną; nazwa pokazuje się po najechaniu. */
 	void ikonka(String ikona, String nazwa, int x, int y, int d, boolean wl, Runnable akcja) {
-		boolean n = strefa(x, y, d, d, akcja); float m = ruch(nazwa + x + y, n || wl); r.ramka(x, y, d, d, 8, Rys.miks(0xF0161619, wl ? BIALY : 0xFF2A2A30, m), Rys.miks(0xFF4A4A52, BIALY, m)); r.ikona(ikona, x + d / 2, y + d / 2, wl ? CZARNY : Rys.miks(0xFFD6D6DB, BIALY, m)); if (n) podpowiedz = nazwa;
+		if (FHClient.PROBA) GDZIE.put(nazwa, new int[]{x + d / 2, y + d / 2}); boolean n = strefa(x, y, d, d, akcja); float m = ruch(nazwa + x + y, n || wl); r.ramka(x, y, d, d, 8, Rys.miks(0xF0161619, wl ? BIALY : 0xFF2A2A30, m), Rys.miks(0xFF4A4A52, BIALY, m)); r.ikona(ikona, x + d / 2, y + d / 2, wl ? CZARNY : Rys.miks(0xFFD6D6DB, BIALY, m)); if (n) podpowiedz = nazwa;
 	}
 	void przelacznik(String nazwa, String opis, int x, int y, int w, boolean wl, Runnable akcja) {
 		boolean n = strefa(x, y, w, 40, akcja); float m = ruch("!" + nazwa, wl); r.ramka(x, y, w, 40, 8, n ? NAD : KARTA, n ? 0xFF9A9AA2 : RAMKA); r.gruby(r.utnij(nazwa, w - 66, true), x + 14, y + (opis == null ? 20 : 14), BIALY); if (opis != null) r.tekst(r.utnij(opis, w - 66, false), x + 14, y + 27, CICHY);

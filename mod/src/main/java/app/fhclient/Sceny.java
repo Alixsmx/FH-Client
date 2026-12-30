@@ -39,6 +39,8 @@ final class Sceny {
 	private static int faza = -1, tik, krok; private static long od, ost, okno; private static int ileOkno; private static boolean mierzy; private static final List<Integer> KLATKI = new ArrayList<>(), FH = new ArrayList<>(); private static Wynik w; private static Runnable przywroc; private static int biezacy, szczyt; private static final List<Entity> LUDZIE = new ArrayList<>();
 
 	static boolean trwa() { return faza >= 0; }
+	/** Dla nagrania: mierzymy już tę scenę. */
+	static boolean gotowaScena(int s) { return faza == 2 && krok / (RUNDY * 2) == s && (mierzy || krok % (RUNDY * 2) > 0); }
 	static String[] nazwy() { return new String[]{t("Zwykły świat", "Normal world"), t("Stado mobów", "Mob crowd"), t("Tłum graczy i tablice", "Player crowd and boards")}; }
 	static List<Wynik> historia() { return wczytaj(PLIK).l; }
 	private static Plik wczytaj(Path p) { try { Plik x = Files.exists(p) ? GSON.fromJson(Files.readString(p), Plik.class) : null; if (x != null && x.l != null) return x; } catch (Exception e) { FHClient.LOG.warn("Nie wczytano wyników testu", e); } return new Plik(); }
@@ -74,7 +76,7 @@ final class Sceny {
 		if (faza == 2) ludzie(mc);
 	}
 	private static final int CZEKAJ = Integer.getInteger("fhclient.czekaj", 340);
-	private static void patrz(Minecraft mc, int s) { mc.player.setYRot(s == 0 ? (System.nanoTime() / 1_000_000 % 12000) * .03f : 0); mc.player.setXRot(s == 0 ? 8 : 4); mc.player.setDeltaMovement(0, 0, 0); }
+	private static void patrz(Minecraft mc, int s) { mc.player.setYRot(s == 0 ? (Zegar.ms() % 12000) * .03f : 0); mc.player.setXRot(s == 0 ? 8 : 4); mc.player.setDeltaMovement(0, 0, 0); }
 	private static void scena(Minecraft mc, int s) {
 		LUDZIE.forEach(e -> mc.level.removeEntity(e.getId(), Entity.RemovalReason.DISCARDED)); LUDZIE.clear(); int x = mc.player.getBlockX(), y = mc.player.getBlockY(), z = mc.player.getBlockZ();
 		if (s == 1) { String[] m = {"villager", "cow", "pig", "sheep", "chicken", "horse", "husk", "goat"}; List<String> l = new ArrayList<>(); l.add(String.format("fill %d %d %d %d %d %d air", x - 16, y, z + 1, x + 16, y + 6, z + 30)); l.add(String.format("fill %d %d %d %d %d %d grass_block", x - 16, y - 1, z + 1, x + 16, y - 1, z + 30)); for (int i = 0; i < 160; i++) l.add(String.format(Locale.ROOT, "summon minecraft:%s %.1f %d %.1f {Silent:1b,PersistenceRequired:1b,Invulnerable:1b}", m[i % m.length], x - 14 + i % 20 * 1.45, y, z + 5 + i / 20 * 2.6)); polecenia(mc, l.toArray(String[]::new)); }

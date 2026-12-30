@@ -26,7 +26,7 @@ public final class FHClient implements ClientModInitializer {
 	static final Logger LOG = LoggerFactory.getLogger("FH Client");
 	private static KeyMapping menu, zoom, edytor, mapa, punkt, shadery, stoper; static long stoperOd = -1, stoperMa;
 	private static int fovPrzed = -1; private static boolean poStarcie;
-	private static final boolean PROBA = Boolean.getBoolean("fhclient.proba"); static long hudCzas; static int hudKlatki;
+	static final boolean PROBA = Boolean.getBoolean("fhclient.proba"); static long hudCzas; static int hudKlatki;
 
 	static String wersja() { return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("fhclient").orElseThrow().getMetadata().getVersion().getFriendlyString(); }
 
