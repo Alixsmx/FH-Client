@@ -9,7 +9,8 @@ import net.minecraft.client.Minecraft;
  * a w pozostałych klatkach wysyłamy na kartę te same, gotowe kształty. Celownik dalej miesza się z obrazem świata.
  */
 public final class HudPamiec {
-	private static final long CO = 8_000_000; static final boolean zapis = false;
+	/** fhclient.hudCo wydłuża przerwę w testach, gdzie gra rysuje kilkanaście klatek na sekundę. */
+	private static final long CO = Long.getLong("fhclient.hudCo", 8) * 1_000_000; static final boolean zapis = false;
 	private static final List<Object> GOTOWE = new ArrayList<>(); private static boolean powtorka, nowe; private static long kiedy; private static int szer, wys; private static double skala;
 
 	/** true: w tej klatce HUD-u nie trzeba składać. */

@@ -19,14 +19,15 @@ import org.joml.Matrix4f;
  * Celownik, winieta i punkty na mapie świata idą po staremu w każdej klatce, bo muszą pasować do obrazu za nimi.
  */
 public final class HudPamiec {
-	private static final long CO = 8_000_000; private static final int POLE = 60;
+	/** fhclient.hudCo wydłuża przerwę w testach, gdzie gra rysuje kilkanaście klatek na sekundę. */
+	private static final long CO = Long.getLong("fhclient.hudCo", 8) * 1_000_000; private static final int POLE = 60;
 	/** Trwa rysowanie na nasz obraz. nakladki i celownik: gra chciała je narysować. */
 	public static boolean zapis, nakladki, celownik; private static boolean jest, wlaczony, caly;
 	private static long kiedy, klatka; private static double srednia = 1e7, skala; private static int szer, wys, kol, wie; private static boolean[] pola = new boolean[0]; private static float[] prost = new float[256];
 
 	/** Przy małej liczbie FPS odświeżanie wypadałoby w każdej klatce i nic by nie dało. */
 	private static boolean mozna(Minecraft mc) {
-		long t = System.nanoTime(); srednia += (Math.min(1e8, t - klatka) - srednia) * .02; klatka = t; wlaczony = srednia < (wlaczony ? 4.5e6 : 3.5e6); return wlaczony && mc.level != null && mc.player != null && FHClient.spokojny(mc);
+		long t = System.nanoTime(); srednia += (Math.min(1e8, t - klatka) - srednia) * .02; klatka = t; wlaczony = srednia < (wlaczony ? 4.5e6 : 3.5e6) || CO > 100_000_000; return wlaczony && mc.level != null && mc.player != null && FHClient.spokojny(mc);
 	}
 	public static void rysuj(Gui gui, GuiGraphics g, DeltaTracker d, Operation<Void> o) {
 		Minecraft mc = Minecraft.getInstance(); if (!mozna(mc)) { jest = false; o.call(gui, g, d); return; }
