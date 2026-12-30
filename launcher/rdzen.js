@@ -154,7 +154,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   const klopoty = id => konflikty(wlaczoneMody(id), { minecraft: profil(id).mc });
   const PODSTAWA = /^(sodium-fabric|sodium-mc|fabric-api|fabric-language)/i, klucz = x => x.projekt ?? x.plik;
   async function pogodz(id) {
-    const uwagi = [], bylo = new Set(), p0 = profil(id), { mc } = p0, q = new URLSearchParams({ game_versions: JSON.stringify([mc]), loaders: JSON.stringify(LOADERY[plat(p0)]) }); if (!FABRICOWE.has(plat(p0))) return uwagi;
+    const uwagi = [], bylo = new Set(), zgaszone = [], p0 = profil(id), { mc } = p0, q = new URLSearchParams({ game_versions: JSON.stringify([mc]), loaders: JSON.stringify(LOADERY[plat(p0)]) }); if (!FABRICOWE.has(plat(p0))) return uwagi;
     for (let runda = 0; runda < 40; runda++) {
       const [k] = klopoty(id); if (!k) break; const { kto, z } = k, para = klucz(kto) + '|' + (z ? klucz(z) : '');
       const nadal = () => klopoty(id).some(x => klucz(x.kto) === klucz(kto) && (x.z ? klucz(x.z) : '') === (z ? klucz(z) : '') || (z && klucz(x.kto) === klucz(z) && x.z && klucz(x.z) === klucz(kto)));
@@ -168,8 +168,10 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
       }
       // Nazwa pliku mogła się zmienić przy szukaniu, więc bierzemy ją na nowo.
       const x = !z || PODSTAWA.test(z.plik) ? kto : PODSTAWA.test(kto.plik) ? z : kto, teraz = wlaczoneMody(id).find(m => klucz(m) === klucz(x)); if (!teraz) continue;
-      await przelacz(id, 'mod', teraz.plik, false); uwagi.push(`${x.tytul} wyłączony, bo nie działa z ${x === kto ? z?.tytul ?? k.czego : kto.tytul}`);
+      await przelacz(id, 'mod', teraz.plik, false); zgaszone.push([teraz.plik, `${x.tytul} wyłączony, bo nie działa z ${x === kto ? z?.tytul ?? k.czego : kto.tytul}`]);
     }
+    // Mod mógł wypaść przez coś, co potem samo wypadło. Taki wraca.
+    for (const [plik, czemu] of zgaszone) { await przelacz(id, 'mod', plik, true); if (!klopoty(id).length) continue; await przelacz(id, 'mod', plik, false); uwagi.push(czemu); }
     return uwagi;
   }
   /** Najnowsze pasujące wersje całej paczki FPS, np. po Turbo, które cofnęło Sodium. */
@@ -192,6 +194,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     if (dosc.length) { for (const x of zawartosc(id)) if (x.typ === 'mod' && dosc.some(s => WYCOFANE[s].test(x.plik))) await wyrzuc(id, 'mod', x.plik); zmien(id, { mialPaczke: p.mialPaczke.filter(x => !dosc.includes(x)) }); }
     if (p.ram === 4096 && !p.ramWybrany && domyslnyRam(sprzet.ram) > 4096) zmien(id, { ram: domyslnyRam(sprzet.ram) }); // kiedyś każdy profil dostawał 4 GB, nawet na mocnym komputerze
     const uwagi = maNvidium(id) && (BEZ_TURBO.has(p.mc) || klopoty(id).length) ? await bezTurbo(id) : [];
+    { const l = zawartosc(id); for (const x of l) if (!x.wlaczony && l.some(y => y.wlaczony && y.typ === x.typ && y.plik === x.plik)) await fsp.rm(sciezka(id, x.typ, x.plik) + '.disabled', { force: true }); } // ten sam plik włączony i wyłączony naraz: zostaje włączony
     if (p.paczka) await dolozPaczke(id, PACZKI[plat(p)] ?? []); await wylaczone(id); await spiochy(id); return uwagi;
   }
   const cosJest = (id, folder) => { try { return fs.readdirSync(path.join(gdzie(id), folder), { withFileTypes: true }).some(x => x.isDirectory() || /\.zip$/i.test(x.name)); } catch { return false; } };
@@ -318,7 +321,7 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
     if (!stary || stary.wersja !== w.id) {
       const plik = w.files.find(f => f.primary) ?? w.files[0], nazwa = bezpieczna(plik.filename), f = path.join(gdzie(id), FOLDERY[typ]), info = await json(`${MODRINTH}/project/${w.project_id}`);
       fs.mkdirSync(f, { recursive: true });
-      await pobierzPlik(plik, path.join(f, nazwa));
+      await pobierzPlik(plik, path.join(f, nazwa)); await fsp.rm(path.join(f, nazwa + '.disabled'), { force: true });
       if (stary && stary.plik !== nazwa) for (const k of ['', '.disabled']) await fsp.rm(path.join(f, stary.plik + k), { force: true });
       s = spis(id); s[w.project_id] = { typ, plik: nazwa, wersja: w.id, numer: w.version_number, tytul: info.title, ikona: info.icon_url, slug: info.slug, ...(dokladna && { przez: dokladna.przez }) }; zapiszSpis(id, s);
     }

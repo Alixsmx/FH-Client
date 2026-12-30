@@ -6,6 +6,7 @@
 - test trwa około 3 minut zamiast 4
 - ranking zaczyna się od nowa, bo wyników z 12 chunków nie da się porównać z nowymi. Pokazuje też najsłabszy 1% klatek, czyli czy gra przycina
 - gra włącza się też wtedy, gdy dodany mod potrzebuje moda, który był uśpiony
+- mod wyłączony przez konflikt wraca, gdy przyczyna zniknie. Tak potrafił wypaść ImmediatelyFast, który daje FPS
 
 Pobierz **FHClient-Setup-2.2.1.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
 

@@ -99,6 +99,11 @@ test('mod potrzebny innemu nie zasypia i nie wyłącza go MAX FPS', async () => 
   fs.rmSync(path.join(m, 'iris-1.jar')); jar('iris-1.jar', { id: 'iris' }); await R.przedStartem(id); a.equal(iris(), false, 'sam zasypia'); jar('dodatek.jar', { id: 'dodatek', depends: { iris: '*' } }); await R.przedStartem(id); a.equal(iris(), true, 'budzi się, bo jest potrzebny'); await R.maks(id, true); a.equal(iris(), true); await R.maks(id, false);
   fs.rmSync(path.join(m, 'dodatek.jar')); await R.przedStartem(id); a.equal(iris(), false);
 });
+test('mod wyłączony przez coś, co też wypadło, wraca, a dwie kopie jednego pliku to jedna', async () => {
+  const { profil: { id } } = await R.utworz({ mc: '1.21.1', fps: false }), m = path.join(R.folder(id), 'mods'), jar = (n, o) => fs.writeFileSync(path.join(m, n), zip({ 'fabric.mod.json': JSON.stringify({ schemaVersion: 1, version: '1.0', ...o }) })), jest = n => fs.existsSync(path.join(m, n));
+  jar('a-obrazy.jar', { id: 'obrazy', breaks: { wulkan: '*' } }); jar('sodium-fabric-1.jar', { id: 'sodium', breaks: { wulkan: '*' } }); jar('wulkan.jar', { id: 'wulkan' }); jar('dwa.jar', { id: 'dwa' }); fs.copyFileSync(path.join(m, 'dwa.jar'), path.join(m, 'dwa.jar.disabled'));
+  const { uwagi } = await R.przedStartem(id); a.ok(jest('sodium-fabric-1.jar')); a.ok(jest('a-obrazy.jar'), 'wraca'); a.ok(jest('wulkan.jar.disabled') && !jest('wulkan.jar')); a.equal(uwagi.length, 1); a.ok(jest('dwa.jar') && !jest('dwa.jar.disabled'));
+});
 test('szukanie skinów pomija kawałki ciała i obce adresy', async () => { const w = await R.szukajSkina('dark'); a.deepEqual(w.lista.map(x => x.nazwa), ['Dark Steve', 'Dark Knight', 'Dark Alex']); a.match(await R.skinObraz(w.lista[0].hash), /^data:image\/png/); await a.rejects(R.skinObraz('../x'), /Nie ma/); a.equal(w.dalej, false); require('./atrapa').mineskin = 'stare'; a.equal((await R.szukajSkina('cat')).lista.length, 3); require('./atrapa').mineskin = ''; a.deepEqual(await R.ranking(), []); });
 
 test('platformy: NeoForge, Forge i Quilt dostają swoje mody, a cudzych nie przyjmują', async () => {
