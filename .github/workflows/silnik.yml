@@ -7,7 +7,7 @@ jobs:
   gra:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { gra: ["1.21.11", "1.21.1", "26.4.1", "1.16.5", "1.8.9 vanilla", "1.21.11 quilt", "1.21.1 neoforge", "1.21.11 neoforge", "1.21.1 forge", "1.20.1 forge", "26.4.1 neoforge"] } }
+    strategy: { fail-fast: false, matrix: { gra: ["1.21.11", "1.21.1", "26.4.1", "1.16.5", "1.8.9 vanilla", "1.21.11 quilt", "1.21.8 quilt", "1.21.1 neoforge", "1.21.11 neoforge", "1.21.1 forge", "1.20.1 forge", "26.4.1 neoforge"] } }
     defaults: { run: { shell: bash, working-directory: launcher } }
     steps:
       - uses: actions/checkout@v5

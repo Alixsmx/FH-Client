@@ -7,7 +7,7 @@ const FOLDERY = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpac
 // Iris przed Sodium: wskazuje dokładną wersję Sodium, z którą działa.
 const PACZKA_FPS = ['fabric-api', 'iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'krypton', 'dynamic-fps', 'c2me-fabric', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra'];
 // Te same mody na innych platformach. Czego autor nie wydał, to po prostu pomijamy.
-const PACZKI = { fabric: PACZKA_FPS, quilt: PACZKA_FPS,
+const PACZKI = { fabric: PACZKA_FPS, quilt: PACZKA_FPS.filter(m => m !== 'sodium-extra'), // Quilt udaje starszego Fabrica, a Sodium Extra chce najnowszego
   neoforge: ['iris', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'dynamic-fps', 'c2me-neoforge', 'entitytexturefeatures', 'moreculling', 'badoptimizations', 'scalablelux', 'sodium-extra'],
   forge: ['embeddium', 'oculus', 'ferrite-core', 'immediatelyfast', 'entityculling', 'modernfix|TjSm1wrD', 'dynamic-fps', 'badoptimizations', 'entitytexturefeatures', 'radium'] }; // Canary i Radium to dwie przeróbki tego samego moda, razem wywracają grę
 // Nvidium rysuje świat na kartach NVIDIA (GTX 16xx, RTX) dużo szybciej, ale wymaga konkretnej wersji Sodium. Włącza go gracz w ustawieniach profilu.
