@@ -78,8 +78,8 @@ final class Staty {
 	private static int tik;
 
 	static void atak(Minecraft mc, Entity e) {
-		var p = mc.player; long t = System.currentTimeMillis(); float l = p.getAttackStrengthScale(.5f); boolean kryt = l > .9f && p.fallDistance > 0 && !p.onGround() && !p.onClimbable() && !p.isInWater() && !p.isPassenger() && !p.isSprinting(), bieg = l > .9f && p.isSprinting();
-		if (e instanceof LivingEntity x) { doWalki(); wrog = x; odstep = ostCios == 0 || t - ostCios > 5000 ? 0 : (int) (t - ostCios); ostCios = t; ciosy++; ciosyWalki++; sumaLadunku += l; ladunekWalki += l; if (kryt) { krytyki++; krytWalki++; } if (bieg) { biegiem++; biegWalki++; } rodzaj = kryt ? Ustawienia.t("Krytyczny", "Critical") : bieg ? Ustawienia.t("Z rozbiegu", "Sprint hit") : l > .9f ? Ustawienia.t("Pełny", "Full") : Ustawienia.t("Słaby", "Weak"); }
+		var p = mc.player; long t = System.currentTimeMillis(); float ld = p.getAttackStrengthScale(.5f); boolean kryt = ld > .9f && p.fallDistance > 0 && !p.onGround() && !p.onClimbable() && !p.isInWater() && !p.isPassenger() && !p.isSprinting(), bieg = ld > .9f && p.isSprinting();
+		if (e instanceof LivingEntity x) { doWalki(); wrog = x; odstep = ostCios == 0 || t - ostCios > 5000 ? 0 : (int) (t - ostCios); ostCios = t; ciosy++; ciosyWalki++; sumaLadunku += ld; ladunekWalki += ld; if (kryt) { krytyki++; krytWalki++; } if (bieg) { biegiem++; biegWalki++; } rodzaj = kryt ? Ustawienia.t("Krytyczny", "Critical") : bieg ? Ustawienia.t("Z rozbiegu", "Sprint hit") : ld > .9f ? Ustawienia.t("Pełny", "Full") : Ustawienia.t("Słaby", "Weak"); }
 		celne++; zasieg = Math.sqrt(e.getBoundingBox().distanceToSqr(mc.player.getEyePosition()));
 		if (e instanceof LivingEntity l) { cel = l; celBol = l.hurtTime; czekam = 12; }
 	}

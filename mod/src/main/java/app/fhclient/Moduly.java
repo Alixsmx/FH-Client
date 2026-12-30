@@ -170,7 +170,7 @@ final class Moduly {
 		new Modul("rozdzielczosc", Ikony.MONITOR, "Rozdzielczość gry", "Game resolution", false, false, .56f, .37f, mc -> List.of(mc.getWindow().getWidth() + " x " + mc.getWindow().getHeight())),
 		new Modul("postacie", Ikony.USERS, "Ile postaci i rzeczy w okolicy", "Entities loaded", false, false, .73f, .01f, mc -> mc.level == null ? List.of() : List.of(mc.level.getEntityCount() + Ustawienia.t("\tpostaci i rzeczy", "\tentities"))),
 		new Modul("wersja", Ikony.CUBE, "Wersja gry", "Game version", false, false, .73f, .07f, mc -> List.of(Nazwy.wersja() + "\tFH " + FHClient.wersja())),
-		new Modul("ilemodow", Ikony.PUZZLE_PIECE, "Ile masz modów", "Mod count", false, false, .73f, .13f, mc -> List.of(MODOW + Ustawienia.t("\tmody", "\tmods"))),
+		new Modul("ilemodow", Ikony.PUZZLE_PIECE, "Ile masz modów", "Mod count", false, false, .73f, .13f, mc -> List.of(ileModow() + Ustawienia.t("\tmody", "\tmods"))),
 		// ── Twoje własne ──
 		new Wlasny("wlasny1", Ikony.TEXT_T, "Własny tekst 1", "Custom text 1", false, false, .73f, .25f, "{fps} FPS, {ping} ms"),
 		new Wlasny("wlasny2", Ikony.TEXT_T, "Własny tekst 2", "Custom text 2", false, false, .73f, .31f, "{xyz}"),
@@ -183,7 +183,7 @@ final class Moduly {
 		new Obrazek(),
 		new Myszka()
 	);
-	private static final long MODOW = net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().stream().filter(m -> m.getContainingMod().isEmpty() && !m.getMetadata().getType().equals("builtin")).count();
+	private static long ileModow() { return net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().stream().filter(m -> m.getContainingMod().isEmpty() && !m.getMetadata().getType().equals("builtin")).count(); }
 	private static String minuty(long s) { return s >= 3600 ? String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String.format("%d:%02d", s / 60, s % 60); }
 	private static int ile(LocalPlayer p, java.util.function.Predicate<ItemStack> f) { int n = 0; var inv = p.getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) { ItemStack s = inv.getItem(i); if (!s.isEmpty() && f.test(s)) n += s.getCount(); } return n; }
 	static Modul po(String id) { for (Modul m : WSZYSTKIE) if (m.id.equals(id)) return m; return null; }

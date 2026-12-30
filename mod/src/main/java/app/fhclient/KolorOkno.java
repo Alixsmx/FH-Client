@@ -1,5 +1,7 @@
 package app.fhclient;
 
+import static app.fhclient.Ustawienia.t;
+
 import java.awt.Color;
 import java.util.function.IntConsumer;
 import net.minecraft.client.gui.screens.Screen;
