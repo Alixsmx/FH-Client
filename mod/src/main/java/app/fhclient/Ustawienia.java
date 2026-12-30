@@ -71,7 +71,11 @@ public final class Ustawienia {
 	static final int[] TLA = {0x000000, 0x18181E, 0x280C0C, 0x0C241A, 0x0E1A34, 0x221238};
 	static int tlo() { return u.tlo * 255 / 100 << 24 | kolorTla(u.kolorTla); }
 	static int akcent() { return kolor(u.kolor); }
-	static int kolor(int i) { return i >= WLASNY ? 0xFF000000 | i & 0xFFFFFF : 0xFF000000 | KOLORY[Math.floorMod(i, KOLORY.length)]; }
+	/** Czy na tym kolorze lepiej widać czarne litery niż białe. */
+	static boolean jasny(int k) { return (k >> 16 & 255) * 3 + (k >> 8 & 255) * 6 + (k & 255) > 1100; }
+	/** Kolor menu, który sam płynnie się zmienia. Ustawia go launcher. */
+	static final int TECZOWY = 0x2000000;
+	static int kolor(int i) { return i == TECZOWY ? tecza() : i >= WLASNY ? 0xFF000000 | i & 0xFFFFFF : 0xFF000000 | KOLORY[Math.floorMod(i, KOLORY.length)]; }
 	/** Kolor napisów na ekranie, opcjonalnie płynnie zmieniający się przez tęczę. */
 	static int napis() { return u.tecza ? tecza() : kolor(u.kolorHud); }
 	static int tecza() { return 0xFF000000 | Mth.hsvToRgb(System.currentTimeMillis() % 6000 / 6000f, .55f, 1); }

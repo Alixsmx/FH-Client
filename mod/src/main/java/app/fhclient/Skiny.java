@@ -111,7 +111,11 @@ final class Skiny {
 	}
 	static Skin zNicku(String n) throws Exception {
 		String id; try { id = json("https://api.mojang.com/users/profiles/minecraft/" + n).get("id").getAsString(); } catch (IOException e) { throw new IOException(t("Nie ma konta premium o nicku ", "No premium account named ") + n); }
-		for (JsonElement e : json("https://sessionserver.mojang.com/session/minecraft/profile/" + id).getAsJsonArray("properties")) if (e.getAsJsonObject().get("name").getAsString().equals("textures")) { JsonObject x = JsonParser.parseString(new String(Base64.getDecoder().decode(e.getAsJsonObject().get("value").getAsString()), StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("textures"); if (!x.has("SKIN")) break; JsonObject k = x.getAsJsonObject("SKIN"); Skin s = nowy(n, zSieci(k.get("url").getAsString().replaceAll(".*/", ""))); s.smukly = k.has("metadata"); return s; }
+		return zKonta(id, n);
+	}
+	/** Skin konta o tym numerze, prosto od Mojanga. */
+	static Skin zKonta(String id, String n) throws Exception {
+		for (JsonElement e : json("https://sessionserver.mojang.com/session/minecraft/profile/" + id.replaceAll("[^0-9a-fA-F]", "")).getAsJsonArray("properties")) if (e.getAsJsonObject().get("name").getAsString().equals("textures")) { JsonObject x = JsonParser.parseString(new String(Base64.getDecoder().decode(e.getAsJsonObject().get("value").getAsString()), StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("textures"); if (!x.has("SKIN")) break; JsonObject k = x.getAsJsonObject("SKIN"); Skin s = nowy(n, zSieci(k.get("url").getAsString().replaceAll(".*/", ""))); s.smukly = k.has("metadata"); return s; }
 		throw new IOException(t("Ten gracz nie ma własnego skina", "This player has no custom skin"));
 	}
 	/** Minecraft czyta ze schowka tylko tekst, więc o obrazek i plik pytamy Windowsa. null: nic tam nie ma. */
@@ -120,6 +124,13 @@ final class Skiny {
 		try (InputStream i = Skiny.class.getResourceAsStream("/assets/fhclient/schowek.ps1")) {
 			ProcessBuilder b = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-Command", new String(i.readAllBytes(), StandardCharsets.UTF_8).replaceAll("\\s*\\n\\s*", " ")); b.environment().put("FH_PLIK", f.toString()); b.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD); Process p = b.start(); if (!p.waitFor(12, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly(); return Files.exists(f) && Files.size(f) <= 8_000_000 ? Files.readAllBytes(f) : null;
 		} finally { Files.deleteIfExists(f); }
+	}
+
+	/** Skiny graczy z rankingu, po numerze konta. Każdego pobieramy raz na uruchomienie gry. */
+	static final java.util.Map<String, Skin> GRACZE = new java.util.HashMap<>();
+	static Skin gracza(String uuid, String nick) {
+		Skin s = GRACZE.get(uuid); if (s != null) return s; Skin n = new Skin(); n.nazwa = nick; n.stan = 1; GRACZE.put(uuid, n);
+		Modrinth.GRAFIKI.execute(() -> { Skin z = null; try { z = zKonta(uuid, nick); } catch (Exception e) { FHClient.LOG.info("Skin gracza {}: {}", nick, e.toString()); } Skin g = z; Minecraft.getInstance().execute(() -> { if (g == null) { n.stan = 3; return; } n.smukly = g.smukly; n.dane = g.dane; n.stan = 0; gotowy(n); }); }); return n;
 	}
 
 	// ── Wyszukiwarka ──

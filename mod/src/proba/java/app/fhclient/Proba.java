@@ -26,6 +26,17 @@ final class Proba {
 	private static void krok(int ile, Runnable r) { PLAN.add(new Object[]{ile, r}); }
 	private static void ekran(String n, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> e, int ile) { Minecraft mc = Minecraft.getInstance(); krok(1, () -> mc.setScreen(e.get())); krok(ile, () -> zrzut(n)); }
 	/** Wszystkie elementy naraz, w siatce, z różnymi widokami, żeby każdy choć raz się narysował. */
+	/** Przykładowe wyniki z prostymi skinami, żeby zobaczyć pełny ranking bez prawdziwych graczy. */
+	private static java.util.List<Ranking.Wpis> rankingProbny(int ile) {
+		String[][] g = {{"NVIDIA GeForce RTX 4090", "AMD Ryzen 7 9800X3D 8-Core Processor", "64 GB DDR5"}, {"NVIDIA GeForce RTX 4070 Ti", "Intel(R) Core(TM) i7-14700K", "32 GB DDR5"}, {"NVIDIA GeForce RTX 3060", "Intel Core i5-13400F", "32 GB DDR4"}, {"AMD Radeon RX 7800 XT", "AMD Ryzen 5 7600 6-Core Processor", "32 GB DDR5"}, {"NVIDIA GeForce GTX 1660 SUPER", "AMD Ryzen 5 3600", "16 GB DDR4"}, {"Intel(R) Iris(R) Xe Graphics", "Intel Core i5-1135G7", "8 GB DDR4"}};
+		int[][] k = {{0xD2E1F0, 0x5A78A0, 0xEBCDB4}, {0x3C100E, 0xFF7828, 0xC89678}, {0x18181E, 0x7828C8, 0xD2AA8C}, {0x283C28, 0x9CCF5A, 0xBE9678}, {0x0E0E12, 0xC8C8D2, 0xE6C8AF}, {0x321E14, 0xB48C3C, 0xD7AF96}, {0x142846, 0x3CAADC, 0xE1BEA5}};
+		java.util.List<Ranking.Wpis> l = new java.util.ArrayList<>(); for (int i = 0; i < ile; i++) {
+			Ranking.Wpis w = new Ranking.Wpis(); w.nick = i == 4 && Minecraft.getInstance().getUser() != null ? Minecraft.getInstance().getUser().getName() : "Przyklad_" + (i + 1); w.uuid = "proba" + i; w.gpu = g[i % 6][0]; w.cpu = g[i % 6][1]; w.ram = g[i % 6][2]; w.mc = "1.21." + new int[]{11, 8, 1}[i % 3]; w.fps = 3120 - i * 231; l.add(w);
+			int[] p = new int[4096], c = k[i % 7]; java.util.Random z = new java.util.Random(i); int[][] r = {{0, 0, 32, 16, 1}, {8, 8, 8, 8, 2}, {8, 8, 8, 2, 3}, {16, 16, 24, 16, 0}, {23, 20, 2, 12, 1}, {20, 29, 8, 1, 1}, {40, 16, 16, 16, 0}, {40, 29, 16, 3, 2}, {40, 27, 16, 1, 1}, {32, 48, 16, 16, 0}, {32, 61, 16, 3, 2}, {32, 59, 16, 1, 1}, {0, 16, 16, 16, 4}, {0, 29, 16, 3, 1}, {16, 48, 16, 16, 4}, {16, 61, 16, 3, 1}};
+			for (int[] q : r) for (int y = 0; y < q[3]; y++) for (int x = 0; x < q[2]; x++) { int a = q[4] == 3 ? c[0] >> 1 & 0x7F7F7F : q[4] == 4 ? (c[0] >> 1 & 0x7F7F7F) + (c[0] >> 3 & 0x1F1F1F) : c[q[4]], o = z.nextInt(15) - 7; p[(q[1] + y) * 64 + q[0] + x] = 0xFF000000 | Math.max(0, Math.min(255, (a >> 16 & 255) + o)) << 16 | Math.max(0, Math.min(255, (a >> 8 & 255) + o)) << 8 | Math.max(0, Math.min(255, (a & 255) + o)); }
+			for (int x : new int[]{9, 13}) { p[12 * 64 + x] = -1; p[12 * 64 + x + 1] = 0xFF000000 | c[1]; } p[14 * 64 + 11] = p[14 * 64 + 12] = 0xFF8A5A44; Skiny.Skin s = new Skiny.Skin(); s.nazwa = w.nick; s.dane = new Pliki.Dane(64, 64, p); Skiny.GRACZE.put(w.uuid, s);
+		} return l;
+	}
 	private static void wszystkie(Minecraft mc) { int i = 0; Ustawienia.u.rekaWielkosc = 60; for (Modul m : Moduly.WSZYSTKIE) { Ustawienia.Hud u = m.u(); u.wl = true; u.x = (i % 6) / 5f * .98f; u.y = i / 6 / 21f; u.s = .7f; if (i % 4 == 1) u.widok = 1 + i / 4 % 3; if (i % 9 == 0) u.ramka = i / 9 % 8; if (i % 11 == 0) u.kolor = Ustawienia.WLASNY | 0x7DE8FF; i++; } }
 	private static void plan(Minecraft mc) {
 		if (SCENY.contains("start")) {
@@ -64,7 +75,10 @@ final class Proba {
 			krok(1, () -> { if (mc.screen instanceof SkinOkno o) { o.doSzafy(); o.wez(2); o.doSzafy(); o.wez(3); o.doSzafy(); } }); krok(60, () -> { zrzut("skiny-szafa"); if (!Skiny.szafa().isEmpty()) Skiny.naSobie(Skiny.szafa().get(0)); System.out.println(Skiny.szafa().size() == 3 && Skiny.zalozony != null ? "FH-SZAFA-OK" : "FH-SZAFA-ZLE"); });
 			krok(1, () -> mc.createWorldOpenFlows().createFreshLevel("skiny" + System.currentTimeMillis(), MinecraftServer.DEMO_SETTINGS, new WorldOptions(7, false, false), WorldPresets::createNormalWorldDimensions, null)); krok(1, () -> { if (mc.player == null || mc.screen != null) nr--; }); krok(60, () -> mc.setScreen(new PauseScreen(true))); krok(40, () -> zrzut("skiny-pauza")); ekran("skiny-profil", () -> new Profil(null), 30); krok(1, () -> { mc.setScreen(null); mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); }); krok(30, () -> { zrzut("skiny-gra"); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); });
 		}
-		if (SCENY.contains("ranking")) { krok(1, () -> { Ranking r = new Ranking(new Glowny()); mc.setScreen(r); }); krok(60, () -> { zrzut("ranking-pusty"); java.util.List<Ranking.Wpis> l = new java.util.ArrayList<>(); String[] g = {"RTX 4090", "RTX 4070 Ti", "RTX 3060", "RX 7800 XT", "GTX 1660 Super", "RTX 2060", "GTX 1050 Ti", "Intel UHD 770"}; for (int i = 0; i < 8; i++) { Ranking.Wpis w = new Ranking.Wpis(); w.nick = "Przyklad" + (i + 1); w.gpu = "NVIDIA GeForce " + g[i]; w.cpu = "Intel Core i5-13400F"; w.ram = "32 GB DDR4"; w.fps = 1900 - i * 211; l.add(w); } ((Ranking) mc.screen).pokaz(l); }); krok(8, () -> zrzut("podium1")); krok(12, () -> zrzut("podium2")); krok(40, () -> zrzut("podium3")); }
+		if (SCENY.contains("ranking")) {
+			krok(1, () -> mc.setScreen(new Ranking(new Glowny()))); krok(60, () -> { zrzut("ranking-pusty"); if (mc.screen instanceof Ranking r) r.pokaz(rankingProbny(1)); }); krok(90, () -> { zrzut("ranking-1"); if (mc.screen instanceof Ranking r) r.pokaz(rankingProbny(12)); }); krok(6, () -> zrzut("ranking-ruch")); krok(90, () -> zrzut("ranking"));
+			krok(1, () -> { Ustawienia.u.kolor = Ustawienia.WLASNY | 0x5CB0FF; mc.setScreen(new Ranking(new Glowny())); if (mc.screen instanceof Ranking r) r.pokaz(rankingProbny(12)); }); krok(90, () -> { zrzut("ranking-kolor"); Ustawienia.u.kolor = 0; });
+		}
 		krok(10, mc::stop);
 	}
 	private static void tick(Minecraft mc) {

@@ -23,7 +23,7 @@ const MAKS_OPCJE = { simulationDistance: 5, particles: 2, renderClouds: '"false"
 const MAKS_SODIUM = { quality: { weather_quality: 'FAST', leaves_quality: 'FAST', enable_vignette: false }, performance: { animate_only_visible_textures: true, use_entity_culling: true, use_fog_occlusion: true, use_block_face_culling: true } };
 const MAKS_BEZ = /^(iris|entitytexturefeatures|entity_texture_features)/i;
 /** Od tej liczby w górę kolor to dowolne RGB, jak w Ustawienia.WLASNY. */
-const KOLOR = 0x1ffffff;
+const KOLOR = 0x2000000; // najwyższy numer koloru: 0x1rrggbb to dowolny kolor, a 0x2000000 to tęcza
 // Wygląd całego HUD-u: [domyślnie, od, do], te same nazwy co w Ustawienia.java.
 const HUD_OGOLNE = { kolor: [0, 0, KOLOR], wielkosc: [100, 50, 200], tlo: [70, 0, 100], ramka: [true], ramkaStyl: [0, 0, 6], kolorHud: [0, 0, KOLOR], kolorRamki: [0, 0, KOLOR], kolorTla: [0, 0, KOLOR], mnoznik: [20, 11, 100], bujanie: [0, 0, 10], ekwipunek: [1, 0, 3], menuGry: [1, 0, 3], rekaWielkosc: [100, 20, 200], rekaDruga: [100, 20, 200], tecza: [false], cien: [true], szczyt: [true], podbity: [false], cel: [0, 0, 240], limitBytow: [100, 0, 300], zasiegOzdob: [48, 0, 128] };
 const TRYBY = {
