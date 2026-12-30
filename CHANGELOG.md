@@ -8,6 +8,8 @@
 - nowe okno skinów w grze: szafa wspólna z launcherem, wyszukiwarka i wklejanie własnego skina (obrazek, plik, link albo nick)
 - w menu Escape pod postacią są ostatnie skiny i przycisk Zmień skin. Nowy skin widzisz na sobie od razu
 - szukanie skinów w launcherze pokazuje całe postacie, a obrazki ładują się osobno i nie czekają na siebie
+- dwa nowe mody w paczce FPS, dodadzą się same także do starych profili: Better Block Entities (skrzynie) i Particle Core (cząsteczki)
+- MAX FPS na 1.21.11 naprawdę wyłącza filtrowanie tekstur
 - lżejszy HUD na Minecraft 1.21.6 i nowszych: napisy są układane raz, a nie w każdej klatce
 - nowy adres serwera Discord
 
