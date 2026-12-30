@@ -68,7 +68,7 @@ public final class FHClient implements ClientModInitializer {
 	}
 
 	private static void tick(Minecraft mc) {
-		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); pora(mc);
+		Staty.tick(mc); Byty.tick(mc); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); pora(mc);
 		Ustawienia.odswiez();
 		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
 		while (edytor.consumeClick()) if (mc.screen == null) mc.setScreen(new EdytorHud(null));
@@ -98,7 +98,7 @@ public final class FHClient implements ClientModInitializer {
 	private static Plotno HUD = new Plotno(); private static final java.util.List<Modul> OSOBNO = new java.util.ArrayList<>(); private static long zlozony; private static int szer, wys;
 	private static void rysujHud(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return; if (mc.screen == null) Kurtyna.rysuj(g, mc);
-		Staty.klatka(mc); TestFps.klatka(mc); TestFps.pasek(g, mc); if (TestFps.chowaHud()) return;
+		Staty.klatka(mc); TestFps.klatka(mc); TestFps.pasek(g, mc); if (Sceny.trwa()) { Sceny.klatka(mc); Sceny.pasek(g, mc); return; } if (TestFps.chowaHud()) return;
 		if (mc.options.hideGui || mc.screen instanceof EdytorHud) return;
 		Ustawienia u = Ustawienia.u;
 		if (u.niskieHp && mc.player.getHealth() <= 6 && mc.player.isAlive()) ramka(g);

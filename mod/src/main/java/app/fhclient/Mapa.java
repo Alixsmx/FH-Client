@@ -35,7 +35,7 @@ final class Mapa {
 	static void tick(Minecraft mc) {
 		if (mc.level == null || mc.player == null) { if (!swiat.isEmpty()) zamknij(); return; }
 		String s = nazwaSwiata(mc), w = nazwaWymiaru(mc.level); if (!s.equals(swiat) || !w.equals(wymiar)) { zamknij(); swiat = s; wymiar = w; folder = Modrinth.GRA.resolve("config/fhclient-mapa").resolve(s).resolve(w.replace(':', '_').replace('/', '_')); }
-		if (!dziala(mc) || !Ustawienia.u.mapa) return; long n = System.currentTimeMillis(); int px = mc.player.getBlockX() >> 4, pz = mc.player.getBlockZ() >> 4, zas = Math.min(12, mc.options.getEffectiveRenderDistance()), pole = (2 * zas + 1) * (2 * zas + 1);
+		if (!dziala(mc) || Sceny.trwa() || !Ustawienia.u.mapa) return; long n = System.currentTimeMillis(); int px = mc.player.getBlockX() >> 4, pz = mc.player.getBlockZ() >> 4, zas = Math.min(12, mc.options.getEffectiveRenderDistance()), pole = (2 * zas + 1) * (2 * zas + 1);
 		// Dwa chunki na tik: najpierw okolica gracza po spirali, stare odświeżamy co jakiś czas.
 		for (int i = 0, zrobione = 0; i < 90 && zrobione < 2; i++) { if (++krok >= pole) krok = 0; int[] q = spirala(krok); int cx = px + q[0], cz = pz + q[1]; long k = klucz(cx, cz), ost = BYLO.getOrDefault(k, 0L); if (n - ost < (krok < 9 ? 1500 : 12000)) continue; LevelChunk c = (LevelChunk) mc.level.getChunkSource().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false); if (c == null || c.isEmpty()) continue; if (!chunk(mc.level, c, cx, cz)) continue; BYLO.put(k, n); zrobione++; }
 		if (BYLO.size() > 20000) BYLO.clear(); if (n - zapisano > 20000) { zapisano = n; zapisz(); }

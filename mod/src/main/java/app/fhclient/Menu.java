@@ -70,7 +70,7 @@ final class Menu extends Ekran {
 				wl(t("Stałe FOV przy biegu", "Static FOV"), () -> o.fovEffectScale().get() == 0, b -> zmien(o.fovEffectScale(), b ? 0.0 : 1.0));
 				wl(t("Ramka przy niskim HP", "Low health border"), () -> u.niskieHp, b -> u.niskieHp = b);
 				wybor(t("Pora dnia", "Time of day"), () -> new String[]{t("Prawdziwa", "Real"), t("Ranek", "Morning"), t("Południe", "Noon"), t("Zachód słońca", "Sunset"), t("Noc", "Night")}[Math.floorMod(u.pora, 5)], k -> u.pora = Math.floorMod(u.pora + k, 5));
-				wl(t("Bez deszczu i śniegu", "Hide rain and snow"), () -> u.bezDeszczu, b -> u.bezDeszczu = b); wl(t("Godzina na czacie", "Chat timestamps"), () -> u.godzinaCzatu, b -> u.godzinaCzatu = b);
+				wl(t("Bez deszczu i śniegu", "Hide rain and snow"), () -> u.bezDeszczu, b -> u.bezDeszczu = b); wl(t("Bez ognia na ekranie", "Hide fire overlay"), () -> u.bezOgnia, b -> u.bezOgnia = b); wl(t("Godzina na czacie", "Chat timestamps"), () -> u.godzinaCzatu, b -> u.godzinaCzatu = b);
 				wl(t("Podświetlaj nowe przedmioty", "Highlight new items"), () -> u.noweRzeczy, b -> u.noweRzeczy = b); akcja(Ikony.TRASH, t("Odznacz przedmioty", "Unmark all items"), 2, () -> u.zaznaczone.clear());
 				wl(t("Pokazuj moje punkty", "Show my points"), () -> u.punkty, b -> u.punkty = b); wl(t("Punkt w miejscu śmierci", "Point where I die"), () -> u.punktSmierci, b -> u.punktSmierci = b);
 				wl(t("Zapisuj mapę okolicy", "Record the map"), () -> u.mapa, b -> u.mapa = b); suwak(t("Zbliżenie minimapy", "Minimap zoom"), 1, 4, "x", () -> u.mapaZoom, v -> u.mapaZoom = v); pola.get(pola.size() - 2).h = 50;

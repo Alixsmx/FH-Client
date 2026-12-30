@@ -18,7 +18,7 @@ final class Proba {
 
 	/** Wybrane ekrany do szybkiego obejrzenia: -Psceny=start,mapa */
 	private static final java.util.List<String> SCENY = java.util.List.of(System.getProperty("fhclient.sceny", "").split(","));
-	private static final java.util.List<Object[]> PLAN = new java.util.ArrayList<>(); private static int nr;
+	private static final java.util.List<Object[]> PLAN = new java.util.ArrayList<>(); private static int nr, czekam;
 	private static void krok(int ile, Runnable r) { PLAN.add(new Object[]{ile, r}); }
 	private static void ekran(String n, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> e, int ile) { Minecraft mc = Minecraft.getInstance(); krok(1, () -> mc.setScreen(e.get())); krok(ile, () -> zrzut(n)); }
 	private static void plan(Minecraft mc) {
@@ -35,6 +35,11 @@ final class Proba {
 			ekran("ekwipunek", () -> { Ustawienia.u.zaznaczone.add("minecraft:diamond_sword"); return new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player); }, 20);
 			ekran("rozgrywka", () -> { Menu m = new Menu(null); return m; }, 5); krok(1, () -> ((Menu) mc.screen).pokaz(3, null)); krok(15, () -> zrzut("rozgrywka2"));
 		}
+		if (SCENY.contains("test")) {
+			ekran("test-opis", () -> new TestOkno(new Glowny()), 40); krok(1, () -> Sceny.start(mc)); String[] n = {"wczytuje", "swiat", "moby", "ludzie"}; krok(250, () -> zrzut(n[0]));
+			krok(1, () -> { if (Sceny.trwa()) { if (++czekam % 60 == 0) zrzut("test-" + czekam / 60); nr--; } }); krok(60, () -> { zrzut("wynik"); var h = Sceny.historia(); System.out.println(h.isEmpty() || h.get(0).srednio == 0 ? "FH-TESTFPS-ZLE" : "FH-TESTFPS-OK " + new com.google.gson.Gson().toJson(h.get(0))); });
+		}
+		if (SCENY.contains("ranking")) { krok(1, () -> { Ranking r = new Ranking(new Glowny()); mc.setScreen(r); }); krok(60, () -> { zrzut("ranking-pusty"); java.util.List<Ranking.Wpis> l = new java.util.ArrayList<>(); String[] g = {"RTX 4090", "RTX 4070 Ti", "RTX 3060", "RX 7800 XT", "GTX 1660 Super", "RTX 2060", "GTX 1050 Ti", "Intel UHD 770"}; for (int i = 0; i < 8; i++) { Ranking.Wpis w = new Ranking.Wpis(); w.nick = "Przyklad" + (i + 1); w.gpu = "NVIDIA GeForce " + g[i]; w.cpu = "Intel Core i5-13400F"; w.ram = "32 GB DDR4"; w.fps = 1900 - i * 211; l.add(w); } ((Ranking) mc.screen).pokaz(l); }); krok(8, () -> zrzut("podium1")); krok(12, () -> zrzut("podium2")); krok(40, () -> zrzut("podium3")); }
 		krok(10, mc::stop);
 	}
 	private static void tick(Minecraft mc) {

@@ -105,7 +105,7 @@ final class Moduly {
 		@Override void odswiez(Minecraft mc, boolean podglad) { }
 		@Override void zloz(Plotno p, GuiGraphics g, Minecraft mc, boolean podglad) { }
 		@Override void rysuj(GuiGraphics g, Minecraft mc, boolean podglad) {
-			if (mc.player == null) return; Rys r = Rys.start(g, mc); double q = mc.getWindow().getGuiScale() / r.p; int x = (int) Math.round(px(g.guiWidth()) * q), y = (int) Math.round(py(g.guiHeight()) * q), a = (int) Math.round(w * skala() * q), z = Math.max(1, Math.min(4, Ustawienia.u.mapaZoom));
+			if (mc.player == null) return; Rys r = Rys.start(g, mc); double q = (double) mc.getWindow().getGuiScale() / r.p; int x = (int) Math.round(px(g.guiWidth()) * q), y = (int) Math.round(py(g.guiHeight()) * q), a = (int) Math.round(w * skala() * q), z = Math.max(1, Math.min(4, Ustawienia.u.mapaZoom));
 			r.g.fill(x, y, x + a, y + a, 0xFF000000 | Ustawienia.TLA[Math.floorMod(Ustawienia.u.kolorTla, Ustawienia.TLA.length)]); r.wytnij(x + 2, y + 2, a - 4, a - 4); if (Mapa.dziala(mc)) Mapa.rysuj(r, x, y, a, a, mc.player.getX(), mc.player.getZ(), z);
 			for (Punkty.Punkt p : Punkty.tutaj()) if (p.wl) { int kx = Math.max(x + 7, Math.min(x + a - 7, x + a / 2 + (int) ((p.x + .5 - mc.player.getX()) * z))), ky = Math.max(y + 7, Math.min(y + a - 7, y + a / 2 + (int) ((p.z + .5 - mc.player.getZ()) * z))); r.prost(kx - 5, ky - 5, 10, 10, 3, 0xFF000000); r.prost(kx - 3, ky - 3, 6, 6, 0, Ustawienia.kolor(p.kolor)); }
 			Mapa.strzalka(r, x + a / 2, y + a / 2, mc.player.getYRot(), 5); r.koniecWycinka(); int k = u().kolor < 0 ? Ustawienia.kolor(Ustawienia.u.kolorRamki) : kolor(); r.g.fill(x, y, x + a, y + 2, k); r.g.fill(x, y + a - 2, x + a, y + a, k); r.g.fill(x, y, x + 2, y + a, k); r.g.fill(x + a - 2, y, x + a, y + a, k);
