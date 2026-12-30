@@ -1,6 +1,7 @@
 // Zgłoszenie błędu z launchera. Zanim log wyjdzie z komputera, znika z niego wszystko, co prywatne. Gracz widzi dokładnie to, co wysyła.
 const os = require('os');
-const USLUGA = process.env.FH_ZGLOSZENIA ?? 'https://fhclient.netlify.app/zgloszenie', LIMIT = 60000;
+/** Drugi adres to ta sama usługa, zanim główny zostanie opublikowany. */
+const USLUGI = process.env.FH_ZGLOSZENIA ? [process.env.FH_ZGLOSZENIA] : ['https://fhclient.netlify.app/zgloszenie', 'https://agent-6b3476551069194de5d296bc--fhclient.netlify.app/zgloszenie'], LIMIT = 60000;
 const doslownie = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Usuwa czat, konto, klucze, adresy serwerów i nazwę użytkownika Windowsa. Zostawia koniec logu, bo tam jest błąd. */
 function oczyscLog(log, { dom = os.homedir(), kto = os.userInfo().username, nick = '' } = {}) {
@@ -15,7 +16,7 @@ function oczyscLog(log, { dom = os.homedir(), kto = os.userInfo().username, nick
 }
 async function zglos({ opis, kontakt, log, dane }, pobierz = fetch) {
   const o = String(opis ?? '').trim(); if (o.length < 10) throw new Error('Napisz w jednym zdaniu, co się stało');
-  let r; try { r = await pobierz(USLUGA, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ opis: o.slice(0, 1500), kontakt: String(kontakt ?? '').trim().slice(0, 60), log: String(log ?? '').slice(-LIMIT), dane }), signal: AbortSignal.timeout(20000) }); } catch { throw new Error('Brak połączenia, spróbuj za chwilę'); }
+  let r; try { for (const u of USLUGI) { r = await pobierz(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ opis: o.slice(0, 1500), kontakt: String(kontakt ?? '').trim().slice(0, 60), log: String(log ?? '').slice(-LIMIT), dane }), signal: AbortSignal.timeout(20000) }); if (r.status !== 404 && r.status !== 405) break; } } catch { throw new Error('Brak połączenia, spróbuj za chwilę'); }
   const w = await r.json().catch(() => ({})); if (!r.ok) throw new Error(w.blad ?? (r.status === 429 ? 'Za dużo zgłoszeń naraz, spróbuj za kilka minut' : 'Zgłoszenia chwilowo nie działają. Napisz na Discordzie FH Client.')); return w.numer;
 }
 module.exports = { oczyscLog, zglos };
