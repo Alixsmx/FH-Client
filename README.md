@@ -1,6 +1,6 @@
 # FH Client
 
-Klient Minecrafta z paczką modów na FPS-y, wbudowanym Modrinthem i własnym menu w grze. Po polsku, na Windows 10 i 11.
+Klient Minecrafta z paczką modów na FPS-y, wbudowanym Modrinthem i własnym menu w grze. Po polsku, na Windows 10 i 11. [Nasz Discord](https://discord.gg/bPH3NbqZmW)
 
 **[Pobierz najnowszą wersję](https://github.com/Alixsmx/FH-Client/releases/latest)**
 
@@ -12,12 +12,12 @@ Klient Minecrafta z paczką modów na FPS-y, wbudowanym Modrinthem i własnym me
 ![Menu w grze](docs/menu.png)
 ![Serwery](docs/serwery.png)
 
-- Profile na każdą wersję gry. Mody FPS dobierają się same i nie wykluczają się nawzajem.
-- Menu w grze na 1.21 - 1.21.11: prawy Shift albo przycisk pod Escape. Układanie HUD-u: H. Zoom: C. Mapa: N. Nowy punkt: B. Shadery: O.
+- Profile na każdą wersję gry i platformę: Fabric, NeoForge, Forge, Quilt i Vanilla. Mody FPS dobierają się same i nie wykluczają się nawzajem.
+- Menu w grze na 1.21.1 - 1.21.11, na Fabric i Quilt: prawy Shift albo przycisk pod Escape. Układanie HUD-u: H. Zoom: C. Mapa: N. Nowy punkt: B. Shadery: O. Koło wiadomości: J.
 - Test FPS z porównaniem do zwykłego Minecrafta i ranking z podium.
-- Mody, shadery i paczki z Modrintha po 30 na stronie, kilka naraz, ze sprawdzaniem zgodności.
+- Mody, shadery, paczki zasobów i całe paczki modów (.mrpack) z Modrintha, kilka naraz, ze sprawdzaniem zgodności.
 - Wymaga konta premium i oficjalnego launchera Minecrafta, przez który się logujesz.
-- Własne serwery na Twoim komputerze z adresem typu Alix.FHclient i modami, które znajomi pobierają sami. Do tego szafa ze skinami i konsola gry.
+- Własne serwery na Fabric, NeoForge, Forge, Paper, Purpur i Vanilla, z kopiami świata, pluginami i automatyką. Adres typu Alix.FHclient, a mody znajomi pobierają sami. Do tego szafa ze skinami i konsola gry.
 - Przy każdym starcie sam pobiera nową wersję.
 
 ## Nowa wersja

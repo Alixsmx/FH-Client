@@ -1,3 +1,24 @@
+## 2.1.0
+
+- nowe logo FH Client: na pulpicie, w launcherze, w grze i na Discordzie
+- profile na Fabric, NeoForge, Forge, Quilt i czystego Minecrafta, na każdej z własną paczką FPS
+- paczki modów z Modrintha i z plików .mrpack: jeden klik i masz gotowy profil. Swój profil wyślesz koledze w jednym pliku
+- gotowe zestawy modów: PvP, Survival, Budowanie, Piękny świat, Dźwięk, Nowy świat i Ze znajomymi
+- każdy mod ma prawdziwą grafikę i własną stronę ze zdjęciami, opisem i wersją, która pobierze się do profilu. Pliki z komputera dodasz po kilka naraz
+- kategorie z boku przy modach, shaderach, paczkach zasobów i paczkach modów
+- nowe serwery: Fabric, NeoForge, Forge, Paper, Purpur i Vanilla, pluginy, gracze i operatorzy, kopie świata, zasady, ikona, kolorowy opis z podglądem, automatyczne kopie, ogłoszenia i restart po awarii
+- 123 elementy HUD-u, każdy z opisem i pełną edycją: wykres, pasek albo kółko, dowolny kolor, 7 ramek, ostrzeżenia, dźwięk i warunki, kiedy ma się pokazać
+- nowy edytor HUD-u: chwytasz za róg, zaznaczasz kilka naraz, cofasz zmiany, zapisujesz układy, także osobne na każdy serwer, i wysyłasz je kodem
+- celowniki: 6 gotowych i 3 własne rysowane po pikselach albo z pliku
+- przedmioty w ręce, ekwipunek i menu gry zmniejszysz suwakiem
+- punkty na mapie z pinezką, gotową ikoną albo własnym obrazkiem. Każdy można zmienić, usunąć albo pokazywać tylko na mapie
+- test FPS z pięcioma scenami i rankingiem na stronie głównej, jednym kliknięciem z launchera
+- koło wiadomości pod J, dźwięk, gdy ktoś napisze Twój nick, powrót na serwer po rozłączeniu i odradzanie bez ekranu śmierci
+- nowe ekrany ładowania i płynne animacje w menu, ekwipunku i launcherze
+- status na Discordzie działa od razu, także w samym launcherze
+
+Pobierz **FHClient-Setup-2.1.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 2.0.1
 
 - ważne przedmioty zaznaczasz teraz klawiszem Y, bo V zajmują inne mody, np. czat głosowy
