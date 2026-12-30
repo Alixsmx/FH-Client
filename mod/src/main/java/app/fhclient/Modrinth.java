@@ -66,7 +66,7 @@ final class Modrinth {
 
 	// ── Grafiki modów: pobieramy raz, zmniejszamy i trzymamy na dysku ──
 	private static final Map<String, Pliki.Rys> IKONY = new java.util.LinkedHashMap<>(64, .75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<String, Pliki.Rys> e) { if (size() < 260) return false; if (e.getValue().o != null) e.getValue().usun(); return true; } };
-	private static final Set<String> CZEKAJA = new java.util.HashSet<>(); private static final ExecutorService GRAFIKI = Executors.newFixedThreadPool(4, r -> { Thread t = new Thread(r, "FH grafiki"); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); return t; });
+	private static final Set<String> CZEKAJA = new java.util.HashSet<>(); static final ExecutorService GRAFIKI = Executors.newFixedThreadPool(4, r -> { Thread t = new Thread(r, "FH grafiki"); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); return t; });
 	/** Grafika moda w podanej wielkości. null, dopóki się nie pobierze albo gdy jej nie ma. */
 	static Pliki.Rys grafika(String url, int px) {
 		if (url == null || !url.startsWith("https://cdn.modrinth.com/")) return null; String k = px + url; Pliki.Rys g = IKONY.get(k); if (g != null) return g.o == null ? null : g; if (!CZEKAJA.add(k)) return null;

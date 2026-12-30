@@ -13,8 +13,11 @@ module.exports = async (url, o = {}) => {
   if (u.host === 'cdn.modrinth.com') { const n = u.pathname.split('/').pop(); return d(n.startsWith('zly') ? Buffer.from('podmieniony') : plik(n)); }
   if (u.host === 'api.mojang.com') return u.pathname.endsWith('/Alix') ? d({ id: 'abc123', name: 'Alix' }) : d('brak', 404);
   if (u.host === 'sessionserver.mojang.com') return d({ id: 'abc123', name: 'Alix', properties: [{ name: 'textures', value: Buffer.from(JSON.stringify({ textures: { SKIN: { url: 'http://textures.minecraft.net/texture/x', metadata: { model: 'slim' } } } })).toString('base64') }] });
-  if (u.host === 'textures.minecraft.net') return d(u.pathname.includes('skin') ? module.exports.skin(+u.pathname.at(-1)) : Buffer.from('PNG'));
-  if (u.host === 'api.mineskin.org') return d({ skins: ['Dark Steve', 'Dark Knight', 'x_LEG_RIGHT_1', 'Dark Alex'].map((name, i) => ({ name, url: 'http://textures.minecraft.net/texture/skin' + i })) });
+  if (u.host === 'textures.minecraft.net') return d(/skin|\/[0-9a-f]{40}$/.test(u.pathname) ? module.exports.skin(+u.pathname.at(-1)) : Buffer.from('PNG'));
+  if (u.host === 'api.mineskin.org') { // pierwsza strona to same kawałki, jak w prawdziwej bazie
+    if (module.exports.mineskin === 'stare' && u.pathname.startsWith('/v2')) throw new Error('v2 nie działa'); const po = u.searchParams.get('after'), h = i => 'a'.repeat(39) + i, n = ['Dark Steve', 'Dark Knight', 'x_LEG_RIGHT_1', 'Dark Alex'];
+    if (!u.pathname.startsWith('/v2')) return d({ skins: n.map((name, i) => ({ name, url: 'http://textures.minecraft.net/texture/' + h(i) })) });
+    return d(po ? { skins: n.map((name, i) => ({ name, texture: h(i) })), pagination: { current: {} } } : { skins: [{ name: 'q_LEG_RIGHT_2', texture: h(9) }, { name: 'zly', texture: '../../x' }], pagination: { next: { after: 'abc' } } }); }
   if (u.host === 'fhclient.netlify.app' && u.pathname === '/ranking') return d({ lista: module.exports.ranking });
   if (u.host === 'fhclient.netlify.app') { // ta sama zasada co w nazwy/: nazwa należy do klucza
     const n = u.pathname.split('/').pop(), j = module.exports.nazwy.get(n); if (o.method !== 'PUT') { if (!j) return d({ blad: 'Nie ma takiego serwera' }, 404); const { klucz, ...r } = j; return d(r); }

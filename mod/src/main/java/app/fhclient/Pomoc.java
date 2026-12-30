@@ -16,7 +16,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Drobne wygody: powrót na serwer po rozłączeniu, odradzanie jednym ruchem, wołanie po nicku, przypomnienie o przerwie i link na Discorda. */
 final class Pomoc {
-	static final String DISCORD = "https://discord.gg/bPH3NbqZmW";
+	static final String DISCORD = "https://discord.gg/XzfYe2DfhC";
 	private static ServerData serwer; private static Button powrot; private static Screen ekranPowrotu; private static long powrotO, graOd = System.currentTimeMillis(), wolano;
 
 	/** Otwiera nasz serwer Discord w przeglądarce. Adres jest stały, więc nic obcego się tędy nie otworzy. */

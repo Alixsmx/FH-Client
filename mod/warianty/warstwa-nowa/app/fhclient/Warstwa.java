@@ -25,4 +25,15 @@ final class Warstwa {
 	}
 	static void prostokaty(GuiGraphics g, Plotno p) { ((WarstwaMixin) g).fhclient$stan().submitGuiElement(new Prostokaty(p, g.guiWidth(), g.guiHeight())); }
 	static void razem(GuiGraphics g, Runnable r) { r.run(); }
+	private record Gotowe(org.joml.Matrix3x2f poza, net.minecraft.client.gui.render.state.GuiTextRenderState[] l) { }
+	private static final java.lang.reflect.Constructor<?> NAPIS = java.util.Arrays.stream(net.minecraft.client.gui.render.state.GuiTextRenderState.class.getConstructors()).max(java.util.Comparator.comparingInt(java.lang.reflect.Constructor::getParameterCount)).orElseThrow();
+	/** Układanie liter to najdroższa część HUD-u. Gra robi je co klatkę od nowa, a my trzymamy gotowe, dopóki treść i miejsce się nie zmienią. */
+	static void napisy(GuiGraphics g, Plotno p, net.minecraft.client.Minecraft mc) {
+		var stan = ((WarstwaMixin) g).fhclient$stan(); if (mc.getOverlay() != null || !(p.pamiec instanceof Gotowe) || !((Gotowe) p.pamiec).poza.equals(g.pose())) {
+			var l = new net.minecraft.client.gui.render.state.GuiTextRenderState[p.napisy.size()]; int i = 0;
+			try { for (Plotno.Napis n : p.napisy) { var m = new org.joml.Matrix3x2f(g.pose()).translate(n.x(), n.y()).scale(n.s(), n.s()); l[i++] = (net.minecraft.client.gui.render.state.GuiTextRenderState) (NAPIS.getParameterCount() == 9 ? NAPIS.newInstance(mc.font, n.t(), m, 0, 0, n.k(), 0, n.cien(), null) : NAPIS.newInstance(mc.font, n.t(), m, 0, 0, n.k(), 0, n.cien(), false, null)); } }
+			catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } p.pamiec = new Gotowe(new org.joml.Matrix3x2f(g.pose()), l);
+		}
+		for (var n : ((Gotowe) p.pamiec).l) stan.submitText(n);
+	}
 }

@@ -71,7 +71,7 @@ test('statystyki ze światów, wyniki testu i profil do porównania', async () =
   const s = R.statystyki(u); a.equal(s.fh, 7200000); a.equal(s.czas, 60000); a.equal(s.bloki, 10); a.equal(s.droga, 1200); a.equal(s.moby, 4); a.ok(s.swiaty >= 1); a.equal(R.testy()[0].srednio, 300);
   const z = await R.zwyklyProfil('1.21.1'); a.equal(await R.zwyklyProfil('1.21.1'), z); a.ok(!R.zawartosc(z).some(x => /sodium/i.test(x.plik))); R.testPrzyStarcie(z); a.ok(fs.existsSync(path.join(R.folder(z), 'config', 'fhclient-autotest')));
 });
-test('szukanie skinów pomija kawałki ciała i obce adresy', async () => { const w = await R.szukajSkina('dark'); a.deepEqual(w.lista.map(x => x.nazwa), ['Dark Steve', 'Dark Knight', 'Dark Alex']); a.match(w.lista[0].obraz, /^data:image\/png/); a.equal(w.dalej, false); a.deepEqual(await R.ranking(), []); });
+test('szukanie skinów pomija kawałki ciała i obce adresy', async () => { const w = await R.szukajSkina('dark'); a.deepEqual(w.lista.map(x => x.nazwa), ['Dark Steve', 'Dark Knight', 'Dark Alex']); a.match(await R.skinObraz(w.lista[0].hash), /^data:image\/png/); await a.rejects(R.skinObraz('../x'), /Nie ma/); a.equal(w.dalej, false); require('./atrapa').mineskin = 'stare'; a.equal((await R.szukajSkina('cat')).lista.length, 3); require('./atrapa').mineskin = ''; a.deepEqual(await R.ranking(), []); });
 
 test('platformy: NeoForge, Forge i Quilt dostają swoje mody, a cudzych nie przyjmują', async () => {
   const PL = platformy({ json: u => atrapa(u).then(r => { if (!r.ok) throw new Error('' + r.status); return r.json(); }), dom: d }), Q = rdzen({ dom: d, minecraft: mc, mody: d, pobierz: atrapa, platformy: PL });

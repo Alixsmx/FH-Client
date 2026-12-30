@@ -14,4 +14,5 @@ final class Warstwa {
 	}
 	/** Bez tego ta wersja gry wysyła każdy napis osobno. */
 	@SuppressWarnings("deprecation") static void razem(GuiGraphics g, Runnable r) { g.drawManaged(r); }
+	static void napisy(GuiGraphics g, Plotno p, net.minecraft.client.Minecraft mc) { razem(g, () -> { for (Plotno.Napis n : p.napisy) { Poza.start(g, n.x(), n.y(), n.s()); g.drawString(mc.font, n.t(), 0, 0, n.k(), n.cien()); Poza.koniec(g); } }); }
 }

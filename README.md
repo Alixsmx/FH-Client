@@ -1,6 +1,6 @@
 # FH Client
 
-Klient Minecrafta z paczką modów na FPS-y, wbudowanym Modrinthem i własnym menu w grze. Po polsku, na Windows 10 i 11. [Nasz Discord](https://discord.gg/bPH3NbqZmW)
+Klient Minecrafta z paczką modów na FPS-y, wbudowanym Modrinthem i własnym menu w grze. Po polsku, na Windows 10 i 11. [Nasz Discord](https://discord.gg/XzfYe2DfhC)
 
 **[Pobierz najnowszą wersję](https://github.com/Alixsmx/FH-Client/releases/latest)**
 

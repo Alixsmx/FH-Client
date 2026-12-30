@@ -99,7 +99,7 @@ const API = {
   zmierz: async (mc, zwykly, id) => { const p = zwykly ? await R.zwyklyProfil(mc) : id; R.testPrzyStarcie(p); doOkna('postep', null); return p; },
   obrazki: l => R.obrazki(l), paczka: (projekt, wydanie, ram) => R.paczkaZModrintha(projekt, wydanie, ram), paczkaPlik: async (f, ram) => { if (!f) { const r = await dialog.showOpenDialog(okno, { properties: ['openFile'], filters: [{ name: 'Paczka modów', extensions: ['mrpack'] }] }); if (r.canceled) return null; f = r.filePaths[0]; } if (!/\.mrpack$/i.test(f)) throw new Error('Wybierz plik .mrpack'); return R.wczytajPaczke(fs.readFileSync(f), { ram }); },
   paczkaZapisz: async id => { const r = await dialog.showSaveDialog(okno, { defaultPath: path.join(app.getPath('downloads'), R.profil(id).nazwa.replace(/[^\p{L}\p{N} _-]/gu, '').trim() + '.mrpack'), filters: [{ name: 'Paczka modów', extensions: ['mrpack'] }] }); if (r.canceled) return null; fs.writeFileSync(r.filePath, await R.zapiszPaczke(id)); shell.showItemInFolder(r.filePath); return path.basename(r.filePath); },
-  skinSzukaj: (q, s) => R.szukajSkina(q, s), skinDodaj: (o, n, sm) => { if (!/^data:image\/png;base64,[\w+/=]+$/.test(o ?? '')) throw new Error('To nie jest skin'); return SK.dodaj(Buffer.from(o.split(',')[1], 'base64'), n, sm); },
+  skinSzukaj: (q, s) => R.szukajSkina(q, s), skinObraz: h => R.skinObraz(h), skinDodaj: (o, n, sm) => { if (!/^data:image\/png;base64,[\w+/=]+$/.test(o ?? '')) throw new Error('To nie jest skin'); return SK.dodaj(Buffer.from(o.split(',')[1], 'base64'), n, sm); },
   skinPobierz: async id => { const s = SK.wez(id), f = path.join(app.getPath('downloads'), `skin-${s.nazwa.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'FH'}.png`); fs.writeFileSync(f, s.png); shell.showItemInFolder(f); await shell.openExternal('https://www.minecraft.net/pl-pl/msaprofile/mygames/editskin'); return path.basename(f); }, instaluj: (id, p, t) => R.instaluj(id, p, t), zawartosc: id => R.zawartosc(id), przelacz: (...a) => R.przelacz(...a), wyrzuc: (...a) => R.wyrzuc(...a),
   wrzuc: (id, pliki, typ) => R.wrzuc(id, pliki, typ), aktualizuj: id => R.aktualizuj(id), menu: mc => !!R.modDla(mc),
   folder: id => shell.openPath(R.folder(id)),
@@ -110,7 +110,7 @@ const API = {
   konto: () => K.publiczne() ?? R.konto(), skin: n => R.skin(n, K.publiczne()), duplikuj: id => R.duplikuj(id),
   zrzuty: async id => { const l = []; for (const f of R.zrzuty(id)) { const i = nativeImage.createFromPath(f); if (!i.isEmpty()) l.push({ nazwa: path.basename(f), obraz: 'data:image/jpeg;base64,' + i.resize({ width: 420 }).toJPEG(80).toString('base64') }); } return l; },
   zrzut: (id, n) => { const f = R.zrzuty(id).find(f => path.basename(f) === n); if (f) shell.openPath(f); },
-  dc: () => shell.openExternal('https://discord.gg/bPH3NbqZmW'), strona: () => shell.openExternal('https://www.minecraft.net/pl-pl/download'),
+  dc: () => shell.openExternal('https://discord.gg/XzfYe2DfhC'), strona: () => shell.openExternal('https://www.minecraft.net/pl-pl/download'),
 };
 ipcMain.handle('api', async (e, co, ...a) => {
   if (e.senderFrame !== okno.webContents.mainFrame || !Object.hasOwn(API, co)) return { blad: 'Niedozwolone' };

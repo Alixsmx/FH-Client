@@ -106,11 +106,24 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   const testPrzyStarcie = id => { const f = path.join(gdzie(id), 'config', 'fhclient-autotest'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, String(Date.now())); };
 
   // ── Szukanie skinów po opisie, np. „dark” ──
+  // Baza jest pełna pociętych kawałków postaci („LEG_RIGHT_2”), więc bierzemy kolejne strony, aż uzbiera się pełna strona całych skinów.
+  const SZUKANIA = new Map(), KAWALEK = /(?:^|_)(?:leg|arm|head|body|torso|chest|hand|foot)(?:_|$)/i, NA_STRONIE = 24;
+  async function dociagnij(z) {
+    const q = { size: 64, filter: z.co }; let l = null;
+    if (!z.stare) try { const d = await json(`https://api.mineskin.org/v2/skins?${new URLSearchParams(z.po ? { ...q, after: z.po } : q)}`); l = d.skins.map(s => [s.name, s.texture]); z.po = d.pagination?.next?.after ?? null; z.koniec = !z.po || !l.length; } catch { z.stare = true; }
+    if (!l) { const d = await json(`https://api.mineskin.org/get/list/${z.nr++}?${new URLSearchParams(q)}`); l = (d.skins ?? []).map(s => [s.name, s.url]); z.koniec = l.length < 64; }
+    for (const [n, t] of l) { const hash = String(t ?? '').split('/').pop(), nazwa = String(n ?? '').trim(); if (!nazwa || KAWALEK.test(nazwa) || !/^[0-9a-f]{30,64}$/.test(hash) || z.byly.has(hash)) continue; z.byly.add(hash); z.l.push({ nazwa: nazwa.slice(0, 40), hash }); }
+  }
   async function szukajSkina(co, strona = 0) {
-    const q = String(co ?? '').trim().slice(0, 40), d = await json(`https://api.mineskin.org/get/list/${Math.max(0, strona | 0)}?${new URLSearchParams({ size: 24, filter: q })}`, 600000), byl = new Set();
-    const l = (d.skins ?? []).filter(s => s.name && !/_(leg|arm|head|body)_/i.test(s.name) && !byl.has(s.url) && byl.add(s.url)).slice(0, 24);
-    const w = await Promise.all(l.map(async s => { try { const u = new URL(s.url); if (u.host !== 'textures.minecraft.net') return null; u.protocol = 'https:'; const b = Buffer.from(await (await zapytaj(u.href)).arrayBuffer()); if (b.length > 100000 || b.readUInt32BE(16) !== 64) return null; return { nazwa: String(s.name).slice(0, 40), obraz: 'data:image/png;base64,' + b.toString('base64') }; } catch { return null; } }));
-    return { lista: w.filter(Boolean), dalej: (d.skins ?? []).length >= 24 };
+    const q = String(co ?? '').trim().slice(0, 40), nr = Math.max(0, strona | 0); let z = SZUKANIA.get(q); if (!z || Date.now() - z.kiedy > 600000) { if (SZUKANIA.size > 30) SZUKANIA.clear(); SZUKANIA.set(q, z = { co: q, l: [], byly: new Set(), po: null, nr: 0, stare: false, koniec: false, kiedy: Date.now() }); }
+    const ile = (nr + 1) * NA_STRONIE; for (let i = 0; i < 6 && z.l.length <= ile && !z.koniec; i++) try { await (z.praca ??= dociagnij(z).finally(() => { z.praca = null; })); } catch (e) { if (z.l.length <= nr * NA_STRONIE) throw new Error('Baza skinów nie odpowiada. Spróbuj za chwilę.'); break; }
+    return { lista: z.l.slice(nr * NA_STRONIE, ile), dalej: z.l.length > ile || !z.koniec };
+  }
+  /** Obrazek jednego skina, z pamięci na dysku. Każdy ładuje się osobno, więc jeden wolny nie wstrzymuje reszty. */
+  async function skinObraz(hash) {
+    if (!/^[0-9a-f]{30,64}$/.test(hash)) throw new Error('Nie ma takiego skina'); const f = path.join(dom, 'skiny-podglad', hash + '.png'); let b; try { b = fs.readFileSync(f); } catch {}
+    for (let i = 0; !b && i < 2; i++) try { b = Buffer.from(await (await zapytaj('https://textures.minecraft.net/texture/' + hash, { czas: 9000 })).arrayBuffer()); } catch (e) { if (i) throw e; }
+    if (b.length > 100000 || b.length < 24 || b.readUInt32BE(16) !== 64) throw new Error('To nie jest skin'); if (!fs.existsSync(f)) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, b); } return 'data:image/png;base64,' + b.toString('base64');
   }
 
   // Dokłada mody, których profil jeszcze nie dostał. Usuniętych przez gracza nie przywraca, a nowe z aktualizacji FH Client trafią też do starych profili.
@@ -436,6 +449,6 @@ function rdzen({ dom, minecraft, mody, wersja = '0', pobierz = fetch, postep = (
   /** Wszystko poza samą grą, gdy uruchamia ją nasz silnik. */
   async function przedStartem(id) { const p = profil(id); const naprawione = await uzupelnij(id), uwagi = [...naprawione, ...p.fabric ? await pogodz(id) : []]; postep(null); const menu = await wgrajMod(p); zmien(id, { grany: Date.now() }); return { ...profil(id), menu, uwagi }; }
 
-  return { obrazki, rozpoznaj, wczytajPaczke, paczkaZModrintha, zapiszPaczke, opisProjektu, numer, instalujWiele, statystyki, testy, ranking, zwyklyProfil, testPrzyStarcie, szukajSkina, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
+  return { obrazki, rozpoznaj, wczytajPaczke, paczkaZModrintha, zapiszPaczke, opisProjektu, numer, instalujWiele, statystyki, testy, ranking, zwyklyProfil, testPrzyStarcie, szukajSkina, skinObraz, skala, napraw, MODY, planWejscia, wejdz, wraca, maks, zapomnij, przedStartem, turbo, modDo, wgrajMod: id => wgrajMod(profil(id)), profil, hud, zapiszHud, konto, skin, duplikuj, zrzuty, wersje, profile, utworz, usun, zmien, szukaj, instaluj, zawartosc, przelacz, wyrzuc, wrzuc, aktualizuj, przygotuj, modDla, folder: id => (profil(id), gdzie(id)) };
 }
 module.exports = { rdzen, bezpieczna, PACZKA_FPS, PACZKI };

@@ -62,11 +62,19 @@ public final class FHClient implements ClientModInitializer {
 
 	/** Menu pauzy: przyciski gry przechodzą na lewo, pod nimi są skróty FH Client, a po prawej stoi postać gracza. Inne mody zachowują swoje przyciski. */
 	private static void dodajPrzycisk(Minecraft mc, Screen e) {
+		GLOWKI.clear();
 		var l = Screens.getButtons(e); int x = 9999, y = 9999, p = 0, d = 0; for (AbstractWidget b : l) if (b instanceof Button && b.visible) { x = Math.min(x, b.getX()); y = Math.min(y, b.getY()); p = Math.max(p, b.getX() + b.getWidth()); d = Math.max(d, b.getY() + b.getHeight()); }
 		boolean duzo = Ustawienia.u.naszeMenu && e.width >= 400 && p - x < 300; int wys = d - y + 2 * 24 + 6;
 		if (duzo && wys + 56 < e.height) { int dx = Math.max(16, e.width / 14) - x, dy = Math.max(48, (e.height - wys) / 2 + 14) - y; for (AbstractWidget b : l) { if (b instanceof Button) { b.setX(b.getX() + dx); b.setY(b.getY() + dy); } else b.visible = false; } x += dx; d += dy; p += dx; }
 		else { if (d + 24 < e.height) l.add(przycisk(mc, e, "FH Client", e.width / 2 - 102, d + 4, 204, () -> new Menu(e))); else l.add(przycisk(mc, e, "FH Client", 4, 4, 80, () -> new Menu(e))); return; }
-		int w = (p - x - 4) / 2; l.add(przycisk(mc, e, "FH Client", x, d + 10, w, () -> new Menu(e))); l.add(przycisk(mc, e, Ustawienia.t("Mapa i punkty", "Map and points"), x + w + 4, d + 10, p - x - w - 4, () -> new MapaOkno(e))); l.add(przycisk(mc, e, Ustawienia.t("Shadery", "Shaders"), x, d + 34, w, () -> new Shadery(e))); l.add(przycisk(mc, e, Ustawienia.t("Układ HUD-u", "Arrange HUD"), x + w + 4, d + 34, p - x - w - 4, () -> new EdytorHud(e)));
+		int w = (p - x - 4) / 2; l.add(przycisk(mc, e, "FH Client", x, d + 10, w, () -> new Menu(e))); l.add(przycisk(mc, e, Ustawienia.t("Mapa i punkty", "Map and points"), x + w + 4, d + 10, p - x - w - 4, () -> new MapaOkno(e))); l.add(przycisk(mc, e, Ustawienia.t("Shadery", "Shaders"), x, d + 34, w, () -> new Shadery(e))); l.add(przycisk(mc, e, Ustawienia.t("Układ HUD-u", "Arrange HUD"), x + w + 4, d + 34, p - x - w - 4, () -> new EdytorHud(e))); if (mc.player != null && mc.getWindow().getWidth() / Rys.piksele(mc) >= 760) szybkieSkiny(mc, e, l);
+	}
+	/** Pod postacią w menu pauzy: głowy ostatnich skinów z szafy i przycisk do całej szafy z wyszukiwarką. */
+	record Glowka(Button b, Skiny.Skin s) { } static final java.util.List<Glowka> GLOWKI = new java.util.ArrayList<>(); static Button zmianaSkina;
+	private static void szybkieSkiny(Minecraft mc, Screen e, java.util.List<AbstractWidget> l) {
+		float q = Rys.piksele(mc) / (float) mc.getWindow().getGuiScale(); int sz = Math.round(250 * q), x = e.width - Math.round(310 * q), y = e.height - 26, n = Math.min(4, Math.min((sz - 76) / 23, Skiny.szafa().size())), w = sz - n * 23;
+		zmianaSkina = przycisk(mc, e, Ustawienia.t("Zmień skin", "Change skin"), x, y, w, () -> new SkinOkno(e)); l.add(zmianaSkina);
+		for (int i = 0; i < n; i++) { Skiny.Skin s = Skiny.szafa().get(i); Button b = Button.builder(Component.literal(""), k -> { k.active = false; Skiny.zaloz(mc, s, (ok, t) -> { k.active = true; if (ok) zmianaSkina.setMessage(Component.literal(Ustawienia.t("Założony", "Applied"))); else if (mc.screen == e) { SkinOkno o = new SkinOkno(e); mc.setScreen(o); o.dymek(t); } }); }).bounds(x + w + 3 + i * 23, y, 20, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(s.nazwa))).build(); l.add(b); GLOWKI.add(new Glowka(b, s)); }
 	}
 	private static Button przycisk(Minecraft mc, Screen e, String n, int x, int y, int w, java.util.function.Supplier<Screen> s) { return Button.builder(Component.literal(n), b -> mc.setScreen(s.get())).bounds(x, y, w, 20).build(); }
 
@@ -110,7 +118,7 @@ public final class FHClient implements ClientModInitializer {
 		Punkty.rysuj(g, mc);
 		if (mc.getDebugOverlay().showDebugScreen()) return;
 		long teraz = System.nanoTime(); int w = g.guiWidth(), h = g.guiHeight();
-		if (teraz - zlozony > 16_000_000L || w != szer || h != wys) { zlozony = teraz; szer = w; wys = h; HUD = new Plotno(); OSOBNO.clear(); for (Modul m : Moduly.WSZYSTKIE) if (m.u().wl) { m.zloz(HUD, g, mc, false); if (m.osobno()) OSOBNO.add(m); } }
+		if (teraz - zlozony > 33_000_000L || w != szer || h != wys) { zlozony = teraz; szer = w; wys = h; HUD = new Plotno(); OSOBNO.clear(); for (Modul m : Moduly.WSZYSTKIE) if (m.u().wl) { m.zloz(HUD, g, mc, false); if (m.osobno()) OSOBNO.add(m); } }
 		boolean buja = u.bujanie > 0; if (buja) { kolysz(mc, u.bujanie); Poza.start(g, bujX, bujY, 1); } HUD.rysuj(g, mc); for (Modul m : OSOBNO) if (m.widac(mc) > .5f) m.rysuj(g, mc, false); if (buja) Poza.koniec(g);
 		if (u.plynnyPasek) Skala.pasek(g, mc, slot(mc));
 		if (!mc.options.getCameraType().isFirstPerson()) return;

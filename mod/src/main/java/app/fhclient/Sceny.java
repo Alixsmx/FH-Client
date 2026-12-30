@@ -81,7 +81,7 @@ final class Sceny {
 		if (faza < 0) return; tik++;
 		if (faza == 0) { if (mc.player == null || mc.screen != null) { if (tik > 3000) przerwij(mc); return; } faza = 1; tik = 0; polecenia(mc, "gamemode creative @a", "time set 5000", "weather clear 1000000", "spreadplayers 214 524 0 1 false @a"); return; }
 		if (mc.player == null || mc.level == null) { koniec(null, mc); return; }
-		if (faza == 1) { patrz(mc, 0); if (wlasny && tik == 40) polecenia(mc, "spreadplayers 214 524 0 1 false @a", "gamerule doMobLoot false", "gamerule mob_drops false"); if (wlasny && tik == 70) ziemia = mc.player.getBlockY(); if (!gotowy(mc)) return; faza = 2; tik = 0; od = 0; if (!wlasny) { scena(mc, 0); ustaw(mc, false); } }
+		if (faza == 1) { patrz(mc, 0); if (wlasny && tik == 40) polecenia(mc, "spreadplayers 214 524 0 1 false @a", "gamerule doMobLoot false", "gamerule mob_drops false"); if (wlasny && tik == CZEKAJ / 2) { int px = mc.player.getBlockX(), py = mc.player.getBlockY(), pz = mc.player.getBlockZ(); polecenia(mc, String.format("fill %d %d %d %d %d %d air", px - 2, py, pz - 2, px + 2, py + 2, pz + 2)); } if (!gotowy(mc)) return; ziemia = mc.player.getBlockY(); faza = 2; tik = 0; od = 0; if (!wlasny) { scena(mc, 0); ustaw(mc, false); } }
 		if (faza == 2) { ludzie(mc); if (krok / (RUNDY * 2) == 4) czasteczki(mc); }
 	}
 	private static int ziemia;
@@ -136,7 +136,7 @@ final class Sceny {
 
 	/** Pasek składamy 4 razy na sekundę, a co klatkę tylko wysyłamy gotowy, tak jak HUD. Rysowany od nowa co klatkę sam zjadałby FPS-y, które mierzymy. */
 	private static Plotno obraz = new Plotno(); private static long zlozony;
-	static void pasek(GuiGraphics g, Minecraft mc) { if (faza < 1) return; long n = System.nanoTime(); if (n - zlozony > 250_000_000L) { zlozony = n; Rys r = Rys.start(g, mc); r.koniec(); obraz = new Plotno(); obraz.miejsce(0, 0, (float) (r.p / mc.getWindow().getGuiScale())); zloz(obraz, r); } obraz.rysuj(g, mc); }
+	static void pasek(GuiGraphics g, Minecraft mc) { if (faza < 1) return; long n = System.nanoTime(); if (n - zlozony > 250_000_000L) { zlozony = n; Rys r = Rys.start(g, mc); r.koniec(); obraz = new Plotno(); obraz.miejsce(0, 0, r.p / (float) mc.getWindow().getGuiScale()); zloz(obraz, r); } obraz.rysuj(g, mc); }
 	private static void prost(Plotno o, int x, int y, int sz, int wy, int n, int k) { for (int i = 0; i < n; i++) { int q = (n - i) * 2; o.fill(x + q, y + i * 2, x + sz - q, y + i * 2 + 2, k); o.fill(x + q, y + wy - i * 2 - 2, x + sz - q, y + wy - i * 2, k); } o.fill(x, y + n * 2, x + sz, y + wy - n * 2, k); }
 	private static void napis(Plotno o, Rys r, String s, String c, int x, int y, int k) { o.napis(Rys.t(s, c, r.p).getVisualOrderText(), x, y, k, false); }
 	private static void zloz(Plotno o, Rys r) {

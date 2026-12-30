@@ -14,4 +14,5 @@ final class Warstwa {
 		});
 	}
 	static void razem(GuiGraphics g, Runnable r) { r.run(); }
+	static void napisy(GuiGraphics g, Plotno p, net.minecraft.client.Minecraft mc) { razem(g, () -> { for (Plotno.Napis n : p.napisy) { Poza.start(g, n.x(), n.y(), n.s()); g.drawString(mc.font, n.t(), 0, 0, n.k(), n.cien()); Poza.koniec(g); } }); }
 }

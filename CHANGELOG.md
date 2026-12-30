@@ -5,6 +5,11 @@
 - obok średniej widać, ile pokazałby licznik „FPS max” z HUD-u, więc łatwo porównasz test ze swoim światem
 - pomiar rusza dopiero, gdy świat w całości się wczyta, a pasek testu już nie zabiera FPS-ów
 - w rankingu liczy się zwykły świat z 12 chunkami, taki sam dla każdego gracza
+- nowe okno skinów w grze: szafa wspólna z launcherem, wyszukiwarka i wklejanie własnego skina (obrazek, plik, link albo nick)
+- w menu Escape pod postacią są ostatnie skiny i przycisk Zmień skin. Nowy skin widzisz na sobie od razu
+- szukanie skinów w launcherze pokazuje całe postacie, a obrazki ładują się osobno i nie czekają na siebie
+- lżejszy HUD: napisy są układane raz, a nie w każdej klatce
+- nowy adres serwera Discord
 
 Pobierz **FHClient-Setup-2.1.2.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
 

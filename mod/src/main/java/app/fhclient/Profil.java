@@ -13,7 +13,10 @@ final class Profil extends Okno {
 
 	/** Postać z przodu złożona ze skina. s: ile jednostek ma jeden piksel skina. */
 	static void postac(Rys r, net.minecraft.client.Minecraft mc, int x, int y, int s) {
-		Obraz o = Glowa.tekstura(mc); int rk = Glowa.smukly(mc) ? 3 : 4; int[][] c = {{4, 0, 8, 8, 8, 8, 40, 8}, {4, 8, 8, 12, 20, 20, 20, 36}, {4 - rk, 8, rk, 12, 44, 20, 44, 36}, {12, 8, rk, 12, 36, 52, 52, 52}, {4, 20, 4, 12, 4, 20, 4, 36}, {8, 20, 4, 12, 20, 52, 4, 52}};
+		postac(r, Glowa.tekstura(mc), Glowa.smukly(mc), x, y, s);
+	}
+	static void postac(Rys r, Obraz o, boolean smukly, int x, int y, int s) {
+		int rk = smukly ? 3 : 4; int[][] c = {{4, 0, 8, 8, 8, 8, 40, 8}, {4, 8, 8, 12, 20, 20, 20, 36}, {4 - rk, 8, rk, 12, 44, 20, 44, 36}, {12, 8, rk, 12, 36, 52, 52, 52}, {4, 20, 4, 12, 4, 20, 4, 36}, {8, 20, 4, 12, 20, 52, 4, 52}};
 		for (int[] k : c) for (int i = 4; i < 8; i += 2) o.rysuj(r.g, x + k[0] * s, y + k[1] * s, k[i] * s, k[i + 1] * s, k[2] * s, k[3] * s, 64 * s, 64 * s, -1);
 	}
 	private void kafel(String ikona, String wartosc, String nazwa, int x, int y, int w) { r.ramka(x, y, w, 56, 8, KARTA, RAMKA); r.prost(x + 10, y + 11, 34, 34, 9, 0xFF2A2A30); r.ikona(ikona, x + 27, y + 28, BIALY); r.gruby(r.utnij(wartosc, w - 62, true), x + 54, y + 21, BIALY); r.tekst(r.utnij(nazwa, w - 62, false), x + 54, y + 37, CICHY); }
@@ -22,6 +25,7 @@ final class Profil extends Okno {
 	@Override void rysuj() {
 		int lw = 190; r.ramka(tx, ty, lw, th, 12, 0xFF141417, RAMKA); for (int i = 0; i < 5; i++) r.g.fill(tx + 20 + i * 12, ty + th - 66 - i * 5, tx + lw - 20 - i * 12, ty + th - 61 - i * 5, 0x0AFFFFFF);
 		r.prost(tx + 34, ty + th - 62, lw - 68, 6, 3, 0xFF2E2E34); int s = Math.max(4, (th - 100) / 32); postac(r, minecraft, tx + lw / 2 - 8 * s, ty + th - 62 - 32 * s, s); String n = r.utnij(minecraft.getUser().getName(), lw - 20, true); r.gruby(n, tx + (lw - r.szerG(n)) / 2, ty + th - 38, BIALY); String q = "FH Client " + FHClient.wersja(); r.tekst(q, tx + (lw - r.szer(q)) / 2, ty + th - 21, CICHY);
+		guzik(Ikony.T_SHIRT, t("Zmień skin", "Change skin"), tx + 12, ty + 8, lw - 24, 26, false, () -> minecraft.setScreen(new SkinOkno(this)));
 		int x0 = tx + lw + 14, w0 = tw - lw - 14, k3 = (w0 - 16) / 3, y0 = ty; r.gruby(t("Czas w FH Client", "Time in FH Client"), x0, y0 + 6, BIALY); y0 += 20;
 		kafel(Ikony.CLOCK, Czas.opis(Czas.razem()), t("Razem", "Total"), x0, y0, k3); kafel(Ikony.SUN, Czas.opis(Czas.dzis()), t("Dzisiaj", "Today"), x0 + k3 + 8, y0, k3); kafel(Ikony.ROCKET_LAUNCH, "" + Czas.d.starty, t("Uruchomienia", "Launches"), x0 + 2 * (k3 + 8), y0, k3); y0 += 66;
 		// Ostatnie dwa tygodnie, dzień po dniu.
