@@ -1,3 +1,14 @@
+## 2.2.1
+
+- shadery znowu wyglądają dobrze. Na Minecrafcie 1.21 - 1.21.4 świat robił się biały, bo klient pomijał krok, którego shadery potrzebują. Teraz przy włączonym shaderze klient niczego nie pomija
+- test FPS jest taki sam dla każdego: Minecraft 1.21.4, 8 chunków, 1920 x 1080 i sama paczka FPS, niezależnie od Twoich modów i ustawień
+- nie masz tej wersji? „Zrób test” sam tworzy profil Test FPS i wszystko pobiera
+- test trwa około 3 minut zamiast 4
+- ranking zaczyna się od nowa, bo wyników z 12 chunków nie da się porównać z nowymi. Pokazuje też najsłabszy 1% klatek, czyli czy gra przycina
+- gra włącza się też wtedy, gdy dodany mod potrzebuje moda, który był uśpiony
+
+Pobierz **FHClient-Setup-2.2.1.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 2.2.0
 
 - dużo więcej FPS: klient nie robi już w każdej klatce rzeczy, które między klatkami się nie zmieniają. Dotyczy to HUD-u, szukania widocznych chunków, mgły, nieba, postaci i obrysu bloku
