@@ -38,7 +38,7 @@ public final class FHClient implements ClientModInitializer {
 		edytor = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.hud", GLFW.GLFW_KEY_H));
 
 		mapa = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.mapa", GLFW.GLFW_KEY_N)); punkt = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.punkt", GLFW.GLFW_KEY_B)); shadery = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.shadery", GLFW.GLFW_KEY_O));
-		stoper = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.stoper", GLFW.GLFW_KEY_UNKNOWN)); Nowe.klawisz = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zaznacz", GLFW.GLFW_KEY_V));
+		stoper = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.stoper", GLFW.GLFW_KEY_UNKNOWN)); Nowe.klawisz = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zaznacz", GLFW.GLFW_KEY_Y));
 
 		ClientTickEvents.END_CLIENT_TICK.register(FHClient::tick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Ustawienia.zapisz(); Czas.zapisz(); Mapa.koniec(); });

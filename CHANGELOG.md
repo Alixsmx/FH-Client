@@ -1,3 +1,10 @@
+## 2.0.1
+
+- ważne przedmioty zaznaczasz teraz klawiszem Y, bo V zajmują inne mody, np. czat głosowy
+- test FPS włączony z launchera czeka, aż skończy się animacja startu
+
+Pobierz **FHClient-Setup-2.0.1.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 2.0.0
 
 - nowe ładowanie gry: logo FH wypełnia się falą, a potem ekran rozcina się po skosie i odsłania menu

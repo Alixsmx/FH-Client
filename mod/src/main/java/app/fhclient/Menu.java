@@ -74,7 +74,7 @@ final class Menu extends Ekran {
 				wl(t("Podświetlaj nowe przedmioty", "Highlight new items"), () -> u.noweRzeczy, b -> u.noweRzeczy = b); akcja(Ikony.TRASH, t("Odznacz przedmioty", "Unmark all items"), 2, () -> u.zaznaczone.clear());
 				wl(t("Pokazuj moje punkty", "Show my points"), () -> u.punkty, b -> u.punkty = b); wl(t("Punkt w miejscu śmierci", "Point where I die"), () -> u.punktSmierci, b -> u.punktSmierci = b);
 				wl(t("Zapisuj mapę okolicy", "Record the map"), () -> u.mapa, b -> u.mapa = b); suwak(t("Zbliżenie minimapy", "Minimap zoom"), 1, 4, "x", () -> u.mapaZoom, v -> u.mapaZoom = v); pola.get(pola.size() - 2).h = 50;
-				info(t("Duża mapa", "Full map"), () -> "N"); info(t("Nowy punkt", "New point"), () -> "B"); info(t("Shadery", "Shaders"), () -> "O"); info(t("Zaznacz przedmiot w ekwipunku", "Mark item in inventory"), () -> "V");
+				info(t("Duża mapa", "Full map"), () -> "N"); info(t("Nowy punkt", "New point"), () -> "B"); info(t("Shadery", "Shaders"), () -> "O"); info(t("Zaznacz przedmiot w ekwipunku", "Mark item in inventory"), () -> "Y");
 				info(t("Menu", "Menu"), () -> t("prawy Shift", "right Shift")); info(t("Układanie HUD-u", "Arrange HUD"), () -> "H"); info(t("Przybliżenie", "Zoom"), () -> "C");
 			}
 			case 4 -> {

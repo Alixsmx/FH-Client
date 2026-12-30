@@ -15,9 +15,10 @@ for f in kl:
     except OSError: continue
     if i.size != (1920, 1080): i = i.resize((1920, 1080))
     d = ImageDraw.Draw(i, 'RGBA')
-    if n in K: x, y = K[n]; d.polygon([(x + a, y + b) for a, b in strz], fill=(255, 255, 255, 255), outline=(0, 0, 0, 255), width=2)
+    start = len(R) > 1 and R[0][1] == 'Start gry' and n < R[1][0]
+    if n in K and not start: x, y = K[n]; d.polygon([(x + a, y + b) for a, b in strz], fill=(255, 255, 255, 255), outline=(0, 0, 0, 255), width=2)
     r = [q for q in R if q[0] <= n < q[0] + 75]
-    if r:
+    if r and not start:
         t = n - r[-1][0]; a = max(0, min(1, t / 8, (75 - t) / 10)); s = r[-1][1]; w = d.textlength(s, font=F); y = 1080 - 116 - int((1 - a) * -14); d.rectangle((960 - w / 2 - 30, y, 960 + w / 2 + 30, y + 74), fill=(8, 8, 10, int(225 * a))); d.text((960, y + 38), s, font=F, fill=(255, 255, 255, int(255 * a)), anchor='mm')
     P.stdin.write(i.tobytes())
 P.stdin.close(); sys.exit(P.wait())
