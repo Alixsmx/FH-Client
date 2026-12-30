@@ -15,7 +15,7 @@ public final class HudPamiec {
 
 	/** true: w tej klatce HUD-u nie trzeba składać. */
 	public static boolean powtorz() {
-		Minecraft mc = Minecraft.getInstance(); boolean moze = mc.level != null && mc.player != null && mc.screen == null && mc.getOverlay() == null && FHClient.spokojny(mc) && !Punkty.naEkranie(mc); int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight(); double s = mc.getWindow().getGuiScale(); long t = System.nanoTime();
+		Minecraft mc = Minecraft.getInstance(); boolean moze = !Teren.shader() && mc.level != null && mc.player != null && mc.screen == null && mc.getOverlay() == null && FHClient.spokojny(mc) && !Punkty.naEkranie(mc); int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight(); double s = mc.getWindow().getGuiScale(); long t = System.nanoTime();
 		int o = moze ? FHClient.odcisk(mc) : 0; powtorka = moze && !GOTOWE.isEmpty() && t - kiedy < CO && o == odcisk && w == szer && h == wys && s == skala; if (powtorka) return true; GOTOWE.clear(); nowe = moze; kiedy = t; odcisk = o; szer = w; wys = h; skala = s; return false;
 	}
 	/** Gotowe kształty, gdy ta klatka je powtarza. */

@@ -27,7 +27,7 @@ public final class HudPamiec {
 
 	/** Przy małej liczbie FPS odświeżanie wypadałoby w każdej klatce i nic by nie dało. */
 	private static boolean mozna(Minecraft mc) {
-		long t = System.nanoTime(); srednia += (Math.min(1e8, t - klatka) - srednia) * .02; klatka = t; wlaczony = srednia < (wlaczony ? 4.5e6 : 3.5e6) || CO > 100_000_000; return wlaczony && mc.level != null && mc.player != null && FHClient.spokojny(mc);
+		long t = System.nanoTime(); srednia += (Math.min(1e8, t - klatka) - srednia) * .02; klatka = t; wlaczony = srednia < (wlaczony ? 4.5e6 : 3.5e6) || CO > 100_000_000; return wlaczony && !Teren.shader() && mc.level != null && mc.player != null && FHClient.spokojny(mc);
 	}
 	public static void rysuj(Gui gui, GuiGraphics g, DeltaTracker d, Operation<Void> o) {
 		Minecraft mc = Minecraft.getInstance(); if (!mozna(mc)) { jest = false; o.call(gui, g, d); return; }

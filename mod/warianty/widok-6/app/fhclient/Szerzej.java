@@ -8,7 +8,7 @@ import org.joml.Vector3d;
 
 /** To samo pole widzenia, szersze o kilka stopni z każdej strony. Kawałek świata tuż za krawędzią ekranu jest już gotowy, gdy gracz się obróci. */
 public record Szerzej(Frustum f, float kat) implements Frustum {
-	public static Viewport zrob(Viewport v) { CameraTransform t = v.getTransform(); Teren.szeroko(); return new Viewport(new Szerzej(((WidokMixin) (Object) v).fhclient$pole(), Teren.zapas), new Vector3d(t.x, t.y, t.z)); }
+	public static Viewport zrob(Viewport v) { if (Teren.shader()) return v; CameraTransform t = v.getTransform(); Teren.szeroko(); return new Viewport(new Szerzej(((WidokMixin) (Object) v).fhclient$pole(), Teren.zapas), new Vector3d(t.x, t.y, t.z)); }
 	private float zapas(float x, float y, float z) { return (float) Math.sqrt(x * x + y * y + z * z) * kat + Teren.KROK; }
 	@Override public boolean testAab(float a, float b, float c, float d, float e, float g) { float m = zapas((a + d) / 2, (b + e) / 2, (c + g) / 2); return f.testAab(a - m, b - m, c - m, d + m, e + m, g + m); }
 }

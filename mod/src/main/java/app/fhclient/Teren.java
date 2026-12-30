@@ -13,13 +13,13 @@ import org.joml.Matrix4f;
  */
 public final class Teren {
 	/** Ile stopni dalej na boki szukamy i po jakim obrocie szukamy od nowa. Im szybciej gracz się obraca, tym większy zapas. Stojąc w miejscu rysujemy prawie tylko to, co na ekranie. */
-	static float zapas = .02f; private static float prog = .5f, pa, pb; private static long klatka, dlugosc = 5_000_000; static void klatka() { long t = System.nanoTime(); dlugosc = Math.max(100_000, Math.min(50_000_000, t - klatka)); klatka = t; }
+	static float zapas = .02f; private static float prog = .5f, pa, pb; private static long klatka, dlugosc = 5_000_000; static void klatka() { shader(Shadery.jest() && Shadery.uzywane()); long t = System.nanoTime(); dlugosc = Math.max(100_000, Math.min(50_000_000, t - klatka)); klatka = t; }
 	/** Zapas na krok gracza, w blokach. */
 	static final float KROK = .4f;
 	private static final boolean NVIDIUM = FabricLoader.getInstance().isModLoaded("nvidium");
-	private static long kiedy, koszt = 40_000; private static float obrot, pochyl; private static final Matrix4f OBRAZ = new Matrix4f(); private static Vec3 miejsce = Vec3.ZERO; private static boolean zaraz = true, szeroko, tyk = true, shader; private static int nr;
+	private static long kiedy, koszt = 40_000; private static float obrot, pochyl; private static final Matrix4f OBRAZ = new Matrix4f(); private static Vec3 miejsce = Vec3.ZERO; private static boolean zaraz = true, szeroko, tyk = true, shader;
 
-	static void tick() { tyk = true; if (nr++ % 5 == 0) shader = Shadery.jest() && Shadery.uzywane(); }
+	static void tick() { tyk = true; }
 	/** Coś musi być widać od razu: usunięty kawałek świata albo blok postawiony przez gracza. */
 	public static void zaraz() { zaraz = true; }
 	/** Ruchome tekstury gra przesuwa raz na tick, więc raz na tick wystarczy sprawdzić, które widać. */
@@ -37,8 +37,10 @@ public final class Teren {
 	private static boolean takiSam(Matrix4f m) { return Math.abs(m.m00() - OBRAZ.m00()) + Math.abs(m.m01() - OBRAZ.m01()) + Math.abs(m.m10() - OBRAZ.m10()) + Math.abs(m.m11() - OBRAZ.m11()) + Math.abs(m.m20() - OBRAZ.m20()) + Math.abs(m.m21() - OBRAZ.m21()) < .015f; }
 	/** Trwa rysowanie świata: między kawałkami nie odpinamy tego, co zaraz znowu podepniemy. */
 	public static boolean petla;
+	/** Przy shaderach wszystkie nasze skróty są wyłączone: shader sam ustawia kartę graficzną i liczy na to, że gra zostawi ją dokładnie taką, jak zwykle. Sprawdzamy to na początku każdej klatki. */
 	static boolean shader() { return shader; }
 	public static boolean shaderAktywny() { return shader; }
+	public static void shader(boolean s) { if (s != shader) { shader = s; zaraz = true; PamiecGl.zapomnij(); } }
 	private static long sprzatano;
 	public static boolean sprzatanie() { long t = System.nanoTime(); if (t - sprzatano < 10_000_000) return false; sprzatano = t; return true; }
 }

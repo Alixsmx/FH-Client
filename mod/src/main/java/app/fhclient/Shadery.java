@@ -17,7 +17,7 @@ final class Shadery extends Okno {
 	private List<String> l = new ArrayList<>(); private long sprawdzono; private String blad = "";
 	Shadery(Screen wroc) { super(wroc, t("Shadery", "Shaders"), Ikony.SPARKLE); maksW = 620; maksH = 420; odswiez(); spiacy = !jest() && spi(); }
 
-	static boolean jest() { return FabricLoader.getInstance().isModLoaded("iris"); }
+	private static final boolean JEST = FabricLoader.getInstance().isModLoaded("iris"); static boolean jest() { return JEST; }
 	/** Launcher usypia Iris, dopóki nie ma żadnego shadera, bo bez niego tylko zabiera FPS-y. */
 	private static boolean spi() { try (DirectoryStream<Path> s = Files.newDirectoryStream(Modrinth.GRA.resolve("mods"), "iris*.disabled")) { return s.iterator().hasNext(); } catch (IOException e) { return false; } }
 	private boolean spiacy; private String naPotem = "";
@@ -28,9 +28,9 @@ final class Shadery extends Okno {
 	private static Object iris(String m, Object... a) throws ReflectiveOperationException { return Class.forName("net.irisshaders.iris.Iris").getMethod(m).invoke(null, a); }
 	private static Object konf() throws ReflectiveOperationException { return iris("getIrisConfig"); }
 	static boolean wlaczone() { try { return (boolean) konf().getClass().getMethod("areShadersEnabled").invoke(konf()); } catch (ReflectiveOperationException e) { return false; } }
-	private static Object api; private static java.lang.reflect.Method wUzyciu;
-	/** Czy w tej chwili obraz rysuje shader. */
-	static boolean uzywane() { try { if (wUzyciu == null) { Class<?> k = Class.forName("net.irisshaders.iris.api.v0.IrisApi"); api = k.getMethod("getInstance").invoke(null); wUzyciu = k.getMethod("isShaderPackInUse"); } return (boolean) wUzyciu.invoke(api); } catch (ReflectiveOperationException e) { return true; } }
+	private static java.lang.reflect.Method paczka;
+	/** Czy shader jest wczytany i włączony. Wiemy to, zanim Iris zacznie nim rysować. */
+	static boolean uzywane() { try { if (paczka == null) paczka = Class.forName("net.irisshaders.iris.Iris").getMethod("getCurrentPack"); return ((Optional<?>) paczka.invoke(null)).isPresent(); } catch (ReflectiveOperationException | RuntimeException e) { return true; } }
 	static String obecny() { try { return ((Optional<?>) konf().getClass().getMethod("getShaderPackName").invoke(konf())).map(Object::toString).orElse(""); } catch (ReflectiveOperationException e) { return ""; } }
 	/** nazwa null: bez zmiany paczki. */
 	static void ustaw(String nazwa, boolean wl) throws ReflectiveOperationException { Object k = konf(); if (nazwa != null) k.getClass().getMethod("setShaderPackName", String.class).invoke(k, nazwa); k.getClass().getMethod("setShadersEnabled", boolean.class).invoke(k, wl); k.getClass().getMethod("save").invoke(k); iris("reload"); }
