@@ -95,6 +95,9 @@ jobs:
           "gotowe/FHClient-Setup-$V.exe" //S; P="$(cygpath "$LOCALAPPDATA")/Programs/fhclient/FH Client.exe"
           for i in $(seq 60); do [ -f "$P" ] && break; sleep 1; done; sleep 5; taskkill //F //IM "FH Client.exe" || true
           node test/calosc.js "$(cygpath -w "$P")"
+      - name: Klipy
+        timeout-minutes: 4
+        run: npx electron --disable-gpu test/klipy.js 2>&1 | grep -v ERROR; exit ${PIPESTATUS[0]}
       - name: Zrzuty
         if: always() && github.ref == 'refs/heads/test'
         run: |

@@ -1,3 +1,10 @@
+## 2.3.0
+
+- Klipy: jeden klawisz zapisuje ostatnie sekundy gry. Sam wybierasz klawisz, długość od 15 sekund do 2 minut, jakość i dźwięk. Włączysz je w launcherze na stronie Klipy
+- Więcej FPS, najbardziej w stadach mobów i w tłumie graczy
+- Jakość shadera jednym kliknięciem: niska, średnia albo wysoka, z podpowiedzią dla Twojej karty
+- Zgłaszanie błędów z launchera: opis i oczyszczony log trafiają prosto do twórcy, a przed wysłaniem widzisz, co wysyłasz
+
 ## 2.2.1
 
 - shadery znowu wyglądają dobrze. Na Minecrafcie 1.21 - 1.21.4 świat robił się biały, bo klient pomijał krok, którego shadery potrzebują. Teraz przy włączonym shaderze klient niczego nie pomija

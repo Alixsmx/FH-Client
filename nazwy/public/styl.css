@@ -1,0 +1,71 @@
+@font-face{font-family:Piksel;src:url(f/jersey-latin.woff2);font-display:swap}
+@font-face{font-family:Piksel;src:url(f/jersey-latin-ext.woff2);font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:Onest;src:url(f/onest-latin.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:Onest;src:url(f/onest-latin-ext.woff2);font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+:root{--tlo:#121213;--karta:#1b1b1e;--linia:#3a3a41;--cichy:#b4b4bc;--bok:clamp(20px,5vw,72px);--odstep:clamp(88px,13vw,176px);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px;background:#060606;-webkit-text-size-adjust:100%}
+body{color:#fff;font:450 17px/1.6 Onest,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Piksel,system-ui,sans-serif;font-weight:400;font-synthesis:none;text-wrap:balance;line-height:1}
+h2{font-size:clamp(42px,5.4vw,76px);line-height:.95}h3{font-size:clamp(30px,2.6vw,38px)}
+p{color:var(--cichy);max-width:58ch;text-wrap:pretty}a{color:#fff;text-underline-offset:4px}img{display:block;max-width:100%;height:auto}ol,dl,dd{padding:0;list-style:none}
+:focus-visible{outline:3px solid #fff;outline-offset:4px}::selection{background:#fff;color:#000}
+.pomin{position:fixed;left:16px;top:-80px;z-index:20;background:#fff;color:#000;padding:12px 18px}.pomin:focus{top:16px}.ukryte{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Ramka z cieni daje ścięte rogi, tak jak w kliencie */
+.okno,.suwak,.tasma img,.scena img,.y{box-shadow:0 -3px 0 var(--linia),0 3px 0 var(--linia),-3px 0 0 var(--linia),3px 0 0 var(--linia)}
+.guzik{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:68px;padding:0 32px 4px;margin:4px;background:#fff;color:#000;font:38px/1 Piksel,system-ui,sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 -4px 0 #000,0 4px 0 #000,-4px 0 0 #000,4px 0 0 #000,inset 0 -7px 0 #0000003d;transition:background .12s}
+.guzik svg{width:28px;height:28px;fill:currentColor}.guzik:hover{background:#d9d9de}.guzik:active{box-shadow:0 -4px 0 #000,0 4px 0 #000,-4px 0 0 #000,4px 0 0 #000,inset 0 7px 0 #0000003d;padding:4px 32px 0}.guzik.maly{min-height:44px;font-size:26px;padding:0 18px 3px;box-shadow:inset 0 -4px 0 #0000003d}
+
+header{position:fixed;inset:0 0 auto;z-index:10;display:flex;align-items:center;gap:28px;padding:10px max(var(--bok),calc(50vw - 660px + var(--bok)));transition:background .25s}header.pelny{background:#0b0b0cf2}
+.znak{display:flex;align-items:center;gap:10px;margin-right:auto;font:34px/44px Piksel;text-decoration:none;white-space:nowrap}.znak svg{height:28px;fill:#fff}
+header nav{display:flex;gap:4px}header nav a,footer a{display:flex;align-items:center;min-height:44px;padding:0 12px;text-decoration:none;font-weight:550}header nav a:hover,footer a:hover{text-decoration:underline;text-decoration-thickness:2px}
+
+/* Nocny krajobraz z launchera. Każda warstwa przewija się w innym tempie. */
+#start{position:relative;height:max(660px,100svh);max-height:1300px;overflow:hidden;background:linear-gradient(#060606 30%,#1d1d20)}
+.swiat{--s:max(1024px,100vw);position:absolute;inset:0}.swiat i{position:absolute;inset:0;background:repeat-x 50% 100%/var(--s) auto;image-rendering:pixelated;will-change:transform}
+.gwiazdy{background-image:url(img/gwiazdy.png)!important;background-position:50% 0!important}.chmury{background-image:url(img/chmury.png)!important;background-position:50% 0!important}.gory{background-image:url(img/gory.png)!important;bottom:7%!important}.wzgorza{background-image:url(img/wzgorza.png)!important;bottom:4%!important}.las{background-image:url(img/las.png)!important}.ziemia{background-image:url(img/ziemia.png)!important;translate:0 calc(var(--s)*.085)}
+.swiat .ksiezyc{inset:clamp(60px,9vh,120px) max(4vw,calc(50vw - 700px)) auto auto;width:clamp(170px,25vw,384px);height:auto;aspect-ratio:1;background:url(img/ksiezyc.png) 0 0/100%}
+.swiat:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#060606d9,#0606068c 38%,#06060600 66%)}
+.hero{position:relative;z-index:1;max-width:1320px;margin:auto;padding:clamp(108px,17vh,190px) var(--bok) 0}
+h1{font-size:clamp(62px,9.4vw,142px);line-height:.84;max-width:8.2em;text-shadow:0 5px 0 #0008}
+.hero p{margin:24px 0 28px;max-width:46ch;font-size:clamp(17px,1.4vw,20px);color:#e4e4e8}.hero small{display:block;margin:18px 4px 0;color:#c9c9d0;font-size:15px}
+
+/* Pod ziemią: im niżej, tym ciemniej */
+main{position:relative;background:linear-gradient(#0000,#000a 55%,#000d),url(img/skala.png) 50% 0/256px,var(--tlo);image-rendering:pixelated}main img{image-rendering:auto}
+main>section,.okno{max-width:1320px;margin-inline:auto;padding-inline:var(--bok)}main>section{padding-top:var(--odstep)}
+.okno{width:min(1180px,100% - 2*var(--bok));padding:0;position:relative;top:clamp(-120px,-8vw,-40px);margin-bottom:clamp(-120px,-8vw,-40px)}
+.tekst{display:grid;gap:20px}
+
+.fps{display:grid;gap:44px}.fps .tekst{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:end;column-gap:48px}
+.paski{display:grid;gap:26px}.paski>div{display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:28px;row-gap:5px;align-items:center}.paski dt{grid-row:span 2;font:30px/1 Piksel}
+.paski dd{display:flex;align-items:center;gap:14px;height:22px;margin:0;color:var(--cichy)}.paski i{height:12px;background:#5c5c65;width:calc(var(--a)/2047*(100% - 90px));transform-origin:0;transition:transform .9s cubic-bezier(.2,.8,.2,1)}.paski b{font-weight:550;font-variant-numeric:tabular-nums}
+.paski .fh{height:38px;color:#fff}.paski .fh i{height:32px;background:#fff;box-shadow:inset 0 -6px 0 #0003;width:calc(var(--b)/2047*(100% - 90px));transition-delay:.12s}.paski .fh b{font:38px/1 Piksel}
+.js .paski:not(.wid) i{transform:scaleX(0)}
+.legenda{display:flex;flex-wrap:wrap;gap:8px 28px;max-width:none;font-size:15px}.legenda i{display:inline-block;width:12px;height:12px;margin-right:9px;background:#5c5c65}.legenda .fh{background:#fff}
+.ranking{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 48px;align-items:start;padding-top:36px;border-top:3px solid var(--linia)}.ranking ol{display:grid;gap:2px}.ranking li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:0 14px;align-items:baseline;padding:10px 0;border-bottom:2px solid #2a2a2f}.ranking li b{font:32px/1 Piksel}.ranking li small{color:var(--cichy);margin-left:12px;font-size:15px}.ranking p{grid-column:2}
+
+/* Obraz stoi w miejscu, a opisy przewijają się obok */
+.scena{margin-top:clamp(32px,4vw,56px)}.scena li{display:grid;gap:12px;padding:0 0 56px}.scena li img{margin-top:14px}
+@media(min-width:980px){.js .scena{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.35fr);gap:56px}.js .scena li{min-height:62vh;align-content:center;padding:0;opacity:.38;transition:opacity .3s}.js .scena li.jest{opacity:1}.js .scena li:last-child{min-height:58vh}.js .scena li img{display:none}
+.js .obrazy{order:2;position:sticky;top:max(90px,calc(50vh - 260px));align-self:start;aspect-ratio:16/9;margin-right:calc(-1*min(8vw,80px))}.js .obrazy img{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(100% 0 0);transition:clip-path .55s cubic-bezier(.3,.8,.2,1)}.js .obrazy img.jest{clip-path:inset(-4px)}.js .obrazy img.byl{clip-path:inset(-4px);z-index:-1}.js .obrazy{isolation:isolate}}
+@media(max-width:979px){.obrazy{display:none}.scena{max-width:720px}}
+
+.shadery{display:grid;gap:48px;align-items:center}@media(min-width:980px){.shadery{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}}
+.suwak{position:relative;overflow:clip;overflow-clip-margin:4px;aspect-ratio:826/465}.suwak img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.suwak .bez{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.suwak i{position:absolute;inset:0 auto 0 var(--x);width:4px;margin-left:-2px;background:#fff;pointer-events:none}.suwak i:after{content:"";position:absolute;top:50%;left:50%;width:40px;height:40px;translate:-50% -50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M7 5v10H5v-2H4v-2H3V9h1V7h1V5zM13 5v10h2v-2h1v-2h1V9h-1V7h-1V5z'/%3E%3C/svg%3E") center/26px no-repeat;box-shadow:0 -4px 0 #000,0 4px 0 #000,-4px 0 0 #000,4px 0 0 #000}
+.suwak input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}.suwak:focus-within{outline:3px solid #fff;outline-offset:6px}
+
+.swiaty p{margin-top:20px}.tasma{display:flex;gap:18px;margin:44px calc(50% - 50vw) 0;padding:4px max(var(--bok),calc(50vw - 660px + var(--bok))) 18px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:var(--bok);scrollbar-color:#5c5c65 #0000}.tasma img{flex:none;width:min(760px,82vw);scroll-snap-align:start}
+
+.pytania{display:grid;gap:36px}@media(min-width:980px){.pytania{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:48px}}
+details{border-bottom:3px solid var(--linia)}summary{display:flex;align-items:center;gap:16px;min-height:68px;padding:12px 0;font:30px/1.05 Piksel;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"";flex:none;margin-left:auto;width:20px;height:20px;background:linear-gradient(#fff,#fff) center/20px 4px no-repeat,linear-gradient(#fff,#fff) center/4px 20px no-repeat}details[open] summary:after{background-size:20px 4px,0 0}summary:hover{color:#d0d0d6}details p{padding:0 44px 26px 0}
+
+.koniec{display:grid;justify-items:center;gap:34px;text-align:center;padding-bottom:var(--odstep)}.koniec h2{font-size:clamp(68px,11vw,170px)}
+footer{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:center;justify-content:space-between;padding:26px max(var(--bok),env(safe-area-inset-left)) calc(26px + env(safe-area-inset-bottom));background:#060606;font-size:15px}footer nav{display:flex;margin-left:-12px}
+.y{transition:opacity .2s;position:fixed;z-index:9;left:18px;bottom:18px;padding:5px 11px 6px;background:#0b0b0cd9;font:24px/1 Piksel;font-variant-numeric:tabular-nums}
+
+.js .pokaz{transform:translateY(46px) scale(.975);opacity:.001;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .5s}.js .pokaz.wid{transform:none;opacity:1}
+@media(max-width:1380px){.y{display:none}}
+@media(max-width:860px){.swiat .ksiezyc{inset:50svh -10px auto auto;width:190px}.swiat:after{background:linear-gradient(#060606b3,#0606068c 45%,#06060600 62%)}header nav{display:none}.fps .tekst{grid-template-columns:1fr}.paski>div{grid-template-columns:1fr}.paski dt{grid-row:auto;margin-bottom:5px}.ranking{grid-template-columns:1fr}.ranking p{grid-column:auto}.ranking li small{display:block;margin:4px 0 0}.guzik:not(.maly){font-size:34px;padding-inline:26px}.hero{padding-top:104px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,:before,:after{transition:none!important}.js .pokaz{transform:none;opacity:1}.js .paski:not(.wid) i{transform:none}}
