@@ -5,7 +5,7 @@ jobs:
   fps:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.4", "1.21.8", "1.21.11"] } }
+    strategy: { fail-fast: false, matrix: { mc: ["1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11"] } }
     defaults: { run: { working-directory: mod } }
     steps:
       - uses: actions/checkout@v5
@@ -18,4 +18,4 @@ jobs:
           bieg() { rm -rf run; mkdir -p run; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:8\nlang:pl_pl\nguiScale:3\nnarrator:0\nmaxFps:260\nenableVsync:false\ninactivityFpsLimit:"minimized"\nsoundCategory_master:0.0\n' > run/options.txt
             MAKS=0 DODAJ=$2 node ../launcher/test/paczka.js ${{ matrix.mc }} | grep -E "dodany|BRAK|mody:"; PUSTE=1 LIBGL_ALWAYS_SOFTWARE=1 CI=true timeout 600 ./gradlew proba -Pproba -Psceny=test "-Pjvm=-Dorg.lwjgl.opengl.libname=/tmp/pusty.so -Xmx3G" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Pmc=${{ matrix.mc }} --console=plain > gra.log 2>&1 || true
             echo "WYNIK $1 $(grep -aoE 'FH-TESTFPS.*' gra.log | head -1 | grep -oE '"(zwykly|fh)":\[[^]]*\]|"minimum":[0-9]+' | tr '\n' ' ')"; ls run/crash-reports 2>/dev/null && sed -n 1,25p run/crash-reports/*; true; }
-          bieg A1 ""; bieg BBE better-block-entities; bieg CZASTKI particle-core; bieg A2 ""
+          N=better-block-entities,particle-core; case ${{ matrix.mc }} in 1.21.3|1.21.4|1.21.5) N=ebe-newer,particle-core;; esac; bieg A1 ""; bieg NOWE1 $N; bieg A2 ""; bieg NOWE2 $N
