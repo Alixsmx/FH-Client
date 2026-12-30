@@ -11,7 +11,7 @@
 - launcher po zapytaniu sam rozpoznaje konto z launchera Minecrafta
 - nowe przedmioty w ekwipunku świecą, a ważne zaznaczysz sam klawiszem V
 - 17 nowych elementów HUD-u i nowe opcje: pora dnia, bez deszczu, bez ognia na ekranie, godzina na czacie
-- cały launcher i menu w czarno-białym stylu
+- nowe menu pauzy z postacią i skrótami, a cały launcher i gra w czarno-białym stylu
 
 Pobierz **FHClient-Setup-2.0.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
 

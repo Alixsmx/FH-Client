@@ -79,7 +79,7 @@ final class Moduly {
 			return a <= 0 ? List.of() : List.of(Math.round(a * 100) + Ustawienia.t("%\tprzerwa", "%\tcooldown"));
 		}),
 		new Minimapa(),
-		new Modul("punkt", Ikony.PUSH_PIN, "Najbliższy punkt", "Nearest point", false, false, .995f, .49f, mc -> { Punkty.Punkt n = null; if (mc.player != null) for (Punkty.Punkt p : Punkty.tutaj()) if (p.wl && (n == null || Punkty.metry(mc, p) < Punkty.metry(mc, n))) n = p; return n == null ? List.of() : List.of((n.nazwa.isEmpty() ? Ustawienia.t("Punkt", "Point") : n.nazwa) + "\t" + Punkty.metry(mc, n) + " m"); }),
+		new Modul("punkt", Ikony.PUSH_PIN, "Najbliższy punkt", "Nearest point", false, false, .995f, .62f, mc -> { Punkty.Punkt n = null; if (mc.player != null) for (Punkty.Punkt p : Punkty.tutaj()) if (p.wl && (n == null || Punkty.metry(mc, p) < Punkty.metry(mc, n))) n = p; return n == null ? List.of() : List.of((n.nazwa.isEmpty() ? Ustawienia.t("Punkt", "Point") : n.nazwa) + "\t" + Punkty.metry(mc, n) + " m"); }),
 		new Modul("smierc", Ikony.SKULL, "Miejsce ostatniej śmierci", "Last death", false, false, .995f, .55f, mc -> Nowe.smierc.isEmpty() ? List.of() : List.of(Nowe.smierc + Ustawienia.t("\tśmierć", "\tdeath"))),
 		new Modul("podniesione", Ikony.DOWNLOAD_SIMPLE, "Podniesione przedmioty", "Picked up items", false, false, .995f, .7f, mc -> Nowe.dziennik()),
 		new Modul("godzina", Ikony.HOURGLASS_MEDIUM, "Godzina w świecie", "World time", false, false, .22f, .25f, mc -> { long t = FHClient.prawdziwa % 24000; return mc.level == null ? List.of() : List.of(String.format("%02d:%02d", (t / 1000 + 6) % 24, t % 1000 * 60 / 1000) + Ustawienia.t("\tw świecie", "\tin world")); }),

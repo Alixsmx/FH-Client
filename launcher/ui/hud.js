@@ -32,7 +32,7 @@ const HUD = [
   ["zasieg", "ruler", "Zasięg ostatniego ciosu", true, false, 0.5, 0.68, "2.87\tm"],
   ["cios", "sword", "Naładowanie ciosu", true, false, 0.5, 0.56, "82%\tcios"],
   ["odnowienie", "hourglass-medium", "Odnowienie przedmiotu", true, false, 0.5, 0.74, "40%\tprzerwa"],
-  ["punkt", "push-pin", "Najbliższy punkt", false, false, 0.995, 0.49, "Baza\t120 m"],
+  ["punkt", "push-pin", "Najbliższy punkt", false, false, 0.995, 0.62, "Baza\t120 m"],
   ["smierc", "skull", "Miejsce ostatniej śmierci", false, false, 0.995, 0.55, "128  64  -210\tśmierć"],
   ["podniesione", "download-simple", "Podniesione przedmioty", false, false, 0.995, 0.7, "+3\tDiament"],
   ["godzina", "hourglass-medium", "Godzina w świecie", false, false, 0.22, 0.25, "14:20\tw świecie"],
