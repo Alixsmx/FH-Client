@@ -25,7 +25,7 @@ final class Ranking extends Okno {
 	private static final String[] USLUGI = {"https://fhclient.netlify.app/ranking", "https://agent-6b3476551069194de5d296bc--fhclient.netlify.app/ranking"}; private static final HttpClient K = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 	private List<Wpis> l = List.of(); private String stan = t("Wczytuję", "Loading"); private long wczytano;
 	Ranking(Screen wroc) { super(wroc, t("Ranking FPS", "FPS ranking"), Ikony.TROPHY); maksW = 860; maksH = 490; wczytaj(); }
-	private static HttpResponse<String> zapytaj(java.util.function.UnaryOperator<HttpRequest.Builder> p) throws Exception { HttpResponse<String> o = null; for (String u : USLUGI) { o = K.send(p.apply(HttpRequest.newBuilder(URI.create(u)).timeout(Duration.ofSeconds(20))).build(), HttpResponse.BodyHandlers.ofString()); if (o.statusCode() != 404) break; } return o; }
+	private static HttpResponse<String> zapytaj(java.util.function.UnaryOperator<HttpRequest.Builder> p) throws Exception { HttpResponse<String> o = null; for (String u : USLUGI) { o = K.send(p.apply(HttpRequest.newBuilder(URI.create(u)).timeout(Duration.ofSeconds(20))).build(), HttpResponse.BodyHandlers.ofString()); if (o.statusCode() != 404 && o.statusCode() != 405) break; } return o; }
 	private void wczytaj() {
 		Modrinth.PRACA.execute(() -> { List<Wpis> n = List.of(); String s; try { HttpResponse<String> o = zapytaj(b -> b); if (o.statusCode() != 200) throw new java.io.IOException("" + o.statusCode()); n = new Gson().fromJson(o.body(), Lista.class).lista; s = n.isEmpty() ? t("Nikogo jeszcze nie ma. Zrób test i bądź pierwszy.", "Nobody here yet. Run the test and be first.") : ""; } catch (Exception e) { s = t("Ranking teraz nie odpowiada. Spróbuj za chwilę.", "The ranking is not responding. Try again soon."); } List<Wpis> w = n; String q = s; Minecraft.getInstance().execute(() -> { l = w; stan = q; wczytano = Zegar.ms(); }); });
 	}
@@ -34,9 +34,9 @@ final class Ranking extends Okno {
 		Modrinth.PRACA.execute(() -> {
 			try {
 				String kod = new BigInteger(160, new SecureRandom()).toString(16); try { Glowa.sesja(mc).joinServer(mc.getUser().getProfileId(), mc.getUser().getAccessToken(), kod); } catch (Exception e) { na.accept(false, t("Mojang nie potwierdził konta. Uruchom grę z konta premium.", "Mojang could not confirm the account. Use a premium account.")); return; }
-				JsonObject o = new JsonObject(); o.addProperty("nick", mc.getUser().getName()); o.addProperty("kod", kod); o.addProperty("fps", w.srednio); o.addProperty("zysk", w.zysk()); o.addProperty("najlepszy", w.najlepszy); o.addProperty("minimum", w.minimum); o.addProperty("gpu", w.gpu); o.addProperty("cpu", w.cpu); o.addProperty("ram", w.ram); o.addProperty("mc", w.mc);
+				JsonObject o = new JsonObject(); o.addProperty("nick", mc.getUser().getName()); o.addProperty("kod", kod); o.addProperty("fps", w.swiat()); o.addProperty("zysk", w.zyskSwiata()); o.addProperty("najlepszy", w.najlepszy); o.addProperty("minimum", w.minimum); o.addProperty("gpu", w.gpu); o.addProperty("cpu", w.cpu); o.addProperty("ram", w.ram); o.addProperty("mc", w.mc);
 				HttpResponse<String> r = zapytaj(b -> b.header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString(o.toString())));
-				if (r.statusCode() == 200) na.accept(true, ""); else { String b = ""; try { b = JsonParser.parseString(r.body()).getAsJsonObject().get("blad").getAsString(); } catch (RuntimeException e) { /* bez opisu */ } na.accept(false, b.isEmpty() ? t("Ranking nie przyjął wyniku", "The ranking rejected the result") : b); }
+				if (r.statusCode() == 200) na.accept(true, ""); else { String b = ""; try { b = JsonParser.parseString(r.body()).getAsJsonObject().get("blad").getAsString(); } catch (RuntimeException e) { /* bez opisu */ } na.accept(false, b.isEmpty() ? t("Ranking nie przyjął wyniku, kod ", "The ranking rejected the result, code ") + r.statusCode() : b); }
 			} catch (Exception e) { na.accept(false, t("Ranking teraz nie odpowiada. Spróbuj za chwilę.", "The ranking is not responding. Try again soon.")); }
 		});
 	}
