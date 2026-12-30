@@ -170,3 +170,4 @@ aside{background:#0d0d0f;border-color:#232329}aside nav{gap:6px}aside nav button
 .podest #ludzik{position:static;translate:none;width:100%;height:100%}.przel:checked:before{background:#000}.inspektor h3{flex:1 0 auto;max-width:100%}
 .podest{display:block}.podium{align-content:end!important}.szafa{align-content:start}.szafa button{align-content:start}.znalezione{grid-auto-rows:max-content}
 .podpowiedzi{display:flex;flex-wrap:wrap;gap:6px;margin:12px 2px 0}.podpowiedzi button{font:400 20px Piksel;height:32px;padding:0 12px;background:var(--karta);color:var(--cichy)}.podpowiedzi button:hover{color:#fff;background:var(--jasne)}
+.podest #ludzik{height:84%;margin-top:14px;display:block}

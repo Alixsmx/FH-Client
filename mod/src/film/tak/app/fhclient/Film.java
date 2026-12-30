@@ -24,7 +24,7 @@ final class Film {
 	static final boolean WL = System.getProperty("fhclient.sceny", "").equals("film");
 	/** Jeden krok filmu. nagrywa: czy klatki trafiają do filmu. Zwraca true, gdy koniec. */
 	private record Krok(String rozdzial, boolean nagrywa, BooleanSupplier f) { }
-	private static final List<Krok> PLAN = new ArrayList<>(); private static int nr, n, zapisane; private static double kx = 1200, ky = 800, x0, y0; private static boolean gotowe, stoj; private static final StringBuilder OPIS = new StringBuilder();
+	private static final List<Krok> PLAN = new ArrayList<>(); private static int nr, n, zapisane; private static double kx = 1200, ky = 800, x0, y0; private static boolean gotowe, stoj, wsrodku; private static final StringBuilder OPIS = new StringBuilder();
 	private static final ExecutorService ZAPIS = Executors.newFixedThreadPool(4); private static final Semaphore MIEJSCE = new Semaphore(8); private static final Path DOM = Path.of("film");
 	private static Minecraft mc() { return Minecraft.getInstance(); }
 
@@ -64,10 +64,10 @@ final class Film {
 	}
 
 	static void klatka() {
-		Minecraft mc = mc(); if (gotowe || stoj) return; if (nr >= PLAN.size()) { gotowe = true; koniec(); return; }
+		Minecraft mc = mc(); if (gotowe || stoj || wsrodku) return; if (nr >= PLAN.size()) { gotowe = true; koniec(); return; }
 		Krok k = PLAN.get(nr); ((MyszMixin) mc.mouseHandler).fhproba$x(kx * mc.getWindow().getScreenWidth() / mc.getWindow().getWidth()); ((MyszMixin) mc.mouseHandler).fhproba$y(ky * mc.getWindow().getScreenHeight() / mc.getWindow().getHeight());
 		if (k.nagrywa) { if (!k.rozdzial.isEmpty() && n == 0) OPIS.append("R ").append(zapisane).append(' ').append(k.rozdzial).append('\n'); zapisz(mc); Zegar.stale += 33; } else Zegar.stale += 33;
-		boolean koniec; try { koniec = k.f.getAsBoolean(); } catch (RuntimeException e) { System.out.println("FH-FILM-ZLE krok " + nr + " " + e); koniec = true; } if (koniec) { nr++; n = 0; }
+		boolean koniec; wsrodku = true; try { koniec = k.f.getAsBoolean(); } catch (RuntimeException e) { System.out.println("FH-FILM-ZLE krok " + nr + " " + e); koniec = true; } finally { wsrodku = false; } if (koniec) { nr++; n = 0; }
 	}
 	private static void zapisz(Minecraft mc) {
 		int i = zapisane++; if (mc.screen instanceof Ekran || mc.screen != null) OPIS.append("K ").append(i).append(' ').append((int) kx).append(' ').append((int) ky).append('\n'); MIEJSCE.acquireUninterruptibly();
