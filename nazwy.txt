@@ -1,0 +1,7 @@
+bez-shadera
+shader-slonce
+shader-deszcz
+shader-obrot
+shader-zachod
+shader-pauza
+po-shaderze
