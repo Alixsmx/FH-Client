@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Leashable;
@@ -35,7 +36,7 @@ public final class Byty {
 
 	/** Raz na tick: jak daleko sięga N najbliższych postaci. Gracze liczą się, jakby stali dwa razy bliżej. */
 	static void tick(Minecraft mc) {
-		odNowa = true; plynnosc(mc); int limit = lekko(Ustawienia.u.limitBytow, LIMITY[stopien]); prog = Double.MAX_VALUE; if (limit <= 0 || mc.level == null || mc.player == null) return;
+		odNowa = true; tik++; plynnosc(mc); int limit = lekko(Ustawienia.u.limitBytow, LIMITY[stopien]); prog = Double.MAX_VALUE; if (limit <= 0 || mc.level == null || mc.player == null) return;
 		int n = 0; for (Entity e : mc.level.entitiesForRendering()) if (e instanceof LivingEntity && !(e instanceof ArmorStand) && e != mc.player) { if (n == odl.length) odl = Arrays.copyOf(odl, n * 2); odl[n++] = waga(mc, e); }
 		if (n <= limit) return; Arrays.sort(odl, 0, n); prog = odl[limit - 1];
 	}
@@ -43,7 +44,9 @@ public final class Byty {
 	private static double waga(Minecraft mc, Entity e) { double d = e.distanceToSqr(mc.player); return e instanceof Player ? d / 4 : d; }
 
 	/** Odpowiedź „widać czy nie” ważna do zmiany numeru: do ticku, obrotu o pół stopnia, kroku albo przez 8 milisekund. Gra i tak sprawdza z półblokowym zapasem dookoła postaci. */
-	public interface Widac { int fhclient$nr(); boolean fhclient$widac(); void fhclient$ustaw(int nr, boolean w); }
+	public interface Widac { int fhclient$nr(); boolean fhclient$widac(); void fhclient$ustaw(int nr, boolean w); Component fhclient$nazwa(int tik); void fhclient$nazwij(Component n, int tik); }
+	private static int tik = 1;
+	public static int tik() { return tik; }
 	private static int nr = 1; private static long sprawdzono; private static float kx, ky; private static double kfov; private static Vec3 km = Vec3.ZERO;
 	public static int nr() { return nr; }
 	private static void sprawdz(KameraMixin k, boolean tick) {
