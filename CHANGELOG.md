@@ -1,3 +1,9 @@
+## 2.1.1
+
+- test FPS włączysz też z otwartego świata: klient sam go zapisze, wyjdzie do menu i zacznie mierzyć
+
+Pobierz **FHClient-Setup-2.1.1.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 2.1.0
 
 - nowe logo FH Client: na pulpicie, w launcherze, w grze i na Discordzie
