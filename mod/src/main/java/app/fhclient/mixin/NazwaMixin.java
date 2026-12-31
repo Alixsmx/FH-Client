@@ -13,5 +13,5 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(EntityRenderer.class)
 abstract class NazwaMixin {
 	@WrapOperation(method = {"render", "getNameTag"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getDisplayName()Lnet/minecraft/network/chat/Component;"), require = 0)
-	private Component fhclient$nazwa(Entity e, Operation<Component> o) { Byty.Widac w = (Byty.Widac) e; Component n = w.fhclient$nazwa(Byty.tik()); if (n == null) w.fhclient$nazwij(n = o.call(e), Byty.tik()); return n; }
+	private Component fhclient$nazwa(Entity e, Operation<Component> o) { Byty.Widac w = (Byty.Widac) e; Component n = w.fhclient$nazwa(Byty.tik()); if (n == null) w.fhclient$nazwij(n = app.fhclient.Ludzie.nadGlowa(e, o.call(e)), Byty.tik()); return n; }
 }

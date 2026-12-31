@@ -6,24 +6,16 @@ import app.fhclient.mixin.KameraMixin;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.math.BigInteger;
 import java.net.InetSocketAddress;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.SecureRandom;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.AlertScreen;
@@ -68,22 +60,25 @@ public final class Cheaty {
 		final String pl, en; final int kolor; final Block[] bloki; Ruda(String pl, String en, int kolor, Block... b) { this.kolor = kolor; this.pl = pl; this.en = en; bloki = b; } String nazwa() { return t(pl, en); }
 	}
 	/** To, co zostaje po wyłączeniu gry. Same cheaty zawsze startują wyłączone. */
-	static final class Wybor { String klucz = ""; Set<String> rudy = new HashSet<>(List.of("DIAMENT", "SZCZATKI", "SZMARAGD", "ZLOTO", "ZELAZO")); boolean gracze = true, skrzynie = true, moby = true, spokojne = true, przedmioty, napisy = true, linie, fala = true, puls; int kamera = 3, lot = 2, bieg = 2, skok = 2, styl, tryb = 1, rudaStyl, zasieg = 128, zasiegRud = 32, grubosc = 2, szklo = 30, kGracze = -1, kWrogie = -1, kSpokojne = -1, kSkrzynie = -1; }
+	static final class Wybor { boolean ukryte; Set<String> rudy = new HashSet<>(List.of("DIAMENT", "SZCZATKI", "SZMARAGD", "ZLOTO", "ZELAZO")); boolean gracze = true, skrzynie = true, moby = true, spokojne = true, przedmioty, napisy = true, linie, fala = true, puls; int kamera = 3, lot = 2, bieg = 2, skok = 2, styl, tryb = 1, rudaStyl, zasieg = 128, zasiegRud = 32, grubosc = 2, szklo = 30, kGracze = -1, kWrogie = -1, kSpokojne = -1, kSkrzynie = -1; }
 	static String[] style() { return new String[]{t("Sylwetka", "Silhouette"), t("Szkło 3D", "3D glass"), t("Ramka 3D", "3D frame"), t("Płaska ramka", "Flat frame"), t("Same rogi", "Corners only")}; }
 	static String[] tryby() { return new String[]{t("Znika wszystko oprócz rud", "Everything but ores hidden"), t("Zwykły świat, rudy świecą", "Normal world, glowing ores")}; }
 	static String[] styleRud() { return new String[]{t("Szkło z ramką", "Glass with frame"), t("Sama ramka", "Frame only"), t("Samo szkło", "Glass only")}; }
 
-	private static final String[] USLUGI = {"https://fhclient.netlify.app/kody", "https://agent-6b35d2ea3e556c88b4bb3153--fhclient.netlify.app/kody"}; private static final HttpClient SIEC = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 	private static final Path PLIK = Modrinth.GRA.resolve("config/fhclient-cheaty.json"); private static final Gson GSON = new Gson();
 	static Wybor w = new Wybor(); static boolean aktywny; static String stan = ""; static Runnable zmiana = () -> { };
-	private static KeyMapping kXray, kEsp, kKamera, kLot; private static int tik; private static boolean wolno, pytano; private static String ban; private static final Set<String> ZGLOSZONE = new HashSet<>();
+	private static int tik; private static boolean wolno; private static final boolean[] WCISNIETE = new boolean[4]; private static String ban; private static final Set<String> ZGLOSZONE = new HashSet<>();
 
 	static void start() {
-		try { if (Files.exists(PLIK)) { Wybor n = GSON.fromJson(Files.readString(PLIK), Wybor.class); if (n != null && n.rudy != null && n.klucz != null) w = n; } } catch (Exception e) { FHClient.LOG.warn("Nie wczytano cheatów", e); }
-		kXray = klawisz("xray", GLFW.GLFW_KEY_F6); kKamera = klawisz("wolna", GLFW.GLFW_KEY_F7); kEsp = klawisz("esp", GLFW.GLFW_KEY_F9); kLot = klawisz("lot", GLFW.GLFW_KEY_UNKNOWN); if (FHClient.PROBA && System.getProperty("fhclient.sceny", "").contains("cheaty")) aktywny = true;
+		try { if (Files.exists(PLIK)) { Wybor n = GSON.fromJson(Files.readString(PLIK), Wybor.class); if (n != null && n.rudy != null) w = n; } } catch (Exception e) { FHClient.LOG.warn("Nie wczytano cheatów", e); }
+		if (FHClient.PROBA && System.getProperty("fhclient.sceny", "").contains("cheaty")) aktywny = true;
 	}
-	private static KeyMapping klawisz(String n, int k) { return KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient." + n, k)); }
-	static void zapisz() { if (!aktywny) return; try { Files.createDirectories(PLIK.getParent()); Files.writeString(PLIK, GSON.toJson(w)); } catch (Exception e) { FHClient.LOG.warn("Nie zapisano cheatów", e); } }
+	static void zapisz() { if (!aktywny && !w.ukryte) return; try { Files.createDirectories(PLIK.getParent()); Files.writeString(PLIK, GSON.toJson(w)); } catch (Exception e) { FHClient.LOG.warn("Nie zapisano cheatów", e); } }
+
+	/** Zakładkę widzi tylko ktoś z dostępem i tylko tam, gdzie cheaty działają. */
+	static boolean widac(Minecraft mc) { return aktywny && !w.ukryte && (mc.player == null || wolno); }
+	/** Chowa zakładkę, wyłącza wszystko i nie reaguje na klawisze. Wraca dopiero po włączeniu w launcherze. */
+	static void ukryj(Minecraft mc) { wylacz(mc); w.ukryte = true; zapisz(); if (mc.screen instanceof Menu m) m.pokaz(0, null); }
 
 	// ---------- gdzie wolno ----------
 	/** Własny świat, LAN, serwer z launchera FH, OP albo zgoda właściciela w opisie serwera. Na pozostałych serwerach cheaty się nie włączą. */
@@ -96,7 +91,7 @@ public final class Cheaty {
 
 	static void przelacz(Minecraft mc, Co c) {
 		if (c == Co.JASNO) { Ustawienia u = Ustawienia.u; if (!u.jasno) { u.jasnoscPrzed = Math.min(1, mc.options.gamma().get()); u.jasno = true; FHClient.jasnosc(mc.options, true); } else { FHClient.jasnosc(mc.options, false); u.jasno = false; } return; }
-		if (!aktywny || mc.player == null) return; wolno = czyWolno(mc);
+		if (!aktywny || w.ukryte || mc.player == null) return; wolno = czyWolno(mc);
 		if (!wolno) { alarm(mc, c); pasek(mc, t("Tu cheaty nie działają. Administracja FH Client dostała o tym wiadomość.", "Cheats do not work here. FH Client admins have been notified.")); return; }
 		c.wl = !c.wl; zastosuj(mc, c); pasek(mc, c.nazwa() + ": " + (c.wl ? t("włączone", "on") : t("wyłączone", "off")));
 	}
@@ -123,11 +118,12 @@ public final class Cheaty {
 	private static void cecha(LocalPlayer p, Holder<Attribute> a, double v) { var x = p.getAttribute(a); if (x != null && x.getBaseValue() != v) x.setBaseValue(v); }
 
 	static void tick(Minecraft mc) {
-		tik++; if (!pytano && mc.getOverlay() == null && mc.screen != null && !FHClient.PROBA) { pytano = true; sprawdz(mc); } if (aktywny && tik % 12000 == 0) sprawdz(mc);
+		tik++;
 		if (ban != null && !(mc.screen instanceof AlertScreen)) { zamknij(mc); return; }
-		while (kXray.consumeClick()) klik(mc, Co.XRAY); while (kEsp.consumeClick()) klik(mc, Co.ESP); while (kKamera.consumeClick()) klik(mc, Co.KAMERA); while (kLot.consumeClick()) klik(mc, Co.LOT);
-		LocalPlayer p = mc.player; if (!aktywny) return; if (tik % 10 == 0 || p == null) wolno = czyWolno(mc);
+		LocalPlayer p = mc.player; if (!aktywny || w.ukryte) return; if (tik % 10 == 0 || p == null) wolno = czyWolno(mc);
+		if (!wolno && p != null && mc.screen == null) for (int i = 0; i < 3; i++) { boolean d = GLFW.glfwGetKey(Ekran.uchwyt(mc), new int[]{GLFW.GLFW_KEY_F6, GLFW.GLFW_KEY_F7, GLFW.GLFW_KEY_F9}[i]) == GLFW.GLFW_PRESS, nowy = d && !WCISNIETE[i]; WCISNIETE[i] = d; if (nowy) przelacz(mc, new Co[]{Co.XRAY, Co.KAMERA, Co.ESP}[i]); }
 		if (!wolno || p == null) { wylacz(mc); skrzynie = List.of(); rys = List.of(); miekko = false; return; }
+		KLAWISZE: if (mc.isWindowActive()) for (int i = 0; i < 4; i++) { boolean d = GLFW.glfwGetKey(Ekran.uchwyt(mc), new int[]{GLFW.GLFW_KEY_F6, GLFW.GLFW_KEY_F7, GLFW.GLFW_KEY_F9, GLFW.GLFW_KEY_F8}[i]) == GLFW.GLFW_PRESS, nowy = d && !WCISNIETE[i]; WCISNIETE[i] = d; if (!nowy) continue; if (i == 3) { ukryj(mc); break KLAWISZE; } klik(mc, new Co[]{Co.XRAY, Co.KAMERA, Co.ESP}[i]); }
 		if (Co.KAMERA.wl) { if (!p.isAlive() || p.level() != swiatKamery) { Co.KAMERA.wl = false; zastosuj(mc, Co.KAMERA); } else { Ruch.stoj(p); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); } }
 		if (Co.TOTEM.wl) totem(mc, p);
 		if (Co.LOT.wl) { p.getAbilities().mayfly = true; p.getAbilities().setFlyingSpeed(.05f * w.lot); }
@@ -265,32 +261,26 @@ public final class Cheaty {
 	}
 
 	// ---------- kody ----------
-	private static HttpResponse<String> zapytaj(String zapytanie, JsonObject o) throws Exception {
-		HttpResponse<String> r = null; for (String u : USLUGI) { var b = HttpRequest.newBuilder(URI.create(u + zapytanie)).timeout(Duration.ofSeconds(20)); if (o != null) b.header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString(o.toString())); r = SIEC.send(b.build(), HttpResponse.BodyHandlers.ofString()); if (r.statusCode() != 404 && r.statusCode() != 405) break; } return r;
-	}
-	/** Ban i aktywny kod zna tylko usługa FH Client. Bez internetu gra działa normalnie, a cheaty zostają wyłączone. */
-	private static void sprawdz(Minecraft mc) {
-		String id = mc.getUser().getProfileId().toString().replace("-", "");
-		Modrinth.PRACA.execute(() -> { try { HttpResponse<String> r = zapytaj("?uuid=" + id, null); if (r.statusCode() != 200) return; JsonObject d = JsonParser.parseString(r.body()).getAsJsonObject(); boolean a = d.get("aktywny").getAsBoolean(); String b = d.has("ban") && !d.get("ban").isJsonNull() ? d.get("ban").getAsString() : null; mc.execute(() -> { ban = b; if (b != null || !a) { wylacz(mc); aktywny = false; } else if (w.klucz.isEmpty()) wejdz(mc, ""); else aktywny = true; zmiana.run(); }); } catch (Exception e) { FHClient.LOG.info("Nie sprawdzono kodu: {}", e.toString()); } });
-	}
+	/** Ban i dostęp zna tylko usługa FH Client. Bez internetu gra działa normalnie, a cheaty zostają wyłączone. */
+	static void przyjmij(Minecraft mc, boolean a, String b) { ban = b; if (b != null || !a) wylacz(mc); aktywny = a && b == null; zmiana.run(); }
 	static void aktywuj(Minecraft mc, String kod) { String k = kod.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", ""); if (k.length() != 24) { stan = t("Kod ma dokładnie 24 znaki. Skopiuj go cały", "The code has exactly 24 characters. Copy all of it"); zmiana.run(); return; } stan = t("Sprawdzam kod…", "Checking the code…"); zmiana.run(); wejdz(mc, k); }
 	/** Mojang potwierdza nick tak samo jak przy wejściu na serwer. Żadne hasło ani token nie trafia do FH Client. */
 	private static void wejdz(Minecraft mc, String kod) {
 		Modrinth.PRACA.execute(() -> {
 			String s; String klucz = null;
 			try {
-				String m = new BigInteger(160, new SecureRandom()).toString(16); try { Glowa.sesja(mc).joinServer(mc.getUser().getProfileId(), mc.getUser().getAccessToken(), m); } catch (Exception e) { throw new IllegalStateException(t("Mojang nie potwierdził konta. Uruchom grę z konta premium.", "Mojang could not confirm the account. Use a premium account.")); }
-				JsonObject o = new JsonObject(); o.addProperty("co", "wejdz"); o.addProperty("nick", mc.getUser().getName()); o.addProperty("mojang", m); o.addProperty("kod", kod); HttpResponse<String> r = zapytaj("", o); JsonObject d = JsonParser.parseString(r.body()).getAsJsonObject();
+				JsonObject o; try { o = Ludzie.potwierdz(mc, "wejdz"); } catch (Exception e) { throw new IllegalStateException(t("Mojang nie potwierdził konta. Uruchom grę z konta premium.", "Mojang could not confirm the account. Use a premium account.")); }
+				o.addProperty("kod", kod); HttpResponse<String> r = Ludzie.zapytaj("", o); JsonObject d = JsonParser.parseString(r.body()).getAsJsonObject();
 				if (r.statusCode() == 200) { klucz = d.get("klucz").getAsString(); s = ""; } else s = d.has("blad") ? d.get("blad").getAsString() : t("Kod nie działa", "The code does not work");
 			} catch (IllegalStateException e) { s = e.getMessage(); } catch (Exception e) { FHClient.LOG.warn("Kod: {}", e.toString()); s = t("Usługa kodów teraz nie odpowiada. Spróbuj za chwilę.", "The code service is not responding. Try again soon."); }
-			String q = s, z = klucz; mc.execute(() -> { stan = q; if (z != null) { w.klucz = z; aktywny = true; zapisz(); } zmiana.run(); });
+			String q = s, z = klucz; mc.execute(() -> { stan = q; if (z != null) { if (Ludzie.klucz.isEmpty()) Ludzie.klucz = z; aktywny = true; zapisz(); } zmiana.run(); });
 		});
 	}
 	/** Próba na obcym serwerze: nick, adres serwera i nazwa cheatu trafiają do administracji, o czym gracz wie z zakładki. Raz na serwer i cheat. */
 	private static void alarm(Minecraft mc, Co c) {
-		ServerData d = mc.getCurrentServer(); String s = d == null ? "?" : d.ip; if (!ZGLOSZONE.add(s + c)) return;
-		JsonObject o = new JsonObject(); o.addProperty("co", "alarm"); o.addProperty("uuid", mc.getUser().getProfileId().toString().replace("-", "")); o.addProperty("klucz", w.klucz); o.addProperty("serwer", s); o.addProperty("cheat", c.pl); o.addProperty("mc", Nazwy.wersja());
-		Modrinth.PRACA.execute(() -> { try { zapytaj("", o); } catch (Exception e) { FHClient.LOG.info("Nie wysłano zgłoszenia: {}", e.toString()); } });
+		ServerData d = mc.getCurrentServer(); String s = d == null ? "?" : d.ip; if (!ZGLOSZONE.add(s)) return;
+		JsonObject o = Ludzie.moje(mc, "alarm"); o.addProperty("serwer", s); o.addProperty("cheat", c.pl); o.addProperty("mc", Nazwy.wersja());
+		Modrinth.PRACA.execute(() -> { try { Ludzie.zapytaj("", o); } catch (Exception e) { FHClient.LOG.info("Nie wysłano zgłoszenia: {}", e.toString()); } });
 	}
 	private static void zamknij(Minecraft mc) { if (mc.getOverlay() != null) return; wylacz(mc); if (mc.level != null && mc.getConnection() != null) mc.getConnection().getConnection().disconnect(Component.literal("FH Client: ban")); mc.setScreen(new AlertScreen(mc::stop, Component.literal(t("Masz bana na FH Client", "You are banned from FH Client")), Component.literal(ban + "\n\n" + t("Odwołasz się w tickecie na naszym Discordzie: ", "Appeal in a ticket on our Discord: ") + Pomoc.DISCORD), Component.literal(t("Zamknij grę", "Close the game")), false)); }
 }

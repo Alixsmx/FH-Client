@@ -6,6 +6,7 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer;
 
 /** Głowa skina zalogowanego gracza. */
 public final class Glowa {
+	static java.util.UUID id(net.minecraft.client.multiplayer.PlayerInfo p) { return p.getProfile().getId(); }
 	static com.mojang.authlib.minecraft.MinecraftSessionService sesja(Minecraft mc) { return mc.getMinecraftSessionService(); }
 	private static net.minecraft.client.resources.PlayerSkin skin(Minecraft mc) { return podmien(mc.getSkinManager().getInsecureSkin(mc.getGameProfile())); }
 	private static net.minecraft.client.resources.PlayerSkin stary, nowy; private static Pliki.Rys na;

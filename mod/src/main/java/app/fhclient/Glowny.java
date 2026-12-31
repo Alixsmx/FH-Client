@@ -28,12 +28,8 @@ public final class Glowny extends Okno {
 	Glowny() { super(null, "", ""); }
 
 	public static Screen zamiast(Screen e) { return e instanceof TitleScreen && Ustawienia.u.naszeMenu ? new Glowny() : e; }
-	/** Nick ze znaczkiem FH albo null, gdy to nie Ty. */
-	public static Component zeZnaczkiem(PlayerInfo p, Component nick) {
-		Minecraft mc = Minecraft.getInstance(); if (!Ustawienia.u.znaczek || mc.player == null || mc.getConnection() == null || p != mc.getConnection().getPlayerInfo(mc.player.getUUID())) return null;
-		return Component.empty().append(znak(mc)).append(" ").append(nick);
-	}
-	private static Component znak(Minecraft mc) { return Rys.t("\ue000", "znak", Math.max(1, Math.min(6, (int) Math.round((double) mc.getWindow().getGuiScale())))); }
+	/** Nick ze znaczkiem FH na liście graczy albo null, gdy gracz nie używa FH Client. */
+	public static Component zeZnaczkiem(PlayerInfo p, Component nick) { Component n = Ludzie.zeZnaczkiem(Minecraft.getInstance(), Glowa.id(p), nick); return n == nick ? null : n; }
 
 	static void logo(Rys r, int x, int y, int kolor) { r.tytul("FH", x, y, kolor); r.tytul("Client", x + r.f.width(Rys.t("FH ", "tytul", r.p)), y, BIALY); }
 

@@ -51,13 +51,14 @@ final class Menu extends Ekran {
 	private void listaOg(String n, String[] w, IntSupplier g, IntConsumer s) { wybor(n, () -> g.getAsInt() < 0 ? t("Jak cały HUD", "Same as HUD") : w[Math.floorMod(g.getAsInt(), w.length)], k -> s.accept(Math.floorMod(g.getAsInt() + 1 + k, w.length + 1) - 1)); }
 	private Pole opisz(String o) { Pole p = pola.get(pola.size() - 1); p.opis = o; return p; }
 
-	private static String[] zakladki() { return new String[]{"HUD", "PvP", t("Celownik", "Crosshair"), t("Ręka i okna", "Hand and windows"), t("Rozgrywka", "Gameplay"), t("Wydajność", "Performance"), t("Trener", "Trainer"), t("Wygląd", "Appearance"), t("Cheaty", "Cheats")}; }
+	private static String[] zakladki() { String[] z = {"HUD", "PvP", t("Celownik", "Crosshair"), t("Ręka i okna", "Hand and windows"), t("Rozgrywka", "Gameplay"), t("Wydajność", "Performance"), t("Trener", "Trainer"), t("Wygląd", "Appearance"), t("Cheaty", "Cheats")}; return Cheaty.widac(Minecraft.getInstance()) ? z : java.util.Arrays.copyOf(z, 8); }
 
 	private void zbuduj() {
 		pola.clear(); suwak = null; Ustawienia u = Ustawienia.u; var o = minecraft.options;
 		if (modul != null) { element(modul, u); return; }
 		String q = szukaj.toLowerCase(Locale.ROOT);
 		if (!q.isEmpty()) { for (Modul m : Moduly.WSZYSTKIE) if ((m.nazwa() + " " + m.opis()).toLowerCase(Locale.ROOT).contains(q)) karta(m); return; }
+		if (zakladka == 8 && !Cheaty.widac(minecraft)) zakladka = 0;
 		switch (zakladka) {
 			case 0, 1 -> {
 				if (zakladka == 0) { nowe("edytor", t("Ułóż HUD po swojemu", "Arrange your HUD"), 1, 64).klik = () -> minecraft.setScreen(new EdytorHud(this)); akcja(Ikony.LAYOUT, t("Układy", "Layouts"), 3, () -> minecraft.setScreen(new UkladyOkno(this, () -> { }).karta(0))); akcja(Ikony.PALETTE, t("Motywy", "Themes"), 3, () -> minecraft.setScreen(new UkladyOkno(this, () -> { }).karta(1))); akcja(Ikony.SHARE_NETWORK, t("Kod HUD-u", "HUD code"), 3, () -> minecraft.setScreen(new UkladyOkno(this, () -> { }).karta(2))); Pole c = nowe("chipy", "", 1, 28); c.chipy = Moduly.dzialy(); c.nr = () -> dzial; c.wybierz = i -> { dzial = i; zbuduj(); }; }
@@ -128,22 +129,19 @@ final class Menu extends Ekran {
 				kolory(t("Kolor ramek", "Frame color"), () -> u.kolorRamki, k -> u.kolorRamki = k); wl(t("Ramka elementów", "HUD frame"), () -> u.ramka, b -> u.ramka = b);
 				wybor(t("Kształt ramki", "Frame shape"), () -> Modul.ramki()[Math.floorMod(u.ramkaStyl, Modul.RAMEK)], k -> u.ramkaStyl = Math.floorMod(u.ramkaStyl + k, Modul.RAMEK)); kolory(t("Kolor tła", "Background color"), () -> u.kolorTla >= Ustawienia.WLASNY ? u.kolorTla : -1, k -> u.kolorTla = k >= Ustawienia.WLASNY ? k : Ustawienia.WLASNY | Ustawienia.ciemny(k)); suwak(t("HUD kołysze się z kamerą", "HUD sways with the camera"), 0, 10, "", () -> u.bujanie, v -> u.bujanie = v); wl(t("Menu gry w stylu FH", "FH style game menus"), () -> u.naszeMenu, b -> u.naszeMenu = b);
 				wl(t("Tęczowe napisy", "Rainbow text"), () -> u.tecza, b -> u.tecza = b); wl(t("Gładka czcionka", "Smooth font"), () -> u.gladka, b -> u.gladka = b);
-				wl(t("Animacja startu FH", "FH startup animation"), () -> u.animacja, b -> u.animacja = b); wl(t("Cień napisów", "Text shadow"), () -> u.cien, b -> u.cien = b); wl(t("Znaczek FH przy nicku", "FH badge by your name"), () -> u.znaczek, b -> u.znaczek = b); wybor(t("Język", "Language"), () -> t("Polski", "English"), k -> { u.angielski = !u.angielski; zbuduj(); });
+				wl(t("Animacja startu FH", "FH startup animation"), () -> u.animacja, b -> u.animacja = b); wl(t("Cień napisów", "Text shadow"), () -> u.cien, b -> u.cien = b); wl(t("Znaczki graczy FH przy nickach", "FH player badges by names"), () -> u.znaczek, b -> u.znaczek = b); wybor(t("Język", "Language"), () -> t("Polski", "English"), k -> { u.angielski = !u.angielski; zbuduj(); });
 				suwak(t("Tło elementów", "HUD background"), 0, 100, "%", () -> u.tlo, v -> u.tlo = v); suwak(t("Wielkość HUD-u", "HUD size"), 50, 200, "%", () -> u.wielkosc, v -> u.wielkosc = v);
-				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Domyślny HUD", "Default HUD"), 2, () -> Moduly.WSZYSTKIE.forEach(Modul::domyslnie));
+				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Domyślny HUD", "Default HUD"), 2, () -> Moduly.WSZYSTKIE.forEach(Modul::domyslnie)); kod();
 			}
 		}
 	}
 	private String kod = "";
-	/** Bez kodu od administracji jest tu tylko pole na kod i zasady. */
+	/** Pole na kod jest na dole strony Wygląd. Dopiero po aktywacji pojawia się zakładka Cheaty. */
+	private void kod() {
+		Cheaty.zmiana = () -> { if (minecraft.screen == this && zakladka >= 7 && modul == null) zbuduj(); }; if (Cheaty.aktywny || Cheaty.w.ukryte) return;
+		naglowek(t("Kod od administracji", "Code from admins")); tekst(t("Kod, 24 znaki", "Code, 24 characters"), 40, 1, () -> kod, x -> kod = x); opisz(t("Kliknij i wklej: Ctrl + V. Kod działa raz i tylko dla Twojego konta", "Click and paste: Ctrl + V. Works once, for your account only")); akcja(Ikony.LOCK_SIMPLE_OPEN, t("Aktywuj kod", "Activate code"), 2, () -> { pisany = null; Cheaty.aktywuj(minecraft, kod); }); if (!Cheaty.stan.isEmpty()) naglowek(Cheaty.stan);
+	}
 	private void cheaty() {
-		Cheaty.zmiana = () -> { if (minecraft.screen == this && zakladka == 8 && modul == null) zbuduj(); };
-		if (!Cheaty.aktywny) {
-			naglowek(t("Cheaty do trolowania znajomych. Kod dostaniesz od administracji FH Client na Discordzie.", "Cheats for trolling friends. Get a code from FH Client admins on Discord."));
-			tekst(t("Kod, 24 znaki", "Code, 24 characters"), 40, 1, () -> kod, s -> kod = s); opisz(t("Kliknij i wklej: Ctrl + V. Kod działa raz i tylko dla Twojego konta", "Click and paste: Ctrl + V. Works once, for your account only"));
-			akcja(Ikony.LOCK_SIMPLE_OPEN, t("Aktywuj kod", "Activate code"), 2, () -> { pisany = null; Cheaty.aktywuj(minecraft, kod); }); akcja(Ikony.DISCORD_LOGO, t("Nasz Discord", "Our Discord"), 2, Pomoc::discord);
-			if (!Cheaty.stan.isEmpty()) naglowek(Cheaty.stan); ostrzezenie(); return;
-		}
 		Cheaty.Wybor c = Cheaty.w; naglowek(Cheaty.miejsce(minecraft));
 		for (Cheaty.Co x : Cheaty.Co.values()) wl(x.nazwa(), () -> x == Cheaty.Co.JASNO ? Ustawienia.u.jasno : x.wl, b -> Cheaty.przelacz(minecraft, x));
 		naglowek(t("Podświetlanie (ESP)", "ESP")); lista(t("Wygląd", "Style"), Cheaty.style(), () -> c.styl, k -> c.styl = k); suwak(t("Zasięg", "Range"), 1, 16, "", () -> c.zasieg / 16, v -> c.zasieg = v * 16); pola.get(pola.size() - 1).wartosc = () -> c.zasieg + " m"; pola.get(pola.size() - 2).h = 50;
@@ -156,7 +154,7 @@ final class Menu extends Ekran {
 		naglowek(t("Ramki i szkło", "Frames and glass")); suwak(t("Grubość ramki", "Frame width"), 1, 6, "", () -> c.grubosc, v -> c.grubosc = v); suwak(t("Krycie szkła", "Glass opacity"), 0, 80, "%", () -> c.szklo, v -> c.szklo = v);
 		naglowek(t("Siła", "Strength"));
 		suwak(t("Prędkość wolnej kamery", "Freecam speed"), 1, 10, "x", () -> c.kamera, v -> c.kamera = v); suwak(t("Prędkość latania", "Flight speed"), 1, 10, "x", () -> c.lot, v -> c.lot = v); suwak(t("Prędkość biegu", "Running speed"), 1, 5, "x", () -> c.bieg, v -> c.bieg = v); suwak(t("Siła skoku", "Jump strength"), 1, 5, "x", () -> c.skok, v -> c.skok = v);
-		akcja(Ikony.X, t("Wyłącz wszystkie", "Turn all off"), 2, () -> Cheaty.wylacz(minecraft)); akcja(Ikony.GAME_CONTROLLER, t("Klawisze: F6, F7, F9", "Keys: F6, F7, F9"), 2, () -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)));
+		akcja(Ikony.X, t("Wyłącz wszystkie", "Turn all off"), 2, () -> Cheaty.wylacz(minecraft)); akcja(Ikony.EYE_SLASH, t("Ukryj zakładkę (F8)", "Hide this tab (F8)"), 2, () -> Cheaty.ukryj(minecraft)); nowe("zdanie", t("F6 to X-ray, F7 wolna kamera, F9 ESP. F8 wyłącza wszystko i chowa zakładkę. Włączysz ją z powrotem w ustawieniach launchera.", "F6 is X-ray, F7 freecam, F9 ESP. F8 turns everything off and hides this tab. Turn it back on in the launcher settings."), 1, 18);
 		ostrzezenie();
 	}
 	private void ostrzezenie() {

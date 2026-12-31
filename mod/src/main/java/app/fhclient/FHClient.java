@@ -79,7 +79,7 @@ public final class FHClient implements ClientModInitializer {
 	private static Button przycisk(Minecraft mc, Screen e, String n, int x, int y, int w, java.util.function.Supplier<Screen> s) { return Button.builder(Component.literal(n), b -> mc.setScreen(s.get())).bounds(x, y, w, 20).build(); }
 
 	private static void tick(Minecraft mc) {
-		Staty.tick(mc); Byty.tick(mc); Teren.tick(); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); Uklady.tick(mc); Pomoc.tick(mc); Lacze.tick(mc); Cheaty.tick(mc); pora(mc);
+		Staty.tick(mc); Byty.tick(mc); Teren.tick(); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); Uklady.tick(mc); Pomoc.tick(mc); Lacze.tick(mc); Ludzie.tick(mc); Cheaty.tick(mc); pora(mc);
 		Ustawienia.odswiez();
 		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
 		if (poStarcie && !zLaunchera && !Kurtyna.trwa()) { zLaunchera = true; Sceny.zLaunchera(mc); }
