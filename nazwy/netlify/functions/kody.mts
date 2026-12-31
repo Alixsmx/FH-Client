@@ -35,7 +35,7 @@ async function wejdz(d: any) {
   if (jest?.ban) return odp({ blad: "Masz bana na FH Client" }, 403);
   let kod = "";
   if (!jest?.aktywny) {
-    if (!/^[A-Z0-9]{12}$/.test(d.kod)) return odp({ blad: "Wpisz kod" }, 400);
+    if (!/^[A-Z0-9]{24}$/.test(d.kod)) return odp({ blad: "Wpisz kod" }, 400);
     kod = skrot(d.kod);
     const zuzyty = await zmien(`k/${kod}`, (k) => (k && !k.uzyl ? { ...k, uzyl: { uuid: kto.id, nick, kiedy: Date.now() } } : null));
     if (!zuzyty) return odp({ blad: "Ten kod nie istnieje albo ktoś go już użył" }, 403);

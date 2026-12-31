@@ -1,6 +1,6 @@
 ## 2.4.0
 
-- Zakładka Cheaty do trolowania znajomych: X-ray z wyborem rud, podświetlanie graczy, skrzyń i mobów przez ściany, wolna kamera, sam zakładający się totem, latanie, szybki bieg, wysoki skok i bez obrażeń od upadku. Odblokowuje ją jednorazowy kod od administracji na Discordzie
+- Zakładka Cheaty do trolowania znajomych: X-ray z wyborem rud (świat znika albo rudy świecą jak kolorowe szkło), podświetlanie graczy, skrzyń i mobów przez ściany w pięciu stylach, w tym sylwetki, wolna kamera, sam zakładający się totem, latanie, szybki bieg, wysoki skok i bez obrażeń od upadku. Odblokowuje ją jednorazowy kod od administracji na Discordzie
 - Cheaty działają w Twoim świecie, na LAN, na serwerach z launchera FH, tam, gdzie masz OP, i na serwerach z [FH-CHEATY] w opisie. Próba włączenia na innym serwerze wysyła administracji nick, adres serwera i nazwę cheatu
 - Za cheatowanie na publicznym serwerze administracja może dać bana na FH Client. Klient sprawdza to przy starcie po identyfikatorze konta Minecraft
 

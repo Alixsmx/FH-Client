@@ -13,10 +13,10 @@ import net.minecraft.client.renderer.RenderPipelines;
 final class Warstwa {
 	/** Kopia, bo gra rysuje interfejs dopiero na końcu klatki. */
 	private static final class Prostokaty implements GuiElementRenderState {
-		private final float[] a; private final int[] k; private final int ile; private final ScreenRectangle obszar;
-		Prostokaty(Plotno p, int w, int h) { a = p.xy; k = p.kolory; ile = p.ile; obszar = new ScreenRectangle(0, 0, w, h); }
+		private final float[] a; private final int[] k; private final int ile, ileR; private final float[] rogi; private final int[] kr; private final ScreenRectangle obszar;
+		Prostokaty(Plotno p, int w, int h) { a = p.xy; k = p.kolory; ile = p.ile; ileR = p.ileR; rogi = p.rogi; kr = p.koloryR; obszar = new ScreenRectangle(0, 0, w, h); }
 		/** Do 1.21.8 gra podaje głębokość, później już nie, więc są obie postacie tej metody. */
-		public void buildVertices(VertexConsumer c, float z) { for (int i = 0, j = 0; i < ile; i++, j += 4) { int q = k[i]; c.addVertex(a[j], a[j + 1], z).setColor(q); c.addVertex(a[j], a[j + 3], z).setColor(q); c.addVertex(a[j + 2], a[j + 3], z).setColor(q); c.addVertex(a[j + 2], a[j + 1], z).setColor(q); } }
+		public void buildVertices(VertexConsumer c, float z) { for (int i = 0, j = 0; i < ile; i++, j += 4) { int q = k[i]; c.addVertex(a[j], a[j + 1], z).setColor(q); c.addVertex(a[j], a[j + 3], z).setColor(q); c.addVertex(a[j + 2], a[j + 3], z).setColor(q); c.addVertex(a[j + 2], a[j + 1], z).setColor(q); } for (int i = 0; i < ileR * 4; i++) c.addVertex(rogi[i * 2], rogi[i * 2 + 1], z).setColor(kr[i / 4]); }
 		public void buildVertices(VertexConsumer c) { buildVertices(c, 0); }
 		@Override public RenderPipeline pipeline() { return RenderPipelines.GUI; }
 		@Override public TextureSetup textureSetup() { return TextureSetup.noTexture(); }

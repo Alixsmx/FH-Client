@@ -140,17 +140,20 @@ final class Menu extends Ekran {
 		Cheaty.zmiana = () -> { if (minecraft.screen == this && zakladka == 8 && modul == null) zbuduj(); };
 		if (!Cheaty.aktywny) {
 			naglowek(t("Cheaty do trolowania znajomych. Kod dostaniesz od administracji FH Client na Discordzie.", "Cheats for trolling friends. Get a code from FH Client admins on Discord."));
-			tekst(t("Kod", "Code"), 20, 1, () -> kod, s -> kod = s); opisz(t("Kliknij i wklej: Ctrl + V. Kod działa raz i tylko dla Twojego konta", "Click and paste: Ctrl + V. Works once, for your account only"));
+			tekst(t("Kod, 24 znaki", "Code, 24 characters"), 40, 1, () -> kod, s -> kod = s); opisz(t("Kliknij i wklej: Ctrl + V. Kod działa raz i tylko dla Twojego konta", "Click and paste: Ctrl + V. Works once, for your account only"));
 			akcja(Ikony.LOCK_SIMPLE_OPEN, t("Aktywuj kod", "Activate code"), 2, () -> { pisany = null; Cheaty.aktywuj(minecraft, kod); }); akcja(Ikony.DISCORD_LOGO, t("Nasz Discord", "Our Discord"), 2, Pomoc::discord);
 			if (!Cheaty.stan.isEmpty()) naglowek(Cheaty.stan); ostrzezenie(); return;
 		}
 		Cheaty.Wybor c = Cheaty.w; naglowek(Cheaty.miejsce(minecraft));
 		for (Cheaty.Co x : Cheaty.Co.values()) wl(x.nazwa(), () -> x == Cheaty.Co.JASNO ? Ustawienia.u.jasno : x.wl, b -> Cheaty.przelacz(minecraft, x));
-		naglowek(t("Co podświetla ESP", "What ESP shows"));
-		wl(t("Gracze", "Players"), () -> c.gracze, b -> c.gracze = b); wl(t("Skrzynie", "Chests"), () -> c.skrzynie, b -> c.skrzynie = b); wl(t("Moby", "Mobs"), () -> c.moby, b -> c.moby = b); wl(t("Leżące przedmioty", "Dropped items"), () -> c.przedmioty, b -> c.przedmioty = b);
-		wl(t("Nazwa i odległość", "Name and distance"), () -> c.napisy, b -> c.napisy = b); wl(t("Linie do celów", "Lines to targets"), () -> c.linie, b -> c.linie = b);
-		naglowek(t("Co pokazuje X-ray", "What X-ray shows"));
+		naglowek(t("Podświetlanie (ESP)", "ESP")); lista(t("Wygląd", "Style"), Cheaty.style(), () -> c.styl, k -> c.styl = k); suwak(t("Zasięg", "Range"), 1, 16, "", () -> c.zasieg / 16, v -> c.zasieg = v * 16); pola.get(pola.size() - 1).wartosc = () -> c.zasieg + " m"; pola.get(pola.size() - 2).h = 50;
+		wl(t("Gracze", "Players"), () -> c.gracze, b -> c.gracze = b); wl(t("Skrzynie", "Chests"), () -> c.skrzynie, b -> c.skrzynie = b); wl(t("Wrogie moby", "Hostile mobs"), () -> c.moby, b -> c.moby = b); wl(t("Spokojne moby", "Peaceful mobs"), () -> c.spokojne, b -> c.spokojne = b); wl(t("Leżące przedmioty", "Dropped items"), () -> c.przedmioty, b -> c.przedmioty = b);
+		wl(t("Nazwa i odległość", "Name and distance"), () -> c.napisy, b -> c.napisy = b); wl(t("Linie do celów", "Lines to targets"), () -> c.linie, b -> c.linie = b); wl(t("Fala po włączeniu", "Wave when turned on"), () -> c.fala, b -> c.fala = b);
+		kolory(t("Kolor graczy", "Player color"), () -> c.kGracze, k -> c.kGracze = c.kGracze == k ? -1 : k); kolory(t("Kolor wrogich mobów", "Hostile color"), () -> c.kWrogie, k -> c.kWrogie = c.kWrogie == k ? -1 : k); kolory(t("Kolor spokojnych mobów", "Peaceful color"), () -> c.kSpokojne, k -> c.kSpokojne = c.kSpokojne == k ? -1 : k); kolory(t("Kolor skrzyń", "Chest color"), () -> c.kSkrzynie, k -> c.kSkrzynie = c.kSkrzynie == k ? -1 : k);
+		naglowek("X-ray"); nowe("wybor", t("Świat", "World"), 1, 40); Pole sw = pola.get(pola.size() - 1); sw.wartosc = () -> Cheaty.tryby()[c.tryb]; sw.wybierz = k -> { c.tryb = 1 - c.tryb; Cheaty.odswiezRudy(minecraft); zbuduj(); };
+		if (c.tryb == 1) { lista(t("Wygląd rud", "Ore style"), Cheaty.styleRud(), () -> c.rudaStyl, k -> c.rudaStyl = k); suwak(t("Zasięg rud", "Ore range"), 1, 8, "", () -> c.zasiegRud / 8, v -> { if (c.zasiegRud != v * 8) { c.zasiegRud = v * 8; Cheaty.odswiezRudy(minecraft); } }); pola.get(pola.size() - 1).wartosc = () -> c.zasiegRud + " m"; pola.get(pola.size() - 2).h = 50; wl(t("Rudy pulsują", "Pulsing ores"), () -> c.puls, b -> c.puls = b); }
 		for (Cheaty.Ruda q : Cheaty.Ruda.values()) wl(q.nazwa(), () -> c.rudy.contains(q.name()), b -> Cheaty.ruda(minecraft, q, b));
+		naglowek(t("Ramki i szkło", "Frames and glass")); suwak(t("Grubość ramki", "Frame width"), 1, 6, "", () -> c.grubosc, v -> c.grubosc = v); suwak(t("Krycie szkła", "Glass opacity"), 0, 80, "%", () -> c.szklo, v -> c.szklo = v);
 		naglowek(t("Siła", "Strength"));
 		suwak(t("Prędkość wolnej kamery", "Freecam speed"), 1, 10, "x", () -> c.kamera, v -> c.kamera = v); suwak(t("Prędkość latania", "Flight speed"), 1, 10, "x", () -> c.lot, v -> c.lot = v); suwak(t("Prędkość biegu", "Running speed"), 1, 5, "x", () -> c.bieg, v -> c.bieg = v); suwak(t("Siła skoku", "Jump strength"), 1, 5, "x", () -> c.skok, v -> c.skok = v);
 		akcja(Ikony.X, t("Wyłącz wszystkie", "Turn all off"), 2, () -> Cheaty.wylacz(minecraft)); akcja(Ikony.GAME_CONTROLLER, t("Klawisze: F6, F7, F9", "Keys: F6, F7, F9"), 2, () -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)));
