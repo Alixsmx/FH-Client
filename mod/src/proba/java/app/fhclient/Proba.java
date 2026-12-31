@@ -23,7 +23,7 @@ final class Proba {
 	/** Wybrane ekrany do szybkiego obejrzenia: -Psceny=start,mapa */
 	private static final java.util.List<String> SCENY = java.util.List.of(System.getProperty("fhclient.sceny", "").split(","));
 	private static final java.util.List<Object[]> PLAN = new java.util.ArrayList<>(); private static int nr, czekam;
-	private static void wynik(String n, boolean ok) { System.out.println("FH-CHEAT-" + n + (ok ? "-OK" : "-ZLE")); }
+	private static void wynik(String n, boolean ok) { System.out.println("FH-CHEAT-" + n + (ok ? "-OK" : "-ZLE") + " " + Minecraft.getInstance().player.getHealth() + " " + Minecraft.getInstance().player.position() + " " + Minecraft.getInstance().player.getCombatTracker().getDeathMessage().getString()); }
 	private static void polecenia(Minecraft mc, String... l) { MinecraftServer s = mc.getSingleplayerServer(); s.execute(() -> { for (String x : l) s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), x); }); }
 	private static void krok(int ile, Runnable r) { PLAN.add(new Object[]{ile, r}); }
 	private static void ekran(String n, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> e, int ile) { Minecraft mc = Minecraft.getInstance(); krok(1, () -> mc.setScreen(e.get())); krok(ile, () -> zrzut(n)); }

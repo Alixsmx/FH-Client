@@ -72,7 +72,7 @@ function sledzLog(id) { // gdy grę uruchamia oficjalny launcher, konsola czyta 
 function powrot(id) { const n = R.wraca(id); if (!n) return; if (okno && !okno.isDestroyed()) okno.show(); if (K.gotowe()) return void graj(id).catch(e => doOkna('blad', e.message)); otworz(); sledzLog(id); doOkna('blad', `Kliknij Graj w launcherze Minecrafta, a wejdziesz na ${n}`); }
 /** Ban na FH Client daje właściciel przez bota na Discordzie. Bez internetu gra działa normalnie. */
 async function ban(uuid) {
-  for (const u of ['https://fhclient.netlify.app/kody', 'https://agent-6b3476551069194de5d296bc--fhclient.netlify.app/kody']) try { const r = await fetch(`${u}?uuid=${uuid.replaceAll('-', '')}`, { signal: AbortSignal.timeout(5000) }); if (r.ok) return (await r.json()).ban; } catch {}
+  for (const u of ['https://fhclient.netlify.app/kody', 'https://agent-6b35d2ea3e556c88b4bb3153--fhclient.netlify.app/kody']) try { const r = await fetch(`${u}?uuid=${uuid.replaceAll('-', '')}`, { signal: AbortSignal.timeout(5000) }); if (r.ok) return (await r.json()).ban; } catch {}
   return null;
 }
 async function graj(id, { serwer, sila } = {}) {

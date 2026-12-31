@@ -70,7 +70,7 @@ public final class Cheaty {
 	/** To, co zostaje po wyłączeniu gry. Same cheaty zawsze startują wyłączone. */
 	static final class Wybor { String klucz = ""; Set<String> rudy = new HashSet<>(List.of("DIAMENT", "SZCZATKI", "SZMARAGD", "ZLOTO", "ZELAZO")); boolean gracze = true, skrzynie = true, moby = true, przedmioty, napisy = true, linie; int kamera = 3, lot = 2, bieg = 2, skok = 2; }
 
-	private static final String[] USLUGI = {"https://fhclient.netlify.app/kody", "https://agent-6b3476551069194de5d296bc--fhclient.netlify.app/kody"}; private static final HttpClient SIEC = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+	private static final String[] USLUGI = {"https://fhclient.netlify.app/kody", "https://agent-6b35d2ea3e556c88b4bb3153--fhclient.netlify.app/kody"}; private static final HttpClient SIEC = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 	private static final Path PLIK = Modrinth.GRA.resolve("config/fhclient-cheaty.json"); private static final Gson GSON = new Gson();
 	static Wybor w = new Wybor(); static boolean aktywny; static String stan = ""; static Runnable zmiana = () -> { };
 	private static KeyMapping kXray, kEsp, kKamera, kLot; private static int tik; private static boolean wolno, pytano; private static String ban; private static final Set<String> ZGLOSZONE = new HashSet<>();
@@ -126,7 +126,7 @@ public final class Cheaty {
 		if (Co.TOTEM.wl) totem(mc, p);
 		if (Co.LOT.wl) { p.getAbilities().mayfly = true; p.getAbilities().setFlyingSpeed(.05f * w.lot); }
 		if (Co.BIEG.wl) cecha(p, Attributes.MOVEMENT_SPEED, .1 * (1 + w.bieg * .4)); if (Co.SKOK.wl) cecha(p, Attributes.JUMP_STRENGTH, .42 * (1 + w.skok * .3)); if (Co.SCHODEK.wl) cecha(p, Attributes.STEP_HEIGHT, 1.25);
-		miekko = (Co.UPADEK.wl || Co.LOT.wl || Co.SKOK.wl) && p.fallDistance > 1;
+		miekko = (Co.UPADEK.wl || Co.LOT.wl || Co.SKOK.wl);
 		if (Co.ESP.wl && w.skrzynie) { if (tik % 10 == 0) szukajSkrzyn(mc, p); } else if (!skrzynie.isEmpty()) skrzynie = List.of();
 	}
 	private static boolean miekko;
