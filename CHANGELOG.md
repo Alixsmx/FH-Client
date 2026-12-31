@@ -1,3 +1,11 @@
+## 2.4.0
+
+- Zakładka Cheaty do trolowania znajomych: X-ray z wyborem rud, podświetlanie graczy, skrzyń i mobów przez ściany, wolna kamera, sam zakładający się totem, latanie, szybki bieg, wysoki skok i bez obrażeń od upadku. Odblokowuje ją jednorazowy kod od administracji na Discordzie
+- Cheaty działają w Twoim świecie, na LAN, na serwerach z launchera FH, tam, gdzie masz OP, i na serwerach z [FH-CHEATY] w opisie. Próba włączenia na innym serwerze wysyła administracji nick, adres serwera i nazwę cheatu
+- Za cheatowanie na publicznym serwerze administracja może dać bana na FH Client. Klient sprawdza to przy starcie po identyfikatorze konta Minecraft
+
+Pobierz **FHClient-Setup-2.4.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 2.3.0
 
 - Klipy: jeden klawisz zapisuje ostatnie sekundy gry. Sam wybierasz klawisz, długość od 15 sekund do 2 minut, jakość i dźwięk. Włączysz je w launcherze na stronie Klipy

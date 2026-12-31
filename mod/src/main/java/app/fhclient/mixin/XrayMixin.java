@@ -21,4 +21,7 @@ abstract class XrayMixin {
 	@Inject(method = "getFluidState", at = @At("HEAD"), cancellable = true) private void fhclient$plyn(CallbackInfoReturnable<FluidState> w) { if (fhclient$ukryty()) w.setReturnValue(Fluids.EMPTY.defaultFluidState()); }
 	@Inject(method = {"canOcclude", "isSolidRender"}, at = @At("HEAD"), cancellable = true) private void fhclient$zaslania(CallbackInfoReturnable<Boolean> w) { if (fhclient$ukryty()) w.setReturnValue(false); }
 	@Inject(method = "getFaceOcclusionShape", at = @At("HEAD"), cancellable = true) private void fhclient$sciana(CallbackInfoReturnable<VoxelShape> w) { if (fhclient$ukryty()) w.setReturnValue(Shapes.empty()); }
+	/** Ruda zamknięta w skale nie ma światła. Bez tego byłaby czarna. */
+	@Inject(method = "emissiveRendering", at = @At("HEAD"), cancellable = true) private void fhclient$swieci(CallbackInfoReturnable<Boolean> w) { if (Cheaty.xray && Cheaty.buduje()) w.setReturnValue(true); }
+	@Inject(method = "getShadeBrightness", at = @At("HEAD"), cancellable = true) private void fhclient$cien(CallbackInfoReturnable<Float> w) { if (Cheaty.xray && Cheaty.buduje()) w.setReturnValue(1f); }
 }

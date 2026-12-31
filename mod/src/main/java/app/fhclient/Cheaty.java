@@ -121,14 +121,17 @@ public final class Cheaty {
 		if (ban != null && !(mc.screen instanceof AlertScreen)) { zamknij(mc); return; }
 		while (kXray.consumeClick()) klik(mc, Co.XRAY); while (kEsp.consumeClick()) klik(mc, Co.ESP); while (kKamera.consumeClick()) klik(mc, Co.KAMERA); while (kLot.consumeClick()) klik(mc, Co.LOT);
 		LocalPlayer p = mc.player; if (!aktywny) return; if (tik % 10 == 0 || p == null) wolno = czyWolno(mc);
-		if (!wolno || p == null) { wylacz(mc); skrzynie = List.of(); return; }
+		if (!wolno || p == null) { wylacz(mc); skrzynie = List.of(); miekko = false; return; }
 		if (Co.KAMERA.wl) { if (!p.isAlive() || p.level() != swiatKamery) { Co.KAMERA.wl = false; zastosuj(mc, Co.KAMERA); } else { Ruch.stoj(p); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); } }
 		if (Co.TOTEM.wl) totem(mc, p);
 		if (Co.LOT.wl) { p.getAbilities().mayfly = true; p.getAbilities().setFlyingSpeed(.05f * w.lot); }
 		if (Co.BIEG.wl) cecha(p, Attributes.MOVEMENT_SPEED, .1 * (1 + w.bieg * .4)); if (Co.SKOK.wl) cecha(p, Attributes.JUMP_STRENGTH, .42 * (1 + w.skok * .3)); if (Co.SCHODEK.wl) cecha(p, Attributes.STEP_HEIGHT, 1.25);
-		if ((Co.UPADEK.wl || Co.LOT.wl || Co.SKOK.wl) && p.fallDistance > 2) Ruch.naZiemi(p);
+		miekko = (Co.UPADEK.wl || Co.LOT.wl || Co.SKOK.wl) && p.fallDistance > 1;
 		if (Co.ESP.wl && w.skrzynie) { if (tik % 10 == 0) szukajSkrzyn(mc, p); } else if (!skrzynie.isEmpty()) skrzynie = List.of();
 	}
+	private static boolean miekko;
+	/** Podczas spadania gra mówi serwerowi, że gracz stoi, więc upadek się nie liczy. */
+	public static boolean stoi() { return miekko && Minecraft.getInstance().isSameThread(); }
 	private static void klik(Minecraft mc, Co c) { if (mc.screen == null) przelacz(mc, c); }
 
 	/** Gdy w drugiej ręce nie ma totemu, a jest w ekwipunku, przekłada go tam tak samo jak klawisz F. */
@@ -140,6 +143,7 @@ public final class Cheaty {
 	// ---------- X-ray ----------
 	public static volatile boolean xray; private static volatile Set<Block> widoczne = Set.of(); private static final ThreadLocal<Boolean> BUDUJE = ThreadLocal.withInitial(() -> false);
 	public static void buduje(boolean b) { if (xray || !b) BUDUJE.set(b); }
+	public static boolean buduje() { return BUDUJE.get(); }
 	public static boolean ukryty(BlockState s) { return BUDUJE.get() && !widoczne.contains(s.getBlock()); }
 	private static void zbierz() { Set<Block> n = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()); for (Ruda r : Ruda.values()) if (w.rudy.contains(r.name())) n.addAll(List.of(r.bloki)); widoczne = n; }
 

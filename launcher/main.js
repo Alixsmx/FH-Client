@@ -70,10 +70,15 @@ function sledzLog(id) { // gdy grę uruchamia oficjalny launcher, konsola czyta 
 }
 // Po pobraniu modów serwera gra zamyka się i wraca od razu na ten serwer.
 function powrot(id) { const n = R.wraca(id); if (!n) return; if (okno && !okno.isDestroyed()) okno.show(); if (K.gotowe()) return void graj(id).catch(e => doOkna('blad', e.message)); otworz(); sledzLog(id); doOkna('blad', `Kliknij Graj w launcherze Minecrafta, a wejdziesz na ${n}`); }
+/** Ban na FH Client daje właściciel przez bota na Discordzie. Bez internetu gra działa normalnie. */
+async function ban(uuid) {
+  for (const u of ['https://fhclient.netlify.app/kody', 'https://agent-6b3476551069194de5d296bc--fhclient.netlify.app/kody']) try { const r = await fetch(`${u}?uuid=${uuid.replaceAll('-', '')}`, { signal: AbortSignal.timeout(5000) }); if (r.ok) return (await r.json()).ban; } catch {}
+  return null;
+}
 async function graj(id, { serwer, sila } = {}) {
   if (gra) throw new Error('Gra jest już włączona'); ostatnia = id; KL.dlaGry(R.folder(id));
   if (!K.gotowe()) { if (await dziala()) { if (!sila) return { otwarty: true }; await zamknij(); } const w = await R.przygotuj(id); await otworz(); sledzLog(id); return { ...w, launcher: true }; }
-  const k = await K.aktualne(); if (!k) throw new Error('ZALOGUJ'); gra = { id }; doOkna('gra', { stan: 'przygotowuje', id }); const od = Date.now();
+  const k = await K.aktualne(); if (!k) throw new Error('ZALOGUJ'); const b = await ban(k.id); if (b) throw new Error(`Masz bana na FH Client: ${b}. Odwołasz się w tickecie na naszym Discordzie.`); if (gra) throw new Error('Gra jest już włączona'); gra = { id }; doOkna('gra', { stan: 'przygotowuje', id }); const od = Date.now();
   try {
     const p = await R.przedStartem(id); gra.p = await S.uruchom({ mc: p.mc, loader: p.loader ?? null, platforma: p.platforma ?? 'fabric', folder: R.folder(id), ram: p.ram, konto: k, serwer, na: (co, x) => { if (co === 'log') return doKonsoli('gra', x); gra = null; DC.stop(); doOkna('gra', { stan: 'koniec', id, kod: x, czas: Date.now() - od }); if (okno && !okno.isDestroyed()) okno.show(); if (!x) powrot(id); } });
     doOkna('postep', null); doOkna('gra', { stan: 'dziala', id }); if (gra) { clearInterval(sledzenie); DC.start(p.mc); } return { menu: p.menu, uwagi: p.uwagi };
