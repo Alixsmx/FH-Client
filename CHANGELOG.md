@@ -1,3 +1,9 @@
+## 2.5.1
+
+- Discorda połączysz od razu w ustawieniach, bez logowania do Minecrafta i bez włączania gry. Kto ma na serwerze rolę Właściciel, dostaje zakładkę Deweloper
+
+Pobierz **FHClient-Setup-2.5.1.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 2.5.0
 
 - Logo FH przy nicku każdego, kto gra na FH Client: nad głową i na liście graczy. Właściciel ma młoteczek, a za wydarzenia można dostać koronę, gwiazdę i inne znaczki. Widzą je tylko gracze FH Client, a wyłączysz je w menu, strona Wygląd

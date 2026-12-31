@@ -48,14 +48,18 @@ async function start(d: any) {
 }
 async function wydarzenie() { const w: any = await sklep().get("wydarzenie", { type: "json" }); return w && w.do > Date.now() ? w : null; }
 const moj = async (d: any) => { if (!UUID.test(d.uuid) || typeof d.klucz !== "string") return null; const p: any = await sklep().get(`p/${d.uuid}`, { type: "json" }); return p?.klucze?.includes(skrot(d.klucz)) ? p : null; };
+/** Launcher połączony z Discordem bez logowania do Minecrafta. Komputer potwierdza się własnym losowym kluczem, a rolę zna bot. */
+const komputer = async (d: any) => { if (!UUID.test(d.id) || !SKROT.test(d.sekret)) return null; const c: any = await sklep().get(`c/${d.id}`, { type: "json" }); return c?.klucz === skrot(d.sekret) ? c : null; };
 /** Jeden komputer to jeden wpis, bez względu na liczbę pobrań. Numer losuje launcher, adresu IP nie zapisujemy. */
 async function instalacja(d: any) {
   if (!UUID.test(d.id)) return odp({ blad: "Zły format" }, 400);
   const s = sklep(), t = dzis();
   if ((await s.setJSON(`i/${d.id}`, { od: t }, { onlyIfNew: true })).modified) await s.setJSON(`n/${t}/${d.id}`, 1);
   await s.setJSON(`d/${t}/${d.id}`, 1, { onlyIfNew: true });
-  const g: any = UUID.test(d.uuid) ? await s.get(`g/${d.uuid}`, { type: "json" }) : null;
-  return odp({ wlasciciel: UUID.test(d.uuid) && jestWlascicielem(d.uuid, g), dc: g?.dcNick ? true : false });
+  let g: any = UUID.test(d.uuid) ? await s.get(`g/${d.uuid}`, { type: "json" }) : null; const c = await komputer(d);
+  // Po pierwszym wejściu do gry konto Minecraft samo dołącza do Discorda połączonego wcześniej w launcherze.
+  if (c?.dc && !g?.dc && !(await s.get(`y/${c.dc}`, { type: "json" }))) { const p = await moj(d); if (p) { await s.setJSON(`y/${c.dc}`, d.uuid); g = await zmien(`g/${d.uuid}`, (x) => ({ ...x, nick: p.nick, dc: c.dc, dcNick: c.dcNick, rola: c.rola })); } }
+  return odp({ wlasciciel: (UUID.test(d.uuid) && jestWlascicielem(d.uuid, g)) || c?.rola === "wlasciciel", dc: c?.dcNick ?? (g?.dcNick ? "połączone konto" : null) });
 }
 /** Liczba wpisów na dzień. Dni starsze niż wczoraj zwijamy do jednej liczby, żeby nie trzymać numerów komputerów dłużej, niż trzeba. */
 async function dni(co: "n" | "d") {
@@ -67,7 +71,8 @@ async function dni(co: "n" | "d") {
 }
 async function dev(d: any) {
   const s = sklep();
-  if (!(await moj(d)) || !jestWlascicielem(d.uuid, await s.get(`g/${d.uuid}`, { type: "json" }))) return odp({ blad: "Ta zakładka jest tylko dla właściciela" }, 403);
+  const przezKonto = (await moj(d)) && jestWlascicielem(d.uuid, await s.get(`g/${d.uuid}`, { type: "json" }));
+  if (!przezKonto && (await komputer(d))?.rola !== "wlasciciel") return odp({ blad: "Ta zakładka jest tylko dla właściciela" }, 403);
   switch (d.zadanie) {
     case "statystyki": {
       const [nowe, aktywne, p, g] = await Promise.all([dni("n"), dni("d"), s.list({ prefix: "p/" }), wszystko("g/")]), role = new Map(g.map((x) => [x.id, x]));
@@ -122,11 +127,19 @@ async function bot(d: any) {
       if (!/^\d{15,21}$/.test(d.dc) || !/^[A-Z0-9]{8}$/.test(d.kod)) return odp({ blad: "Kod ma 8 znaków. Skopiuj go z launchera." }, 400);
       const k = `x/${skrot(d.kod)}`, x: any = await s.get(k, { type: "json" }); await s.delete(k);
       if (!x || x.do < Date.now()) return odp({ blad: "Ten kod wygasł albo jest zły. Weź nowy w launcherze." }, 404);
+      const rola = d.rola === "wlasciciel" ? "wlasciciel" : null, dcNick = tekst(d.dcNick, 32);
+      if (x.komp) {
+        await s.setJSON(`c/${x.komp}`, { klucz: x.sekret, dc: d.dc, dcNick, rola }); const k = await zmien(`yk/${d.dc}`, (l) => ({ l: [...(l?.l ?? []).filter((i: string) => i !== x.komp), x.komp] }));
+        for (const i of k.l.slice(0, -5)) await s.delete(`c/${i}`); if (k.l.length > 5) await s.setJSON(`yk/${d.dc}`, { l: k.l.slice(-5) });
+        if (!x.uuid) return odp({ ok: true, nick: "launcher na tym komputerze", uuid: `k:${x.komp}` });
+      }
       const stary: any = await s.get(`y/${d.dc}`, { type: "json" }); if (stary && stary !== x.uuid) await zmien(`g/${stary}`, (g) => g && { ...g, dc: null, dcNick: null, rola: null });
-      let bylo = ""; await zmien(`g/${x.uuid}`, (g) => { bylo = g?.dc ?? ""; return { ...g, nick: x.nick, dc: d.dc, dcNick: tekst(d.dcNick, 32), rola: d.rola === "wlasciciel" ? "wlasciciel" : null }; });
+      let bylo = ""; await zmien(`g/${x.uuid}`, (g) => { bylo = g?.dc ?? ""; return { ...g, nick: x.nick, dc: d.dc, dcNick, rola }; });
       if (bylo && bylo !== d.dc) await s.delete(`y/${bylo}`); await s.setJSON(`y/${d.dc}`, x.uuid); return odp({ ok: true, nick: x.nick, uuid: x.uuid });
     }
-    case "rola": { const u: any = /^\d{15,21}$/.test(d.dc) ? await s.get(`y/${d.dc}`, { type: "json" }) : null; if (u) await zmien(`g/${u}`, (g) => (g?.dc === d.dc ? { ...g, rola: d.rola === "wlasciciel" ? "wlasciciel" : null } : null)); return odp({ ok: true }); }
+    case "rola": {
+      const rola = d.rola === "wlasciciel" ? "wlasciciel" : null, k: any = /^\d{15,21}$/.test(d.dc) ? await s.get(`yk/${d.dc}`, { type: "json" }) : null;
+      for (const i of k?.l ?? []) await zmien(`c/${i}`, (c) => (c?.dc === d.dc ? { ...c, rola } : null)); const u: any = /^\d{15,21}$/.test(d.dc) ? await s.get(`y/${d.dc}`, { type: "json" }) : null; if (u) await zmien(`g/${u}`, (g) => (g?.dc === d.dc ? { ...g, rola: d.rola === "wlasciciel" ? "wlasciciel" : null } : null)); return odp({ ok: true }); }
     case "usunKod": if (SKROT.test(d.skrot)) await s.delete(`k/${d.skrot}`); return odp({ ok: true });
     case "cofnij": case "odban": case "ban": {
       let { uuid } = d, nick = "";
@@ -167,7 +180,7 @@ export default async (req: Request) => {
       case "instalacja": return await instalacja(d);
       case "dev": return await dev(d);
       case "puls": { if (!(await moj(d))) return odp({ blad: "Brak dostępu" }, 403); await zmien(`p/${d.uuid}`, (p) => p && { ...p, ost: Date.now() - (d.koniec === true ? W_GRZE : 0) }); const g: any = await sklep().get(`g/${d.uuid}`, { type: "json" }), w = jestWlascicielem(d.uuid, g); return odp({ wlasciciel: w, aktywny: !g?.ban && (w || !!g?.aktywny), ban: g?.ban?.powod ?? null, wydarzenie: await wydarzenie() }); }
-      case "kodDc": { const p = await moj(d); if (!p) return odp({ blad: "Brak dostępu" }, 403); const kod = Array.from(randomBytes(8), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b & 31]).join(""); await sklep().setJSON(`x/${skrot(kod)}`, { uuid: d.uuid, nick: p.nick, do: Date.now() + 6e5 }); return odp({ kod }); }
+      case "kodDc": { const p = await moj(d), komp = UUID.test(d.id) && SKROT.test(d.sekret) ? { komp: d.id, sekret: skrot(d.sekret) } : null; if (!p && !komp) return odp({ blad: "Brak dostępu" }, 403); const kod = Array.from(randomBytes(8), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b & 31]).join(""); await sklep().setJSON(`x/${skrot(kod)}`, { ...(p ? { uuid: d.uuid, nick: p.nick } : {}), ...komp, do: Date.now() + 6e5 }); return odp({ kod }); }
     }
     return d?.co === "wejdz" ? await wejdz(d) : d?.co === "alarm" ? await alarm(d) : odp({ blad: "Nie znam tego polecenia" }, 400);
   } catch (e: any) { console.error(e); return odp({ blad: "Spróbuj ponownie" }, 503); }

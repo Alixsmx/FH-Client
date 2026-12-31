@@ -1,5 +1,5 @@
 // Zakładka Deweloper: statystyki, gracze, znaczki i wydarzenia. Dane daje usługa tylko właścicielowi, więc samo odkrycie strony nic nie pokaże.
-let devDane = null, devOkres = 'tydzien', devCo = 'nowe', devSzukaj = '', wlasciciel = false;
+let devDane = null, devOkres = 'tydzien', devCo = 'nowe', devSzukaj = '', wlasciciel = false, dcNick = '';
 const DZNAKI = ['Logo FH', 'Korona', 'Gwiazda', 'Serce', 'Diament', 'Ogień', 'Puchar'], OKRESY = { tydzien: ['Tydzień', 7], miesiac: ['Miesiąc', 30], rok: ['Rok', 12] };
 const dzienKl = d => d.toLocaleDateString('sv', { timeZone: 'Europe/Warsaw' });
 function devSlupki(dni) {
@@ -27,9 +27,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-devc
 document.addEventListener('change', e => { const u = e.target.dataset.devznak; if (u) praca(e.target, async () => { await api('dev', 'znak', { komu: u, znak: +e.target.value }); const g = devDane.gracze.find(x => x.uuid === u); if (g) g.znak = +e.target.value; dymek('Znaczek zmieniony. W grze pojawi się do 5 minut.'); }); });
 Object.assign(AKCJE, {
   devOdswiez: () => deweloper(), devWydKoniec: async () => { await api('dev', 'wydarzenie', { tytul: '' }); await deweloper(); },
-  polaczDc: async () => { const kod = await api('kodDc'); okno(`<form method="dialog"><h2>Połącz z Discordem</h2><p>Na serwerze FH Client kliknij <b>Połącz konto</b> pod regulaminem i wklej ten kod. Działa 10 minut.</p><p class="dev-kod">${esc(kod)}</p><div class="koniec"><button type="button" class="guzik" data-a="dc">${ik('discord-logo')}Otwórz Discorda</button><button type="button" class="guzik glowny" data-a="kopiuj" data-co="${esc(kod)}">${ik('copy')}Kopiuj kod</button></div></form>`); },
+  polaczDc: async () => { const kod = await api('kodDc'), o = okno(`<form method="dialog"><h2>Połącz z Discordem</h2><p>Na serwerze FH Client kliknij <b>Połącz konto</b> pod regulaminem i wklej ten kod. Działa 10 minut, a to okno samo pokaże, że się udało.</p><p class="dev-kod">${esc(kod)}</p><div class="koniec"><button type="button" class="guzik" data-a="dc">${ik('discord-logo')}Otwórz Discorda</button><button type="button" class="guzik glowny" data-a="kopiuj" data-co="${esc(kod)}">${ik('copy')}Kopiuj kod</button></div></form>`), bylo = dcNick, f = $('form', o); while (f.isConnected && o.open) { await new Promise(k => setTimeout(k, 5000)); if (!f.isConnected || !o.open) return; await devWitaj(); if (dcNick && dcNick !== bylo) { o.close(); dymek('Połączono z Discordem: ' + dcNick + (wlasciciel ? '. Masz zakładkę Deweloper.' : '')); if (W.co === 'ust') rysuj(); } } },
   cheatyPokaz: async () => { await api('cheatyPokaz'); dymek('Zakładka wróci po następnym włączeniu gry'); rysuj(); },
 });
 /** Zakładka pojawia się tylko u właściciela. */
-const devWitaj = async () => { const o = await api('witaj').catch(() => null); if (!!o?.wlasciciel === wlasciciel) return; wlasciciel = !!o?.wlasciciel; const i = MENU.findIndex(m => m?.[0] === 'dev'); if (wlasciciel && i < 0) MENU.push(['dev', 'hammer', 'Deweloper']); else if (!wlasciciel && i >= 0) { MENU.splice(i, 1); devDane = null; if (W.co === 'dev') return idz({ co: 'graj' }); } rysuj(); };
+const devWitaj = async () => { const o = await api('witaj').catch(() => null); if (!o) return; dcNick = o.dc || ''; if (!!o?.wlasciciel === wlasciciel) return; wlasciciel = !!o?.wlasciciel; const i = MENU.findIndex(m => m?.[0] === 'dev'); if (wlasciciel && i < 0) MENU.push(['dev', 'hammer', 'Deweloper']); else if (!wlasciciel && i >= 0) { MENU.splice(i, 1); devDane = null; if (W.co === 'dev') return idz({ co: 'graj' }); } rysuj(); };
 devWitaj(); setInterval(devWitaj, 36e5);
