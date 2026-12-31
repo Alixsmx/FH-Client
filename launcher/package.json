@@ -1,7 +1,7 @@
 {
   "name": "fhclient",
   "productName": "FH Client",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "FH Client",
   "author": "Alixsmx",
   "license": "UNLICENSED",
@@ -25,6 +25,7 @@
     "appId": "app.fhclient.launcher",
     "files": [
       "main.js",
+      "dev.js",
       "preload.js",
       "rdzen.js",
       "zgodnosc.js",

@@ -52,7 +52,7 @@ public final class Ludzie {
 		if (tik % 60 == 0 && !pyta && Ustawienia.u.znaczek && mc.getSingleplayerServer() == null) sprawdz(mc);
 	}
 	private static void przyjmij(Minecraft mc, HttpResponse<String> r) {
-		if (r.statusCode() != 200) return; JsonObject d = JsonParser.parseString(r.body()).getAsJsonObject(); if (d.has("klucz")) klucz = d.get("klucz").getAsString(); wlasciciel = d.get("wlasciciel").getAsBoolean();
+		if (r.statusCode() != 200) return; JsonObject d = JsonParser.parseString(r.body()).getAsJsonObject(); if (d.has("klucz")) { klucz = d.get("klucz").getAsString(); JsonObject k = moje(mc, "konto"); k.remove("co"); try { java.nio.file.Files.writeString(Modrinth.GRA.resolve("config/fhclient-konto.json"), k.toString()); } catch (java.io.IOException e) { FHClient.LOG.info("Nie zapisano konta: {}", e.toString()); } } wlasciciel = d.get("wlasciciel").getAsBoolean();
 		JsonElement w = d.get("wydarzenie"), b = d.get("ban"); wydarzenie = w != null && w.isJsonObject() ? w.getAsJsonObject() : null; mc.execute(() -> Cheaty.przyjmij(mc, d.get("aktywny").getAsBoolean(), b == null || b.isJsonNull() ? null : b.getAsString()));
 	}
 	/** Pytamy tylko o graczy z listy tego serwera, najwyżej 60 naraz, i pamiętamy odpowiedź przez 5 minut. */

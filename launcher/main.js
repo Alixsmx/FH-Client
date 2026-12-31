@@ -10,7 +10,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const WIN = process.platform === 'win32', TEST = process.env.FH_TEST;
 const minecraft = TEST ? path.join(TEST, '.minecraft') : WIN ? path.join(process.env.APPDATA, '.minecraft') : path.join(os.homedir(), '.minecraft');
 const mody = app.isPackaged ? path.join(process.resourcesPath, 'mod') : path.join(__dirname, 'mod');
-let okno, R, S, K, Z, SK, KL, karta = '', gra = null, sledzenie = null, nvidia = false, wbudowana = false, ostatnia = null; const N = nazwy();
+let DEV, okno, R, S, K, Z, SK, KL, karta = '', gra = null, sledzenie = null, nvidia = false, wbudowana = false, ostatnia = null; const N = nazwy();
 const doOkna = (k, d) => okno && !okno.isDestroyed() && okno.webContents.send(k, d);
 
 /** Po zamknięciu okna launcher zostaje w tle tylko wtedy, gdy nagrywa klipy z działającej gry. */
@@ -72,7 +72,7 @@ function sledzLog(id) { // gdy grę uruchamia oficjalny launcher, konsola czyta 
 function powrot(id) { const n = R.wraca(id); if (!n) return; if (okno && !okno.isDestroyed()) okno.show(); if (K.gotowe()) return void graj(id).catch(e => doOkna('blad', e.message)); otworz(); sledzLog(id); doOkna('blad', `Kliknij Graj w launcherze Minecrafta, a wejdziesz na ${n}`); }
 /** Ban na FH Client daje właściciel przez bota na Discordzie. Bez internetu gra działa normalnie. */
 async function ban(uuid) {
-  for (const u of ['https://fhclient.netlify.app/kody', 'https://agent-6b35d2ea3e556c88b4bb3153--fhclient.netlify.app/kody']) try { const r = await fetch(`${u}?uuid=${uuid.replaceAll('-', '')}`, { signal: AbortSignal.timeout(5000) }); if (r.ok) return (await r.json()).ban; } catch {}
+  for (const u of ['https://fhclient.netlify.app/kody']) try { const r = await fetch(`${u}?uuid=${uuid.replaceAll('-', '')}`, { signal: AbortSignal.timeout(5000) }); if (r.ok) return (await r.json()).ban; } catch {}
   return null;
 }
 async function graj(id, { serwer, sila } = {}) {
@@ -126,6 +126,7 @@ const API = {
   klipy: async () => ({ ...KL.daj(), lista: await KL.lista() }), klipyZmien: z => KL.zmien(z), klipOtworz: n => KL.otworz(n), klipPokaz: n => KL.pokaz(n), klipUsun: n => KL.usun(n), klipyFolder: () => KL.otworzFolder(),
   logDoZgloszenia: log => oczyscLog(String(log ?? '').slice(-400000), { nick: (K.publiczne() ?? R.konto())?.nazwa ?? '' }),
   zglos: ({ opis, kontakt, log, mc }) => zglos({ opis, kontakt, log: log ? oczyscLog(log, { nick: (K.publiczne() ?? R.konto())?.nazwa ?? '' }) : '', dane: { fh: app.getVersion(), mc: String(mc ?? ''), gpu: karta, cpu: os.cpus()[0]?.model.trim() ?? '', ram: Math.round(os.totalmem() / 2 ** 30) + ' GB', system: `${os.type()} ${os.release()}` } }),
+  witaj: () => DEV.witaj(), dev: (z, d) => DEV.zadanie(String(z), d), kodDc: () => DEV.kodDc(), cheatyUkryte: () => DEV.ukryte(), cheatyPokaz: () => { if (gra) throw new Error('Najpierw wyjdź z gry'); DEV.pokaz(); },
   dc: () => shell.openExternal('https://discord.gg/XzfYe2DfhC'), strona: () => shell.openExternal('https://www.minecraft.net/pl-pl/download'),
 };
 ipcMain.handle('api', async (e, co, ...a) => {
@@ -140,6 +141,7 @@ app.whenReady().then(() => {
   const dom = TEST ?? app.getPath('userData'), klucz = path.join(dom, 'konto.bin'), postep = p => doOkna('postep', p);
   S = silnik({ dom, wersja: app.getVersion(), postep }); SK = skiny(dom); R = rdzen({ dom, minecraft, mody, wersja: app.getVersion(), postep, platformy: S.platformy });
   K = konto({ clientId: process.env.FH_CLIENT_ID ?? require('./klient.json').clientId, otworz: u => shell.openExternal(u), schowek: { czytaj: () => safeStorage.decryptString(fs.readFileSync(klucz)), zapisz: t => { if (t === null) fs.rmSync(klucz, { force: true }); else if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(klucz, safeStorage.encryptString(t)); } } });
+  DEV = require('./dev').dev({ dom, konto: K, foldery: () => R.profile().map(p => R.folder(p.id)), wersja: app.getVersion(), licz: !TEST });
   Z = serwery({ dom, S, mod: R.modDo, mody: R.MODY, nazwy: N, postep, uuid: async n => { const s = await R.skin(n); return s && { id: s.id ?? (await R.numer(n)), nazwa: s.nazwa }; }, na: (co, x) => co === 'log' ? doKonsoli(x.id, x.t) : doOkna('serwery') });
   KL = klipy({ dom, filmy: TEST ? path.join(TEST, 'filmy') : app.getPath('videos'), na: (k, d) => { doOkna(k, d); if (!okno && !KL.gra()) app.quit(); } });
   app.getGPUInfo('complete').then(g => { karta = String(g.auxAttributes?.glRenderer ?? '').replace(/^ANGLE \([^,]*, ?/, '').replace(/ \(0x.*| Direct3D.*/, '').slice(0, 80); }).catch(() => {});
