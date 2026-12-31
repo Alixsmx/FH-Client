@@ -8,5 +8,9 @@
  "key.fhclient.stoper": "FH Client: stoper: start i stop",
  "key.fhclient.klip": "FH Client: zapisz klip z ostatnich sekund",
  "key.fhclient.kolo": "FH Client: koło wiadomości",
- "key.fhclient.zaznacz": "FH Client: zaznacz przedmiot w ekwipunku"
+ "key.fhclient.zaznacz": "FH Client: zaznacz przedmiot w ekwipunku",
+ "key.fhclient.xray": "FH Client: X-ray",
+ "key.fhclient.esp": "FH Client: podświetlanie (ESP)",
+ "key.fhclient.wolna": "FH Client: wolna kamera",
+ "key.fhclient.lot": "FH Client: latanie"
 }

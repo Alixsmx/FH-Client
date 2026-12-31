@@ -8,5 +8,9 @@
  "key.fhclient.stoper": "FH Client: stopwatch start and stop",
  "key.fhclient.klip": "FH Client: save a clip of the last seconds",
  "key.fhclient.kolo": "FH Client: message wheel",
- "key.fhclient.zaznacz": "FH Client: mark an item in inventory"
+ "key.fhclient.zaznacz": "FH Client: mark an item in inventory",
+ "key.fhclient.xray": "FH Client: X-ray",
+ "key.fhclient.esp": "FH Client: ESP",
+ "key.fhclient.wolna": "FH Client: freecam",
+ "key.fhclient.lot": "FH Client: flight"
 }

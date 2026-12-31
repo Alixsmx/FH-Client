@@ -21,7 +21,7 @@ import org.lwjgl.glfw.GLFW;
 /** Menu FH Client: zakładki po lewej, karty i opcje po prawej, a w rogu Twoja postać. */
 final class Menu extends Ekran {
 	private static final int CICHY = 0xFFA4A4AB, BIALY = 0xFFFFFFFF, CZARNY = 0xFF000000, PANEL = 0xFA0E0E10, KARTA = 0xFF1A1A1D, NAD = 0xFF242428, POLE = 0xFF313137, BOK = 190, ODST = 8;
-	private static final String[] IKONY = {Ikony.SQUARES_FOUR, Ikony.SWORD, Ikony.CROSSHAIR, Ikony.HAMMER, Ikony.GAME_CONTROLLER, Ikony.ROCKET_LAUNCH, Ikony.BARBELL, Ikony.PALETTE};
+	private static final String[] IKONY = {Ikony.SQUARES_FOUR, Ikony.SWORD, Ikony.CROSSHAIR, Ikony.HAMMER, Ikony.GAME_CONTROLLER, Ikony.ROCKET_LAUNCH, Ikony.BARBELL, Ikony.PALETTE, Ikony.EYE};
 	private static int zakladka; private static float przewin, cel; private static String szukaj = "";
 	private final Screen wroc; private final long start = System.currentTimeMillis(); private long ostatnio = start;
 	private final List<Pole> pola = new ArrayList<>(); private Pole suwak; private Modul modul; private int x, y, w, h, wys; private float krok;
@@ -51,7 +51,7 @@ final class Menu extends Ekran {
 	private void listaOg(String n, String[] w, IntSupplier g, IntConsumer s) { wybor(n, () -> g.getAsInt() < 0 ? t("Jak cały HUD", "Same as HUD") : w[Math.floorMod(g.getAsInt(), w.length)], k -> s.accept(Math.floorMod(g.getAsInt() + 1 + k, w.length + 1) - 1)); }
 	private Pole opisz(String o) { Pole p = pola.get(pola.size() - 1); p.opis = o; return p; }
 
-	private static String[] zakladki() { return new String[]{"HUD", "PvP", t("Celownik", "Crosshair"), t("Ręka i okna", "Hand and windows"), t("Rozgrywka", "Gameplay"), t("Wydajność", "Performance"), t("Trener", "Trainer"), t("Wygląd", "Appearance")}; }
+	private static String[] zakladki() { return new String[]{"HUD", "PvP", t("Celownik", "Crosshair"), t("Ręka i okna", "Hand and windows"), t("Rozgrywka", "Gameplay"), t("Wydajność", "Performance"), t("Trener", "Trainer"), t("Wygląd", "Appearance"), t("Cheaty", "Cheats")}; }
 
 	private void zbuduj() {
 		pola.clear(); suwak = null; Ustawienia u = Ustawienia.u; var o = minecraft.options;
@@ -122,6 +122,7 @@ final class Menu extends Ekran {
 				liczba(t("Średni zasięg", "Average reach"), () -> String.format(Locale.ROOT, "%.2f m", Staty.sredniZasieg())); liczba(t("Najwyższe CPS", "Highest CPS"), () -> "" + Staty.najCps); liczba(t("Ciosy bez trafienia", "Missed swings"), () -> "" + Staty.pudla);
 				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Zacznij od nowa", "Start over"), 2, Staty::zeruj);
 			}
+			case 8 -> cheaty();
 			default -> {
 				kolory(t("Kolor menu", "Menu color"), () -> u.kolor, k -> u.kolor = k); kolory(t("Kolor napisów", "Text color"), () -> u.tecza ? -1 : u.kolorHud, k -> { u.kolorHud = k; u.tecza = false; });
 				kolory(t("Kolor ramek", "Frame color"), () -> u.kolorRamki, k -> u.kolorRamki = k); wl(t("Ramka elementów", "HUD frame"), () -> u.ramka, b -> u.ramka = b);
@@ -132,6 +133,34 @@ final class Menu extends Ekran {
 				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Domyślny HUD", "Default HUD"), 2, () -> Moduly.WSZYSTKIE.forEach(Modul::domyslnie));
 			}
 		}
+	}
+	private String kod = "";
+	/** Bez kodu od administracji jest tu tylko pole na kod i zasady. */
+	private void cheaty() {
+		Cheaty.zmiana = () -> { if (minecraft.screen == this && zakladka == 8 && modul == null) zbuduj(); };
+		if (!Cheaty.aktywny) {
+			naglowek(t("Cheaty do trolowania znajomych. Kod dostaniesz od administracji FH Client na Discordzie.", "Cheats for trolling friends. Get a code from FH Client admins on Discord."));
+			tekst(t("Kod", "Code"), 20, 1, () -> kod, s -> kod = s); opisz(t("Kliknij i wklej: Ctrl + V. Kod działa raz i tylko dla Twojego konta", "Click and paste: Ctrl + V. Works once, for your account only"));
+			akcja(Ikony.LOCK_SIMPLE_OPEN, t("Aktywuj kod", "Activate code"), 2, () -> { pisany = null; Cheaty.aktywuj(minecraft, kod); }); akcja(Ikony.DISCORD_LOGO, t("Nasz Discord", "Our Discord"), 2, Pomoc::discord);
+			if (!Cheaty.stan.isEmpty()) naglowek(Cheaty.stan); ostrzezenie(); return;
+		}
+		Cheaty.Wybor c = Cheaty.w; naglowek(Cheaty.miejsce(minecraft));
+		for (Cheaty.Co x : Cheaty.Co.values()) wl(x.nazwa(), () -> x == Cheaty.Co.JASNO ? Ustawienia.u.jasno : x.wl, b -> Cheaty.przelacz(minecraft, x));
+		naglowek(t("Co podświetla ESP", "What ESP shows"));
+		wl(t("Gracze", "Players"), () -> c.gracze, b -> c.gracze = b); wl(t("Skrzynie", "Chests"), () -> c.skrzynie, b -> c.skrzynie = b); wl(t("Moby", "Mobs"), () -> c.moby, b -> c.moby = b); wl(t("Leżące przedmioty", "Dropped items"), () -> c.przedmioty, b -> c.przedmioty = b);
+		wl(t("Nazwa i odległość", "Name and distance"), () -> c.napisy, b -> c.napisy = b); wl(t("Linie do celów", "Lines to targets"), () -> c.linie, b -> c.linie = b);
+		naglowek(t("Co pokazuje X-ray", "What X-ray shows"));
+		for (Cheaty.Ruda q : Cheaty.Ruda.values()) wl(q.nazwa(), () -> c.rudy.contains(q.name()), b -> Cheaty.ruda(minecraft, q, b));
+		naglowek(t("Siła", "Strength"));
+		suwak(t("Prędkość wolnej kamery", "Freecam speed"), 1, 10, "x", () -> c.kamera, v -> c.kamera = v); suwak(t("Prędkość latania", "Flight speed"), 1, 10, "x", () -> c.lot, v -> c.lot = v); suwak(t("Prędkość biegu", "Running speed"), 1, 5, "x", () -> c.bieg, v -> c.bieg = v); suwak(t("Siła skoku", "Jump strength"), 1, 5, "x", () -> c.skok, v -> c.skok = v);
+		akcja(Ikony.X, t("Wyłącz wszystkie", "Turn all off"), 2, () -> Cheaty.wylacz(minecraft)); akcja(Ikony.GAME_CONTROLLER, t("Klawisze: F6, F7, F9", "Keys: F6, F7, F9"), 2, () -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)));
+		ostrzezenie();
+	}
+	private void ostrzezenie() {
+		naglowek(t("Uwaga", "Warning"));
+		for (String s : new String[]{t("Cheaty są tylko do trolowania znajomych. Za cheatowanie na publicznym serwerze dostaniesz bana na FH Client.", "Cheats are only for trolling friends. Cheating on a public server gets you banned from FH Client."),
+			t("Działają w Twoim świecie, na LAN, na serwerach z launchera FH, tam, gdzie masz OP, i gdy w opisie serwera jest [FH-CHEATY].", "They work in your world, on LAN, on FH launcher servers, where you are OP, and if the server description has [FH-CHEATY]."),
+			t("Próba włączenia na innym serwerze wysyła administracji FH Client Twój nick, adres serwera i nazwę cheatu.", "Trying it on any other server sends FH Client admins your name, the server address and the cheat name.")}) nowe("zdanie", s, 1, 18);
 	}
 	/** Wszystko, co da się zmienić w jednym elemencie: opis, wygląd, napisy i to, kiedy go widać. */
 	private void element(Modul m, Ustawienia u) {
@@ -242,6 +271,7 @@ final class Menu extends Ekran {
 		}
 		if (p.rodzaj.equals("celownik")) { celowniki(r, p, a, b, kolor); return; }
 		if (p.rodzaj.equals("naglowek")) { r.gruby(p.nazwa, p.x + 2, p.y + 14, CICHY); return; }
+		if (p.rodzaj.equals("zdanie")) { r.tekst(r.utnij(p.nazwa, p.w - 4, false), p.x + 2, p.y + 9, 0xFFC9C9CF); return; }
 		if (p.rodzaj.equals("chipy")) { int cx = p.x; p.chipX = new int[p.chipy.length + 1]; for (int i = 0; i < p.chipy.length; i++) { int s = r.szerG(p.chipy[i]) + 24; boolean w = p.nr.getAsInt() == i, n = p.ma(a, b) && a >= cx && a < cx + s; if (FHClient.PROBA) Okno.GDZIE.put(p.chipy[i], new int[]{cx + s / 2, sy}); r.prost(cx, p.y, s, 28, 8, w ? BIALY : n ? NAD : KARTA); r.gruby(p.chipy[i], cx + 12, sy, w ? CZARNY : n ? BIALY : CICHY); p.chipX[i] = cx; cx += s + 6; } p.chipX[p.chipy.length] = cx; return; }
 		if (p.rodzaj.equals("podglad")) { podglad(r, p); return; }
 		if (p.rodzaj.equals("tekst")) { boolean w = p == pisany; r.gruby(p.nazwa, p.x + 2, p.y + 8, CICHY); if (p.opis != null) { int s = r.szer(p.opis), wolne = p.w - r.szerG(p.nazwa) - 16; if (wolne > 60) { String o = r.utnij(p.opis, wolne, false); r.tekst(o, p.x + p.w - r.szer(o), p.y + 8, 0xFF8A8A92); } } r.ramka(p.x, p.y + 18, p.w, 34, 8, 0xFF0A0A0C, w ? BIALY : Rys.miks(0xFF4A4A52, BIALY, p.nad)); String s = w ? wpis : p.wartosc.get(); while (s.length() > 1 && r.szer(s) > p.w - 30) s = w ? s.substring(1) : s.substring(0, s.length() - 1); r.tekst(s + (w && System.currentTimeMillis() / 500 % 2 == 0 ? "|" : ""), p.x + 13, p.y + 35, BIALY); return; }
@@ -297,5 +327,5 @@ final class Menu extends Ekran {
 
 	/** Dla testu w grze: przechodzi do zakładki albo ustawień elementu. */
 	void pokaz(int nr, Modul m) { zakladka = nr; modul = m; przewin = cel = 0; zbuduj(); }
-	@Override public void onClose() { Ustawienia.zapisz(); if (!samModul) minecraft.options.save(); minecraft.setScreen(wroc); }
+	@Override public void onClose() { Ustawienia.zapisz(); Cheaty.zapisz(); if (!samModul) minecraft.options.save(); minecraft.setScreen(wroc); }
 }
