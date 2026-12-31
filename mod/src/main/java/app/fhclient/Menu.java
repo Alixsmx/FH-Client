@@ -51,7 +51,7 @@ final class Menu extends Ekran {
 	private void listaOg(String n, String[] w, IntSupplier g, IntConsumer s) { wybor(n, () -> g.getAsInt() < 0 ? t("Jak cały HUD", "Same as HUD") : w[Math.floorMod(g.getAsInt(), w.length)], k -> s.accept(Math.floorMod(g.getAsInt() + 1 + k, w.length + 1) - 1)); }
 	private Pole opisz(String o) { Pole p = pola.get(pola.size() - 1); p.opis = o; return p; }
 
-	private static String[] zakladki() { String[] z = {"HUD", "PvP", t("Celownik", "Crosshair"), t("Ręka i okna", "Hand and windows"), t("Rozgrywka", "Gameplay"), t("Wydajność", "Performance"), t("Trener", "Trainer"), t("Wygląd", "Appearance"), t("Cheaty", "Cheats")}; return Cheaty.widac(Minecraft.getInstance()) ? z : java.util.Arrays.copyOf(z, 8); }
+	private static String[] zakladki() { String[] z = {"HUD", "PvP", t("Celownik", "Crosshair"), t("Ręka i okna", "Hand and windows"), t("Rozgrywka", "Gameplay"), t("Wydajność", "Performance"), t("Trener", "Trainer"), t("Wygląd", "Appearance"), t("Cheaty", "Cheats")}; return Cheaty.widac(net.minecraft.client.Minecraft.getInstance()) ? z : java.util.Arrays.copyOf(z, 8); }
 
 	private void zbuduj() {
 		pola.clear(); suwak = null; Ustawienia u = Ustawienia.u; var o = minecraft.options;
