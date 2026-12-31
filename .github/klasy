@@ -1,0 +1,17 @@
+net.minecraft.client.Camera -
+net.minecraft.client.Camera setup
+net.minecraft.client.MouseHandler turnPlayer
+net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase -
+com.mojang.blaze3d.platform.InputConstants -
+net.minecraft.client.multiplayer.MultiPlayerGameMode -
+net.minecraft.client.player.LocalPlayer -
+net.minecraft.client.player.ClientInput -
+net.minecraft.client.player.Input -
+net.minecraft.client.player.KeyboardInput -
+net.minecraft.client.player.KeyboardInput tick
+net.minecraft.world.entity.player.Inventory -
+net.minecraft.client.multiplayer.ClientChunkCache -
+net.minecraft.client.multiplayer.ServerData -
+net.minecraft.server.permissions.PermissionSet -
+net.minecraft.server.permissions.Permissions -
+net.minecraft.world.entity.ai.attributes.Attributes -
