@@ -146,13 +146,13 @@ public final class Cheaty {
 	// ---------- wolna kamera ----------
 	public static boolean wolna; public static double kx, ky, kz; public static float obrot, pochylenie; private static long kiedy; private static Object swiatKamery; private static CameraType widok = CameraType.FIRST_PERSON;
 	private static void kamera(Minecraft mc, boolean wl) {
-		if (wl) { KameraMixin k = (KameraMixin) mc.gameRenderer.getMainCamera(); Vec3 o = k.fhclient$miejsce(); kx = o.x; ky = o.y; kz = o.z; obrot = k.fhclient$obrot(); pochylenie = k.fhclient$pochylenie(); kiedy = System.nanoTime(); swiatKamery = mc.level; widok = mc.options.getCameraType(); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); wolna = true; }
+		if (wl) { KameraMixin k = (KameraMixin) mc.gameRenderer.getMainCamera(); Vec3 o = k.fhclient$miejsce(); kx = o.x; ky = o.y; kz = o.z; obrot = k.fhclient$obrot(); pochylenie = k.fhclient$pochylenie(); kiedy = Zegar.ms(); swiatKamery = mc.level; widok = mc.options.getCameraType(); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); wolna = true; }
 		else { wolna = false; swiatKamery = null; mc.options.setCameraType(widok); if (mc.player != null) Ruch.zwykly(mc, mc.player); }
 	}
 	public static void obroc(double x, double y) { obrot += (float) (x * .15); pochylenie = (float) Math.max(-90, Math.min(90, pochylenie + y * .15)); }
 	/** Raz na klatkę, więc kamera leci tak samo płynnie przy każdej liczbie FPS. */
 	public static void lecKamera() {
-		long n = System.nanoTime(); double s = Math.min(.1, (n - kiedy) / 1e9) * w.kamera * 4; kiedy = n; Minecraft mc = Minecraft.getInstance(); if (mc.screen != null) return; var o = mc.options; if (o.keySprint.isDown() && !Ustawienia.u.sprint) s *= 3;
+		long n = Zegar.ms(); double s = Math.min(.1, (n - kiedy) / 1e3) * w.kamera * 4; kiedy = n; Minecraft mc = Minecraft.getInstance(); if (mc.screen != null) return; var o = mc.options; if (o.keySprint.isDown() && !Ustawienia.u.sprint) s *= 3;
 		double p = (o.keyUp.isDown() ? 1 : 0) - (o.keyDown.isDown() ? 1 : 0), b = (o.keyLeft.isDown() ? 1 : 0) - (o.keyRight.isDown() ? 1 : 0), g = (o.keyJump.isDown() ? 1 : 0) - (o.keyShift.isDown() ? 1 : 0), r = Math.toRadians(obrot), d = Math.hypot(p, b); if (d > 1) { p /= d; b /= d; }
 		kx += (-Math.sin(r) * p + Math.cos(r) * b) * s; kz += (Math.cos(r) * p + Math.sin(r) * b) * s; ky += g * s;
 	}
