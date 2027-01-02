@@ -21,7 +21,7 @@ import org.lwjgl.glfw.GLFW;
 /** Menu FH Client: zakładki po lewej, karty i opcje po prawej, a w rogu Twoja postać. */
 final class Menu extends Ekran {
 	private static final int CICHY = 0xFFA4A4AB, BIALY = 0xFFFFFFFF, CZARNY = 0xFF000000, PANEL = 0xFA0E0E10, KARTA = 0xFF1A1A1D, NAD = 0xFF242428, POLE = 0xFF313137, BOK = 190, ODST = 8;
-	private static final String[] IKONY = {Ikony.SQUARES_FOUR, Ikony.SWORD, Ikony.CROSSHAIR, Ikony.HAMMER, Ikony.GAME_CONTROLLER, Ikony.ROCKET_LAUNCH, Ikony.BARBELL, Ikony.PALETTE, Ikony.EYE};
+	private static final String[] IKONY = {Ikony.SQUARES_FOUR, Ikony.SWORD, Ikony.CROSSHAIR, Ikony.HAMMER, Ikony.GAME_CONTROLLER, Ikony.ROCKET_LAUNCH, Ikony.BARBELL, Ikony.PALETTE};
 	private static int zakladka; private static float przewin, cel; private static String szukaj = "";
 	private final Screen wroc; private final long start = System.currentTimeMillis(); private long ostatnio = start;
 	private final List<Pole> pola = new ArrayList<>(); private Pole suwak; private Modul modul; private int x, y, w, h, wys; private float krok;
@@ -51,14 +51,13 @@ final class Menu extends Ekran {
 	private void listaOg(String n, String[] w, IntSupplier g, IntConsumer s) { wybor(n, () -> g.getAsInt() < 0 ? t("Jak cały HUD", "Same as HUD") : w[Math.floorMod(g.getAsInt(), w.length)], k -> s.accept(Math.floorMod(g.getAsInt() + 1 + k, w.length + 1) - 1)); }
 	private Pole opisz(String o) { Pole p = pola.get(pola.size() - 1); p.opis = o; return p; }
 
-	private static String[] zakladki() { String[] z = {"HUD", "PvP", t("Celownik", "Crosshair"), t("Ręka i okna", "Hand and windows"), t("Rozgrywka", "Gameplay"), t("Wydajność", "Performance"), t("Trener", "Trainer"), t("Wygląd", "Appearance"), t("Cheaty", "Cheats")}; return Cheaty.widac(net.minecraft.client.Minecraft.getInstance()) ? z : java.util.Arrays.copyOf(z, 8); }
+	private static String[] zakladki() { return new String[]{"HUD", "PvP", t("Celownik", "Crosshair"), t("Ręka i okna", "Hand and windows"), t("Rozgrywka", "Gameplay"), t("Wydajność", "Performance"), t("Trener", "Trainer"), t("Wygląd", "Appearance")}; }
 
 	private void zbuduj() {
 		pola.clear(); suwak = null; Ustawienia u = Ustawienia.u; var o = minecraft.options;
 		if (modul != null) { element(modul, u); return; }
 		String q = szukaj.toLowerCase(Locale.ROOT);
 		if (!q.isEmpty()) { for (Modul m : Moduly.WSZYSTKIE) if ((m.nazwa() + " " + m.opis()).toLowerCase(Locale.ROOT).contains(q)) karta(m); return; }
-		if (zakladka == 8 && !Cheaty.widac(minecraft)) zakladka = 0;
 		switch (zakladka) {
 			case 0, 1 -> {
 				if (zakladka == 0) { nowe("edytor", t("Ułóż HUD po swojemu", "Arrange your HUD"), 1, 64).klik = () -> minecraft.setScreen(new EdytorHud(this)); akcja(Ikony.LAYOUT, t("Układy", "Layouts"), 3, () -> minecraft.setScreen(new UkladyOkno(this, () -> { }).karta(0))); akcja(Ikony.PALETTE, t("Motywy", "Themes"), 3, () -> minecraft.setScreen(new UkladyOkno(this, () -> { }).karta(1))); akcja(Ikony.SHARE_NETWORK, t("Kod HUD-u", "HUD code"), 3, () -> minecraft.setScreen(new UkladyOkno(this, () -> { }).karta(2))); Pole c = nowe("chipy", "", 1, 28); c.chipy = Moduly.dzialy(); c.nr = () -> dzial; c.wybierz = i -> { dzial = i; zbuduj(); }; }
@@ -123,7 +122,6 @@ final class Menu extends Ekran {
 				liczba(t("Średni zasięg", "Average reach"), () -> String.format(Locale.ROOT, "%.2f m", Staty.sredniZasieg())); liczba(t("Najwyższe CPS", "Highest CPS"), () -> "" + Staty.najCps); liczba(t("Ciosy bez trafienia", "Missed swings"), () -> "" + Staty.pudla);
 				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Zacznij od nowa", "Start over"), 2, Staty::zeruj);
 			}
-			case 8 -> cheaty();
 			default -> {
 				kolory(t("Kolor menu", "Menu color"), () -> u.kolor, k -> u.kolor = k); kolory(t("Kolor napisów", "Text color"), () -> u.tecza ? -1 : u.kolorHud, k -> { u.kolorHud = k; u.tecza = false; });
 				kolory(t("Kolor ramek", "Frame color"), () -> u.kolorRamki, k -> u.kolorRamki = k); wl(t("Ramka elementów", "HUD frame"), () -> u.ramka, b -> u.ramka = b);
@@ -131,37 +129,9 @@ final class Menu extends Ekran {
 				wl(t("Tęczowe napisy", "Rainbow text"), () -> u.tecza, b -> u.tecza = b); wl(t("Gładka czcionka", "Smooth font"), () -> u.gladka, b -> u.gladka = b);
 				wl(t("Animacja startu FH", "FH startup animation"), () -> u.animacja, b -> u.animacja = b); wl(t("Cień napisów", "Text shadow"), () -> u.cien, b -> u.cien = b); wl(t("Znaczki graczy FH przy nickach", "FH player badges by names"), () -> u.znaczek, b -> u.znaczek = b); wybor(t("Język", "Language"), () -> t("Polski", "English"), k -> { u.angielski = !u.angielski; zbuduj(); });
 				suwak(t("Tło elementów", "HUD background"), 0, 100, "%", () -> u.tlo, v -> u.tlo = v); suwak(t("Wielkość HUD-u", "HUD size"), 50, 200, "%", () -> u.wielkosc, v -> u.wielkosc = v);
-				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Domyślny HUD", "Default HUD"), 2, () -> Moduly.WSZYSTKIE.forEach(Modul::domyslnie)); kod();
+				akcja(Ikony.ARROW_COUNTER_CLOCKWISE, t("Domyślny HUD", "Default HUD"), 2, () -> Moduly.WSZYSTKIE.forEach(Modul::domyslnie));
 			}
 		}
-	}
-	private String kod = "";
-	/** Pole na kod jest na dole strony Wygląd. Dopiero po aktywacji pojawia się zakładka Cheaty. */
-	private void kod() {
-		Cheaty.zmiana = () -> { if (minecraft.screen == this && zakladka >= 7 && modul == null) zbuduj(); }; if (Cheaty.aktywny || Cheaty.w.ukryte) return;
-		naglowek(t("Kod od administracji", "Code from admins")); tekst(t("Kod, 24 znaki", "Code, 24 characters"), 40, 1, () -> kod, x -> kod = x); opisz(t("Kliknij i wklej: Ctrl + V. Kod działa raz i tylko dla Twojego konta", "Click and paste: Ctrl + V. Works once, for your account only")); akcja(Ikony.LOCK_SIMPLE_OPEN, t("Aktywuj kod", "Activate code"), 2, () -> { pisany = null; Cheaty.aktywuj(minecraft, kod); }); if (!Cheaty.stan.isEmpty()) naglowek(Cheaty.stan);
-	}
-	private void cheaty() {
-		Cheaty.Wybor c = Cheaty.w; naglowek(Cheaty.miejsce(minecraft));
-		for (Cheaty.Co x : Cheaty.Co.values()) wl(x.nazwa(), () -> x == Cheaty.Co.JASNO ? Ustawienia.u.jasno : x.wl, b -> Cheaty.przelacz(minecraft, x));
-		naglowek(t("Podświetlanie (ESP)", "ESP")); lista(t("Wygląd", "Style"), Cheaty.style(), () -> c.styl, k -> c.styl = k); suwak(t("Zasięg", "Range"), 1, 16, "", () -> c.zasieg / 16, v -> c.zasieg = v * 16); pola.get(pola.size() - 1).wartosc = () -> c.zasieg + " m"; pola.get(pola.size() - 2).h = 50;
-		wl(t("Gracze", "Players"), () -> c.gracze, b -> c.gracze = b); wl(t("Skrzynie", "Chests"), () -> c.skrzynie, b -> c.skrzynie = b); wl(t("Wrogie moby", "Hostile mobs"), () -> c.moby, b -> c.moby = b); wl(t("Spokojne moby", "Peaceful mobs"), () -> c.spokojne, b -> c.spokojne = b); wl(t("Leżące przedmioty", "Dropped items"), () -> c.przedmioty, b -> c.przedmioty = b);
-		wl(t("Nazwa i odległość", "Name and distance"), () -> c.napisy, b -> c.napisy = b); wl(t("Linie do celów", "Lines to targets"), () -> c.linie, b -> c.linie = b); wl(t("Fala po włączeniu", "Wave when turned on"), () -> c.fala, b -> c.fala = b);
-		kolory(t("Kolor graczy", "Player color"), () -> c.kGracze, k -> c.kGracze = c.kGracze == k ? -1 : k); kolory(t("Kolor wrogich mobów", "Hostile color"), () -> c.kWrogie, k -> c.kWrogie = c.kWrogie == k ? -1 : k); kolory(t("Kolor spokojnych mobów", "Peaceful color"), () -> c.kSpokojne, k -> c.kSpokojne = c.kSpokojne == k ? -1 : k); kolory(t("Kolor skrzyń", "Chest color"), () -> c.kSkrzynie, k -> c.kSkrzynie = c.kSkrzynie == k ? -1 : k);
-		naglowek("X-ray"); nowe("wybor", t("Świat", "World"), 1, 40); Pole sw = pola.get(pola.size() - 1); sw.wartosc = () -> Cheaty.tryby()[c.tryb]; sw.wybierz = k -> { c.tryb = 1 - c.tryb; Cheaty.odswiezRudy(minecraft); zbuduj(); };
-		if (c.tryb == 1) { lista(t("Wygląd rud", "Ore style"), Cheaty.styleRud(), () -> c.rudaStyl, k -> c.rudaStyl = k); suwak(t("Zasięg rud", "Ore range"), 1, 8, "", () -> c.zasiegRud / 8, v -> { if (c.zasiegRud != v * 8) { c.zasiegRud = v * 8; Cheaty.odswiezRudy(minecraft); } }); pola.get(pola.size() - 1).wartosc = () -> c.zasiegRud + " m"; pola.get(pola.size() - 2).h = 50; wl(t("Rudy pulsują", "Pulsing ores"), () -> c.puls, b -> c.puls = b); }
-		for (Cheaty.Ruda q : Cheaty.Ruda.values()) wl(q.nazwa(), () -> c.rudy.contains(q.name()), b -> Cheaty.ruda(minecraft, q, b));
-		naglowek(t("Ramki i szkło", "Frames and glass")); suwak(t("Grubość ramki", "Frame width"), 1, 6, "", () -> c.grubosc, v -> c.grubosc = v); suwak(t("Krycie szkła", "Glass opacity"), 0, 80, "%", () -> c.szklo, v -> c.szklo = v);
-		naglowek(t("Siła", "Strength"));
-		suwak(t("Prędkość wolnej kamery", "Freecam speed"), 1, 10, "x", () -> c.kamera, v -> c.kamera = v); suwak(t("Prędkość latania", "Flight speed"), 1, 10, "x", () -> c.lot, v -> c.lot = v); suwak(t("Prędkość biegu", "Running speed"), 1, 5, "x", () -> c.bieg, v -> c.bieg = v); suwak(t("Siła skoku", "Jump strength"), 1, 5, "x", () -> c.skok, v -> c.skok = v);
-		akcja(Ikony.X, t("Wyłącz wszystkie", "Turn all off"), 2, () -> Cheaty.wylacz(minecraft)); akcja(Ikony.EYE_SLASH, t("Ukryj zakładkę (F8)", "Hide this tab (F8)"), 2, () -> Cheaty.ukryj(minecraft)); nowe("zdanie", t("F6 to X-ray, F7 wolna kamera, F9 ESP. F8 wyłącza wszystko i chowa zakładkę. Włączysz ją z powrotem w ustawieniach launchera.", "F6 is X-ray, F7 freecam, F9 ESP. F8 turns everything off and hides this tab. Turn it back on in the launcher settings."), 1, 18);
-		ostrzezenie();
-	}
-	private void ostrzezenie() {
-		naglowek(t("Uwaga", "Warning"));
-		for (String s : new String[]{t("Cheaty są tylko do trolowania znajomych. Za cheatowanie na publicznym serwerze dostaniesz bana na FH Client.", "Cheats are only for trolling friends. Cheating on a public server gets you banned from FH Client."),
-			t("Działają w Twoim świecie, na LAN, na serwerach z launchera FH, tam, gdzie masz OP, i gdy w opisie serwera jest [FH-CHEATY].", "They work in your world, on LAN, on FH launcher servers, where you are OP, and if the server description has [FH-CHEATY]."),
-			t("Próba włączenia na innym serwerze wysyła administracji FH Client Twój nick, adres serwera i nazwę cheatu.", "Trying it on any other server sends FH Client admins your name, the server address and the cheat name.")}) nowe("zdanie", s, 1, 18);
 	}
 	/** Wszystko, co da się zmienić w jednym elemencie: opis, wygląd, napisy i to, kiedy go widać. */
 	private void element(Modul m, Ustawienia u) {
@@ -272,7 +242,6 @@ final class Menu extends Ekran {
 		}
 		if (p.rodzaj.equals("celownik")) { celowniki(r, p, a, b, kolor); return; }
 		if (p.rodzaj.equals("naglowek")) { r.gruby(p.nazwa, p.x + 2, p.y + 14, CICHY); return; }
-		if (p.rodzaj.equals("zdanie")) { r.tekst(r.utnij(p.nazwa, p.w - 4, false), p.x + 2, p.y + 9, 0xFFC9C9CF); return; }
 		if (p.rodzaj.equals("chipy")) { int cx = p.x; p.chipX = new int[p.chipy.length + 1]; for (int i = 0; i < p.chipy.length; i++) { int s = r.szerG(p.chipy[i]) + 24; boolean w = p.nr.getAsInt() == i, n = p.ma(a, b) && a >= cx && a < cx + s; if (FHClient.PROBA) Okno.GDZIE.put(p.chipy[i], new int[]{cx + s / 2, sy}); r.prost(cx, p.y, s, 28, 8, w ? BIALY : n ? NAD : KARTA); r.gruby(p.chipy[i], cx + 12, sy, w ? CZARNY : n ? BIALY : CICHY); p.chipX[i] = cx; cx += s + 6; } p.chipX[p.chipy.length] = cx; return; }
 		if (p.rodzaj.equals("podglad")) { podglad(r, p); return; }
 		if (p.rodzaj.equals("tekst")) { boolean w = p == pisany; r.gruby(p.nazwa, p.x + 2, p.y + 8, CICHY); if (p.opis != null) { int s = r.szer(p.opis), wolne = p.w - r.szerG(p.nazwa) - 16; if (wolne > 60) { String o = r.utnij(p.opis, wolne, false); r.tekst(o, p.x + p.w - r.szer(o), p.y + 8, 0xFF8A8A92); } } r.ramka(p.x, p.y + 18, p.w, 34, 8, 0xFF0A0A0C, w ? BIALY : Rys.miks(0xFF4A4A52, BIALY, p.nad)); String s = w ? wpis : p.wartosc.get(); while (s.length() > 1 && r.szer(s) > p.w - 30) s = w ? s.substring(1) : s.substring(0, s.length() - 1); r.tekst(s + (w && System.currentTimeMillis() / 500 % 2 == 0 ? "|" : ""), p.x + 13, p.y + 35, BIALY); return; }
@@ -328,5 +297,5 @@ final class Menu extends Ekran {
 
 	/** Dla testu w grze: przechodzi do zakładki albo ustawień elementu. */
 	void pokaz(int nr, Modul m) { zakladka = nr; modul = m; przewin = cel = 0; zbuduj(); }
-	@Override public void onClose() { Ustawienia.zapisz(); Cheaty.zapisz(); if (!samModul) minecraft.options.save(); minecraft.setScreen(wroc); }
+	@Override public void onClose() { Ustawienia.zapisz(); if (!samModul) minecraft.options.save(); minecraft.setScreen(wroc); }
 }

@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -44,7 +45,7 @@ public final class Ludzie {
 	static JsonObject moje(Minecraft mc, String co) { JsonObject o = new JsonObject(); o.addProperty("co", co); o.addProperty("uuid", mc.getUser().getProfileId().toString().replace("-", "")); o.addProperty("klucz", klucz); return o; }
 
 	static void tick(Minecraft mc) {
-		if (FHClient.PROBA) return; tik++;
+		if (FHClient.PROBA) return; tik++; if (ban != null && !(mc.screen instanceof AlertScreen)) { zamknij(mc); return; }
 		if (!ruszyl && mc.getOverlay() == null && mc.screen != null) { ruszyl = true; Modrinth.PRACA.execute(() -> { try { JsonObject o = potwierdz(mc, "start"); o.addProperty("gdzie", "gra"); o.addProperty("mc", Nazwy.wersja()); o.addProperty("fh", FabricLoader.getInstance().getModContainer("fhclient").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("")); przyjmij(mc, zapytaj("", o)); Runtime.getRuntime().addShutdownHook(new Thread(() -> { if (!klucz.isEmpty()) try { JsonObject k = moje(mc, "puls"); k.addProperty("koniec", true); SIEC.sendAsync(HttpRequest.newBuilder(URI.create(USLUGI[0])).header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString(k.toString())).build(), HttpResponse.BodyHandlers.discarding()).get(2, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception e) { /* wpis i tak sam wygaśnie */ } }, "FH koniec")); } catch (Exception e) { FHClient.LOG.info("Bez usługi FH: {}", e.toString()); } }); }
 		if (!klucz.isEmpty() && tik % 12000 == 0) Modrinth.PRACA.execute(() -> { try { przyjmij(mc, zapytaj("", moje(mc, "puls"))); } catch (Exception e) { FHClient.LOG.info("Puls: {}", e.toString()); } });
 		if (mc.player == null || mc.getConnection() == null) return; JsonObject w = wydarzenie;
@@ -53,7 +54,7 @@ public final class Ludzie {
 	}
 	private static void przyjmij(Minecraft mc, HttpResponse<String> r) {
 		if (r.statusCode() != 200) return; JsonObject d = JsonParser.parseString(r.body()).getAsJsonObject(); if (d.has("klucz")) { klucz = d.get("klucz").getAsString(); JsonObject k = moje(mc, "konto"); k.remove("co"); try { java.nio.file.Files.writeString(Modrinth.GRA.resolve("config/fhclient-konto.json"), k.toString()); } catch (java.io.IOException e) { FHClient.LOG.info("Nie zapisano konta: {}", e.toString()); } } wlasciciel = d.get("wlasciciel").getAsBoolean();
-		JsonElement w = d.get("wydarzenie"), b = d.get("ban"); wydarzenie = w != null && w.isJsonObject() ? w.getAsJsonObject() : null; mc.execute(() -> Cheaty.przyjmij(mc, d.get("aktywny").getAsBoolean(), b == null || b.isJsonNull() ? null : b.getAsString()));
+		JsonElement w = d.get("wydarzenie"), b = d.get("ban"); wydarzenie = w != null && w.isJsonObject() ? w.getAsJsonObject() : null; ban = b == null || b.isJsonNull() ? null : b.getAsString();
 	}
 	/** Pytamy tylko o graczy z listy tego serwera, najwyżej 60 naraz, i pamiętamy odpowiedź przez 5 minut. */
 	private static void sprawdz(Minecraft mc) {
@@ -72,4 +73,7 @@ public final class Ludzie {
 	private static Component bialy(Component c, int kolor) { return c.copy().withStyle(s -> s.withColor(kolor)); }
 	/** Nazwa nad głową. Woła ją tylko rysowanie, więc serwer i czat jej nie widzą. */
 	public static Component nadGlowa(Entity e, Component n) { return n != null && e instanceof Player ? zeZnaczkiem(Minecraft.getInstance(), e.getUUID(), n) : n; }
+	private static volatile String ban;
+	/** Ban na FH Client daje właściciel za złamanie zasad. Gra pokazuje powód i się zamyka. */
+	private static void zamknij(Minecraft mc) { if (mc.getOverlay() != null) return; if (mc.level != null && mc.getConnection() != null) mc.getConnection().getConnection().disconnect(Component.literal("FH Client: ban")); mc.setScreen(new AlertScreen(mc::stop, Component.literal(t("Masz bana na FH Client", "You are banned from FH Client")), Component.literal(ban + "\n\n" + t("Odwołasz się w tickecie na naszym Discordzie: ", "Appeal in a ticket on our Discord: ") + Pomoc.DISCORD), Component.literal(t("Zamknij grę", "Close the game")), false)); }
 }

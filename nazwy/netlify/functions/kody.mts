@@ -2,7 +2,7 @@ import { getStore } from "@netlify/blobs";
 import { createHash, createPublicKey, randomBytes, verify } from "node:crypto";
 import type { Config } from "@netlify/functions";
 
-// Gracze FH Client: znaczki przy nickach, statystyki dla właściciela, połączenie z Discordem, jednorazowe kody do zakładki Cheaty i bany. Polecenia przyjmujemy tylko od bota: podpisuje je kluczem, którego tu nie ma.
+// Gracze FH Client: znaczki przy nickach, statystyki dla właściciela, połączenie z Discordem, jednorazowe kody dostępu i bany. Polecenia przyjmujemy tylko od bota: podpisuje je kluczem, którego tu nie ma.
 const BOT = createPublicKey({ key: Buffer.from("MCowBQYDK2VwAyEA6whfpMzNFT2QUv96ANl+1jAysUJRJsDYwT17XNeCiDE=", "base64"), format: "der", type: "spki" });
 const UUID = /^[0-9a-f]{32}$/, SKROT = /^[0-9a-f]{64}$/;
 // Konto właściciela (Alixfight). Po numerze konta, bo nick można zmienić, a wolny nick może zająć ktoś inny.
@@ -83,7 +83,7 @@ async function dev(d: any) {
   switch (d.zadanie) {
     case "statystyki": {
       const [nowe, aktywne, p, g] = await Promise.all([dni("n"), dni("d"), s.list({ prefix: "p/" }), wszystko("g/")]), role = new Map(g.map((x) => [x.id, x]));
-      const gracze = (await Promise.all(p.blobs.slice(0, 1000).map(async (b) => ({ uuid: b.key.slice(2), ...((await s.get(b.key, { type: "json" })) as any) })))).map(({ klucze, ...x }) => { const r: any = role.get(x.uuid); return { ...x, wGrze: !!x.ost && Date.now() - x.ost < W_GRZE, wlasciciel: jestWlascicielem(x.uuid, r), cheaty: !!r?.aktywny, ban: r?.ban?.powod ?? null, dc: r?.dcNick ?? null }; }).sort((a, b) => (b.ost ?? 0) - (a.ost ?? 0));
+      const gracze = (await Promise.all(p.blobs.slice(0, 1000).map(async (b) => ({ uuid: b.key.slice(2), ...((await s.get(b.key, { type: "json" })) as any) })))).map(({ klucze, ...x }) => { const r: any = role.get(x.uuid); return { ...x, wGrze: !!x.ost && Date.now() - x.ost < W_GRZE, wlasciciel: jestWlascicielem(x.uuid, r), kod: !!r?.aktywny, ban: r?.ban?.powod ?? null, dc: r?.dcNick ?? null }; }).sort((a, b) => (b.ost ?? 0) - (a.ost ?? 0));
       return odp({ nowe, aktywne, gracze: gracze.slice(0, 300), ileGraczy: p.blobs.length, wGrze: gracze.filter((x) => x.wGrze).length, wydarzenie: await wydarzenie() });
     }
     case "znak": { if (!UUID.test(d.komu) || !Number.isInteger(d.znak) || d.znak < 0 || d.znak > ZNAKI) return odp({ blad: "Zły znaczek" }, 400); return (await zmien(`p/${d.komu}`, (p) => p && { ...p, znak: d.znak })) ? odp({ ok: true }) : odp({ blad: "Ten gracz nie używa FH Client" }, 404); }
@@ -116,7 +116,7 @@ async function alarm(d: any) {
   const p: any = g?.klucze?.includes(skrot(d.klucz)) ? g : await moj(d); if (!p) return odp({ blad: "Brak dostępu" }, 403);
   // O jednej osobie na jednym serwerze piszemy raz.
   if (!(await sklep().setJSON(`z/${d.uuid}/${skrot(tekst(d.serwer, 80)).slice(0, 16)}`, 1, { onlyIfNew: true })).modified) return odp({ ok: true });
-  await zdarzenie({ typ: "alarm", uuid: d.uuid, nick: p.nick, serwer: tekst(d.serwer, 80), cheat: tekst(d.cheat, 50), mc: tekst(d.mc, 12) });
+  await zdarzenie({ typ: "alarm", uuid: d.uuid, nick: p.nick, serwer: tekst(d.serwer, 80), co: tekst(d.cheat, 50), mc: tekst(d.mc, 12) });
   return odp({ ok: true });
 }
 

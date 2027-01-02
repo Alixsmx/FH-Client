@@ -132,7 +132,7 @@ const API = {
   klipy: async () => ({ ...KL.daj(), lista: await KL.lista() }), klipyZmien: z => KL.zmien(z), klipOtworz: n => KL.otworz(n), klipPokaz: n => KL.pokaz(n), klipUsun: n => KL.usun(n), klipyFolder: () => KL.otworzFolder(),
   logDoZgloszenia: log => oczyscLog(String(log ?? '').slice(-400000), { nick: (K.publiczne() ?? R.konto())?.nazwa ?? '' }),
   zglos: ({ opis, kontakt, log, mc }) => zglos({ opis, kontakt, log: log ? oczyscLog(log, { nick: (K.publiczne() ?? R.konto())?.nazwa ?? '' }) : '', dane: { fh: app.getVersion(), mc: String(mc ?? ''), gpu: karta, cpu: os.cpus()[0]?.model.trim() ?? '', ram: Math.round(os.totalmem() / 2 ** 30) + ' GB', system: `${os.type()} ${os.release()}` } }),
-  witaj: () => DEV.witaj(), dev: (z, d) => DEV.zadanie(String(z), d), kodDc: () => DEV.kodDc(), cheatyUkryte: () => DEV.ukryte(), cheatyPokaz: () => { if (gra) throw new Error('Najpierw wyjdź z gry'); DEV.pokaz(); },
+  witaj: () => DEV.witaj(), dev: (z, d) => DEV.zadanie(String(z), d), kodDc: () => DEV.kodDc(),
   dc: () => shell.openExternal('https://discord.gg/XzfYe2DfhC'), strona: () => shell.openExternal('https://www.minecraft.net/pl-pl/download'),
 };
 ipcMain.handle('api', async (e, co, ...a) => {

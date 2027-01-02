@@ -2,6 +2,9 @@
 
 - Przenoszenie z innych klientów: FH Client znajduje na komputerze inne klienty Minecrafta i robi profil z ich ustawieniami, sterowaniem, modami, paczkami zasobów i shaderami. Szuka dopiero po kliknięciu, niczego w nich nie zmienia i nie bierze kont ani haseł
 - Ustawienia dla kolegi: kod albo plik z Twoim sterowaniem, grafiką, HUD-em i wyglądem launchera. Poprzednie ustawienia zawsze można przywrócić
+- Kursor myszy nie znika już w menu ani po wyjściu z okna gry
+- Launchera można normalnie używać, gdy gra jest włączona. Wcześniej strony i okna zostawały wtedy puste
+- Zakładki Cheaty już nie ma
 
 Pobierz **FHClient-Setup-2.6.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
 
@@ -16,16 +19,13 @@ Pobierz **FHClient-Setup-2.5.1.exe**. Jeśli masz już FH Client, zaktualizuje s
 - Logo FH przy nicku każdego, kto gra na FH Client: nad głową i na liście graczy. Właściciel ma młoteczek, a za wydarzenia można dostać koronę, gwiazdę i inne znaczki. Widzą je tylko gracze FH Client, a wyłączysz je w menu, strona Wygląd
 - Połączenie z Discordem: Ustawienia, Połącz z Discordem
 - Wydarzenia ogłaszane w grze
-- Zakładka Cheaty jest widoczna tylko dla osób z dostępem i tylko tam, gdzie cheaty działają. Kod wpisuje się w menu, strona Wygląd. Klawisz F8 chowa ją do czasu włączenia w ustawieniach launchera
 - FH Client liczy, na ilu komputerach działa: wysyła losowy numer komputera, a po wejściu do gry nick, wersję i to, czy grasz. Żeby pokazać logo przy nickach, pyta też o numery kont graczy z serwera. Adresu IP nie zapisujemy
 
 Pobierz **FHClient-Setup-2.5.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
 
 ## 2.4.0
 
-- Zakładka Cheaty do trolowania znajomych: X-ray z wyborem rud (świat znika albo rudy świecą jak kolorowe szkło), podświetlanie graczy, skrzyń i mobów przez ściany w pięciu stylach, w tym sylwetki, wolna kamera, sam zakładający się totem, latanie, szybki bieg, wysoki skok i bez obrażeń od upadku. Odblokowuje ją jednorazowy kod od administracji na Discordzie
-- Cheaty działają w Twoim świecie, na LAN, na serwerach z launchera FH, tam, gdzie masz OP, i na serwerach z [FH-CHEATY] w opisie. Próba włączenia na innym serwerze wysyła administracji nick, adres serwera i nazwę cheatu
-- Za cheatowanie na publicznym serwerze administracja może dać bana na FH Client. Klient sprawdza to przy starcie po identyfikatorze konta Minecraft
+- Poprawki działania i przygotowanie usługi graczy FH Client
 
 Pobierz **FHClient-Setup-2.4.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
 

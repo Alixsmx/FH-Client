@@ -52,12 +52,11 @@ public final class Punkty {
 
 	/** Czy któryś punkt może teraz wypadać na ekranie. Słup światła jest wysoki, więc przy nim liczy się tylko kierunek w poziomie. */
 	static boolean naEkranie(Minecraft mc) {
-		if (Cheaty.rysuje()) return true; if (tu.isEmpty()) return false; KameraMixin k = (KameraMixin) mc.gameRenderer.getMainCamera(); Vec3 o = k.fhclient$miejsce(); double yaw = Math.toRadians(k.fhclient$obrot()), pit = Math.toRadians(k.fhclient$pochylenie()), sx = -Math.sin(yaw), sz = Math.cos(yaw), cp = Math.cos(pit), sp = -Math.sin(pit);
+		if (tu.isEmpty()) return false; KameraMixin k = (KameraMixin) mc.gameRenderer.getMainCamera(); Vec3 o = k.fhclient$miejsce(); double yaw = Math.toRadians(k.fhclient$obrot()), pit = Math.toRadians(k.fhclient$pochylenie()), sx = -Math.sin(yaw), sz = Math.cos(yaw), cp = Math.cos(pit), sp = -Math.sin(pit);
 		for (Punkt p : tu) { double dx = p.x + .5 - o.x, dy = p.y + 1 - o.y, dz = p.z + .5 - o.z, w = Math.hypot(dx, dz); if (p.promien && (Math.abs(pit) > 1 || dx * sx + dz * sz > w * .3) || (dx * sx + dz * sz) * cp + dy * sp > Math.sqrt(w * w + dy * dy) * .42) return true; } return false;
 	}
 	/** Rysuje punkty na tle świata: liczymy, gdzie na ekranie wypada miejsce w świecie. */
 	static void rysuj(GuiGraphics g, Minecraft mc) {
-		Cheaty.rysuj(g, mc);
 		List<Punkt> t = tu; if (t.isEmpty()) return;
 		KameraMixin k = (KameraMixin) mc.gameRenderer.getMainCamera(); Vec3 o = k.fhclient$miejsce(); double yaw = Math.toRadians(k.fhclient$obrot()), pit = Math.toRadians(k.fhclient$pochylenie()); int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight(); double f = h / 2.0 / Math.tan(Math.toRadians(fov) / 2), gs = mc.getWindow().getGuiScale();
 		double fx = -Math.sin(yaw) * Math.cos(pit), fy = -Math.sin(pit), fz = Math.cos(yaw) * Math.cos(pit), rx = -Math.cos(yaw), rz = -Math.sin(yaw), ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
@@ -75,6 +74,6 @@ public final class Punkty {
 		for (Object[] n : napisy) { Punkt p = (Punkt) n[0]; int x = (int) n[1], y = (int) n[2]; boolean patrzy = Math.hypot(x - r.w / 2.0, y - 8 - r.h / 2.0) < 40; znak(r, p, x, y, 1); int yy = y + 7; if ((patrzy || p.podpis) && !p.nazwa.isEmpty()) { cien(r, p.nazwa, x, yy, 0xFFFFFFFF, "przycisk"); yy += 12; } if (p.metry || patrzy) cien(r, metry(mc, p) + " m", x, yy, 0xFFD6D6DB, "tekst"); }
 		r.koniec();
 	}
-	static void cien(Rys r, String s, int x, int y, int k, String cz) { var t = Rys.t(s, cz, r.p); r.g.drawString(r.f, t, x - r.f.width(t) / 2, y - 3, k, true); }
-	static double[] rzut(double x, double y, double z, double fx, double fy, double fz, double rx, double rz, double ux, double uy, double uz, double f, int w, int h) { double d = x * fx + y * fy + z * fz, q = Math.max(.05, d); return new double[]{w / 2.0 + (x * rx + z * rz) / q * f, h / 2.0 - (x * ux + y * uy + z * uz) / q * f, d}; }
+	private static void cien(Rys r, String s, int x, int y, int k, String cz) { var t = Rys.t(s, cz, r.p); r.g.drawString(r.f, t, x - r.f.width(t) / 2, y - 3, k, true); }
+	private static double[] rzut(double x, double y, double z, double fx, double fy, double fz, double rx, double rz, double ux, double uy, double uz, double f, int w, int h) { double d = x * fx + y * fy + z * fz, q = Math.max(.05, d); return new double[]{w / 2.0 + (x * rx + z * rz) / q * f, h / 2.0 - (x * ux + y * uy + z * uz) / q * f, d}; }
 }

@@ -38,7 +38,7 @@ public final class FHClient implements ClientModInitializer {
 		edytor = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.hud", GLFW.GLFW_KEY_H));
 
 		mapa = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.mapa", GLFW.GLFW_KEY_N)); punkt = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.punkt", GLFW.GLFW_KEY_B)); shadery = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.shadery", GLFW.GLFW_KEY_O));
-		stoper = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.stoper", GLFW.GLFW_KEY_UNKNOWN)); kolo = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.kolo", GLFW.GLFW_KEY_J)); Pomoc.start(); Lacze.klawisz = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.klip", GLFW.GLFW_KEY_F8)); Lacze.start(); Cheaty.start(); Nowe.klawisz = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zaznacz", GLFW.GLFW_KEY_Y));
+		stoper = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.stoper", GLFW.GLFW_KEY_UNKNOWN)); kolo = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.kolo", GLFW.GLFW_KEY_J)); Pomoc.start(); Lacze.klawisz = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.klip", GLFW.GLFW_KEY_F8)); Lacze.start(); Nowe.klawisz = KeyBindingHelper.registerKeyBinding(Ekran.skrot("key.fhclient.zaznacz", GLFW.GLFW_KEY_Y));
 
 		ClientTickEvents.END_CLIENT_TICK.register(FHClient::tick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { oddal(mc); Uklady.koniec(); Ustawienia.zapisz(); Czas.zapisz(); Mapa.koniec(); });
@@ -79,7 +79,7 @@ public final class FHClient implements ClientModInitializer {
 	private static Button przycisk(Minecraft mc, Screen e, String n, int x, int y, int w, java.util.function.Supplier<Screen> s) { return Button.builder(Component.literal(n), b -> mc.setScreen(s.get())).bounds(x, y, w, 20).build(); }
 
 	private static void tick(Minecraft mc) {
-		Staty.tick(mc); Byty.tick(mc); Teren.tick(); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); Uklady.tick(mc); Pomoc.tick(mc); Lacze.tick(mc); Ludzie.tick(mc); Cheaty.tick(mc); pora(mc);
+		Staty.tick(mc); Byty.tick(mc); Teren.tick(); Czas.tick(); Mapa.tick(mc); Punkty.tick(); Nowe.tick(mc); Sceny.tick(mc); Uklady.tick(mc); Pomoc.tick(mc); Lacze.tick(mc); Ludzie.tick(mc); Myszka.tick(mc); pora(mc);
 		Ustawienia.odswiez();
 		if (!poStarcie && mc.getOverlay() == null && (mc.screen instanceof Glowny || mc.screen instanceof TitleScreen)) { poStarcie = true; wolneO(mc); jasnosc(mc.options, true); Nazwy.poStarcie(mc); }
 		if (poStarcie && !zLaunchera && !Kurtyna.trwa()) { zLaunchera = true; Sceny.zLaunchera(mc); }

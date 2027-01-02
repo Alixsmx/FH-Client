@@ -21,7 +21,6 @@ sourceSets.main.java.srcDirs += [
 	"warianty/wejscie-${nr >= 9 ? 'nowe' : 'stare'}", "warianty/poza-${nr >= 6 ? 'nowa' : 'stara'}", "warianty/przerwa-${nr >= 2 ? 'nowa' : 'stara'}", "warianty/warstwa-${nr >= 6 ? 'nowa' : nr >= 2 ? 'srednia' : 'stara'}",
 	"warianty/kolejka-${nr >= 9 ? 'nowa' : 'stara'}", "warianty/widok-${sodium.split('\\.')[1]}", "warianty/hud-${nr >= 6 ? 'nowy' : nr == 5 ? 'brak' : 'stary'}",
 	"warianty/obraz-${nr >= 11 ? 'nowszy' : nr >= 6 ? 'nowy' : nr >= 2 ? 'sredni' : 'stary'}",
-	"warianty/ruch-${nr >= 2 ? 'nowy' : 'stary'}", "warianty/moc-${nr >= 11 ? 'nowa' : 'stara'}",
 	"warianty/gl-${nr >= 5 ? 'nowy' : 'stary'}",
 ] + (nr < 2 ? ['warianty/gl-1'] : ['warianty/niebo']) + (nr in 2..4 ? ['warianty/gl-4'] : []) + (nr < 11 ? ['warianty/mgla'] : []) + (nr < 5 ? ["warianty/hudgl-${nr >= 2 ? 4 : 1}"] : [])
 // Automatyczny spacer po grze ze zrzutami, tylko do testów: -Pproba
