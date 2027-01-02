@@ -15,7 +15,7 @@ jobs:
         with: { distribution: temurin, java-version: "21\n25" }
       - run: |
           chmod +x gradlew; for i in 1 2 3; do ./gradlew build -Pproba -Pmc=${{ matrix.mc }} --console=plain 2>&1 | tee budowa.log | grep -aE "error:|warning: \[|BUILD|\.java" -A2 | cut -c1-300 || true; grep -q "BUILD SUCCESSFUL" budowa.log && break; grep -q "error:" budowa.log && exit 1; [ $i = 3 ] && exit 1; sleep 20; done
-      - if: contains(fromJSON(vars.SZYBKO || '["1.21.1","1.21.4","1.21.8","1.21.11"]'), matrix.mc)
+      - if: contains(fromJSON(vars.SZYBKO || '["1.21.1","1.21.4","1.21.8","1.21.10","1.21.11"]'), matrix.mc)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
@@ -23,6 +23,6 @@ jobs:
           if grep -q auto ../.github/sceny; then mkdir -p run/config; touch run/config/fhclient-autotest; else node ../launcher/test/paczka.js ${{ matrix.mc }}; fi
           export LIBGL_ALWAYS_SOFTWARE=1 CI=true
           (timeout 600 ./gradlew proba -Pproba -Psceny="$(cat ../.github/sceny 2>/dev/null || echo start)" -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 -Pmc=${{ matrix.mc }} --console=plain 2>&1 || true) > gra.log
-          grep -aE 'FH-|Exception|Caused|at app\.fhclient' gra.log | cut -c1-260 | head -80
+          grep -aE 'FH-|filled|not loaded|Unknown|Incorrect|Expected|Exception|Caused|at app\.fhclient' gra.log | cut -c1-260 | head -260
           i=100; for f in $(ls -tr run/screenshots/*.png); do cp "$f" "zrzuty/$i.png"; i=$((i+1)); done; cp run/crash-reports/* zrzuty/ 2>/dev/null || true; grep -a FH-ZRZUT gra.log | sed 's/.*FH-ZRZUT //' > zrzuty/nazwy.txt
           cd zrzuty; git init -qb z; git config user.name FH; git config user.email fh@users.noreply.github.com; git add -A; git commit -qm zrzuty; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" z:szybko-${{ matrix.mc }}
