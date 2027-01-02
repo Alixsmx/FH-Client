@@ -32,4 +32,4 @@ Object.assign(AKCJE, {
 });
 /** Zakładka pojawia się tylko u właściciela. */
 const devWitaj = async () => { const o = await api('witaj').catch(() => null); if (!o) return; dcNick = o.dc || ''; if (!!o?.wlasciciel === wlasciciel) return; wlasciciel = !!o?.wlasciciel; const i = MENU.findIndex(m => m?.[0] === 'dev'); if (wlasciciel && i < 0) MENU.push(['dev', 'hammer', 'Deweloper']); else if (!wlasciciel && i >= 0) { MENU.splice(i, 1); devDane = null; if (W.co === 'dev') return idz({ co: 'graj' }); } rysuj(); };
-devWitaj(); setInterval(devWitaj, 36e5);
+const devCzekaj = setInterval(() => { if (!S?.wersja || !$('#start').hidden) return; clearInterval(devCzekaj); devWitaj(); }, 500); setInterval(devWitaj, 36e5); // dopiero po pokazaniu launchera

@@ -1,7 +1,7 @@
 {
   "name": "fhclient",
   "productName": "FH Client",
-  "version": "2.5.1",
+  "version": "2.6.0",
   "description": "FH Client",
   "author": "Alixsmx",
   "license": "UNLICENSED",
@@ -26,6 +26,7 @@
     "files": [
       "main.js",
       "dev.js",
+      "przenies.js",
       "preload.js",
       "rdzen.js",
       "zgodnosc.js",

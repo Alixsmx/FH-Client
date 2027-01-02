@@ -1,3 +1,10 @@
+## 2.6.0
+
+- Przenoszenie z innych klientów: FH Client znajduje na komputerze inne klienty Minecrafta i robi profil z ich ustawieniami, sterowaniem, modami, paczkami zasobów i shaderami. Szuka dopiero po kliknięciu, niczego w nich nie zmienia i nie bierze kont ani haseł
+- Ustawienia dla kolegi: kod albo plik z Twoim sterowaniem, grafiką, HUD-em i wyglądem launchera. Poprzednie ustawienia zawsze można przywrócić
+
+Pobierz **FHClient-Setup-2.6.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
+
 ## 2.5.1
 
 - Discorda połączysz od razu w ustawieniach, bez logowania do Minecrafta i bez włączania gry. Kto ma na serwerze rolę Właściciel, dostaje zakładkę Deweloper

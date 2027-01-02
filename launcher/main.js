@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, nativeImage, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, nativeImage, safeStorage, Notification } = require('electron'), { przenosiny, korzenieWindows } = require('./przenies');
 const { autoUpdater } = require('electron-updater');
 const { execFile, spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -10,7 +10,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const WIN = process.platform === 'win32', TEST = process.env.FH_TEST;
 const minecraft = TEST ? path.join(TEST, '.minecraft') : WIN ? path.join(process.env.APPDATA, '.minecraft') : path.join(os.homedir(), '.minecraft');
 const mody = app.isPackaged ? path.join(process.resourcesPath, 'mod') : path.join(__dirname, 'mod');
-let DEV, okno, R, S, K, Z, SK, KL, karta = '', gra = null, sledzenie = null, nvidia = false, wbudowana = false, ostatnia = null; const N = nazwy();
+const wolnyProfil = id => { R.profil(id); if (gra) throw new Error('Najpierw wyjdź z gry, bo przy zamykaniu nadpisałaby ustawienia'); };
+let PRZ, DEV, okno, R, S, K, Z, SK, KL, karta = '', gra = null, sledzenie = null, nvidia = false, wbudowana = false, ostatnia = null; const N = nazwy();
 const doOkna = (k, d) => okno && !okno.isDestroyed() && okno.webContents.send(k, d);
 
 /** Po zamknięciu okna launcher zostaje w tle tylko wtedy, gdy nagrywa klipy z działającej gry. */
@@ -105,7 +106,12 @@ const API = {
   wejdz: async n => { const p = await R.wejdz(Z.lista().some(s => s.id === n) ? Z.rekord(n) : await N.znajdz(n)); doOkna('postep', null); return p.id; }, napraw: async log => { if (!ostatnia) throw new Error('Najpierw włącz grę'); try { return await R.napraw(ostatnia, String(log).slice(0, 60000)); } catch (e) { throw /EPERM|EBUSY|EACCES/.test(e.code) ? new Error('Zamknij okno Fabrica z błędem i kliknij jeszcze raz') : e; } }, maks: (id, wl) => R.maks(id, !!wl), skala: (id, n) => R.skala(id, n),
   raport: id => { const f = path.join(R.folder(id), 'crash-reports'); shell.openPath(fs.existsSync(f) ? f : R.folder(id)); },
   discord: wl => { DC.menu(true); DC.ustaw(wl ? DISCORD_ID : ''); },
-  start: () => ({ logowanie: K.gotowe(), konto: K.publiczne(), nvidia, slaby: wbudowana || os.totalmem() < 9 * 2 ** 30 || os.cpus().length <= 4, wersja: app.getVersion(), akt, test: TEST_FPS, ram: Math.floor(os.totalmem() / 2 ** 20), ramGry: domyslnyRam(Math.floor(os.totalmem() / 2 ** 20)), profile: R.profile() }),
+  przSzukaj: () => PRZ.szukaj(), przWskaz: async () => { const r = await dialog.showOpenDialog(okno, { properties: ['openDirectory'] }); return r.canceled ? null : PRZ.wskaz(r.filePaths[0]); }, przenies: (id, co) => PRZ.przenies(String(id), co),
+  ustWyslij: (id, w) => DEV.ustWyslij(PRZ.zapisz(id, w)), ustKod: async (id, kod) => { wolnyProfil(id); return PRZ.wczytaj(id, await DEV.ustPobierz(kod)); }, ustCofnij: id => { wolnyProfil(id); PRZ.cofnij(id); },
+  ustPlik: async (id, w) => { const r = await dialog.showSaveDialog(okno, { defaultPath: path.join(app.getPath('downloads'), R.profil(id).nazwa.replace(/[^\p{L}\p{N} _-]/gu, '').trim() + '.fhustawienia'), filters: [{ name: 'Ustawienia FH Client', extensions: ['fhustawienia'] }] }); if (r.canceled) return null; fs.writeFileSync(r.filePath, JSON.stringify(PRZ.zapisz(id, w), null, 1)); shell.showItemInFolder(r.filePath); return path.basename(r.filePath); },
+  ustZPliku: async (id, f) => { wolnyProfil(id); if (!f) { const r = await dialog.showOpenDialog(okno, { properties: ['openFile'], filters: [{ name: 'Ustawienia FH Client', extensions: ['fhustawienia'] }] }); if (r.canceled) return null; f = r.filePaths[0]; } if (!/\.fhustawienia$/i.test(f) || fs.statSync(f).size > 2e5) throw new Error('Wybierz plik .fhustawienia'); let u; try { u = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { throw new Error('Ten plik jest uszkodzony'); } return PRZ.wczytaj(id, u); },
+  powiadom: (t, x) => { if (TEST || okno.isFocused() || !Notification.isSupported()) return; const n = new Notification({ title: String(t).slice(0, 60), body: String(x).slice(0, 160) }); n.on('click', () => { okno.show(); okno.focus(); }); n.show(); },
+  start: () => ({ pytaj: !TEST, logowanie: K.gotowe(), konto: K.publiczne(), nvidia, slaby: wbudowana || os.totalmem() < 9 * 2 ** 30 || os.cpus().length <= 4, wersja: app.getVersion(), akt, test: TEST_FPS, ram: Math.floor(os.totalmem() / 2 ** 20), ramGry: domyslnyRam(Math.floor(os.totalmem() / 2 ** 20)), profile: R.profile() }),
   wersje: () => R.wersje(), profile: () => R.profile(), utworz: d => R.utworz(d), usun: id => R.usun(id),
   zmien: (id, z) => { const d = {}; if (typeof z.nazwa === 'string' && z.nazwa.trim()) d.nazwa = z.nazwa.trim().slice(0, 40); if (Number.isInteger(z.ram)) { d.ram = Math.min(Math.max(z.ram, 1024), 32768); d.ramWybrany = true; } if (/^[a-z]{2,12}$/.test(z.scena ?? '')) d.scena = z.scena; return R.zmien(id, d); },
   szukaj: d => R.szukaj(d), instalujWiele: (id, l, t) => R.instalujWiele(id, l, t), statystyki: () => R.statystyki((K.publiczne() ?? R.konto())?.id), testy: () => R.testy(), ranking: () => R.ranking(),
@@ -141,6 +147,7 @@ app.whenReady().then(() => {
   const dom = TEST ?? app.getPath('userData'), klucz = path.join(dom, 'konto.bin'), postep = p => doOkna('postep', p);
   S = silnik({ dom, wersja: app.getVersion(), postep }); SK = skiny(dom); R = rdzen({ dom, minecraft, mody, wersja: app.getVersion(), postep, platformy: S.platformy });
   K = konto({ clientId: process.env.FH_CLIENT_ID ?? require('./klient.json').clientId, otworz: u => shell.openExternal(u), schowek: { czytaj: () => safeStorage.decryptString(fs.readFileSync(klucz)), zapisz: t => { if (t === null) fs.rmSync(klucz, { force: true }); else if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(klucz, safeStorage.encryptString(t)); } } });
+  PRZ = przenosiny({ dom, minecraft: path.join(app.getPath('appData'), '.minecraft'), R, korzenie: () => korzenieWindows(process.env, app.getPath('home')), postep });
   DEV = require('./dev').dev({ dom, konto: K, foldery: () => R.profile().map(p => R.folder(p.id)), wersja: app.getVersion(), licz: !TEST });
   Z = serwery({ dom, S, mod: R.modDo, mody: R.MODY, nazwy: N, postep, uuid: async n => { const s = await R.skin(n); return s && { id: s.id ?? (await R.numer(n)), nazwa: s.nazwa }; }, na: (co, x) => co === 'log' ? doKonsoli(x.id, x.t) : doOkna('serwery') });
   KL = klipy({ dom, filmy: TEST ? path.join(TEST, 'filmy') : app.getPath('videos'), na: (k, d) => { doOkna(k, d); if (!okno && !KL.gra()) app.quit(); } });

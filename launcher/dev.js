@@ -26,7 +26,9 @@ function dev({ dom, konto, foldery, wersja, pobierz = fetch, licz = true }) {
   async function moje(dane) { try { return await pytaj({ ...dane, ...await kto() }); } catch (e) { if (e.kod !== 403 || !klucz) throw e; klucz = null; return pytaj({ ...dane, ...await kto() }); } }
   const plik = f => path.join(f, 'config', 'fhclient-cheaty.json'), czytaj = f => { try { return JSON.parse(fs.readFileSync(plik(f), 'utf8')); } catch { return null; } };
   return {
-    witaj, kodDc: async () => (await moje({ co: 'kodDc' })).kod, zadanie: (zadanie, d = {}) => moje({ ...d, co: 'dev', zadanie }),
+    witaj, ustWyslij: async u => (await pytaj({ co: 'ustawienia', ...komp(), dane: u })).kod,
+    ustPobierz: async kod => { const k = String(kod ?? '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (k.length !== 10) throw new Error('Kod ustawień ma 10 znaków'); const r = await pobierz(`${USLUGA}?ustawienia=${k}`, { signal: AbortSignal.timeout(20000) }), d = await r.json().catch(() => null); if (!r.ok || !d?.fh) throw new Error(d?.blad ?? 'Usługa FH Client teraz nie odpowiada. Spróbuj za chwilę.'); return d; },
+    kodDc: async () => (await moje({ co: 'kodDc' })).kod, zadanie: (zadanie, d = {}) => moje({ ...d, co: 'dev', zadanie }),
     ukryte: () => foldery().some(f => czytaj(f)?.ukryte === true),
     pokaz: () => { for (const f of foldery()) { const o = czytaj(f); if (o?.ukryte) fs.writeFileSync(plik(f), JSON.stringify({ ...o, ukryte: false })); } },
   };

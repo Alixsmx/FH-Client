@@ -69,6 +69,13 @@ async function dni(co: "n" | "d") {
   await Promise.all(blobs.filter((b) => b.key.split("/")[1] < wczoraj).slice(0, 300).map((b) => s.delete(b.key)));
   return { ...ile, ...suma };
 }
+/** Ustawienia dla kolegi pod krótkim kodem, na 90 dni. Jeden komputer trzyma najwyżej 10 kodów, starsze znikają. */
+async function ustawienia(d: any) {
+  const u = d.dane; if (!UUID.test(d.id) || !SKROT.test(d.sekret) || u?.fh !== 1 || typeof u.opcje !== "object" || JSON.stringify(u).length > 50_000) return odp({ blad: "Zły format" }, 400);
+  const s = sklep(), kod = Array.from(randomBytes(10), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b & 31]).join(""); await s.setJSON(`us/${kod}`, { do: Date.now() + 90 * 864e5, dane: { fh: 1, nazwa: tekst(u.nazwa, 40), mc: tekst(u.mc, 12), opcje: u.opcje, hud: u.hud, wyglad: u.wyglad } });
+  const k = skrot(d.id + d.sekret), l = await zmien(`ul/${k}`, (x) => ({ l: [...(x?.l ?? []), kod] })); if (l.l.length > 10) { await Promise.all(l.l.slice(0, -10).map((x: string) => s.delete(`us/${x}`))); await s.setJSON(`ul/${k}`, { l: l.l.slice(-10) }); }
+  return odp({ kod });
+}
 async function dev(d: any) {
   const s = sklep();
   const przezKonto = (await moj(d)) && jestWlascicielem(d.uuid, await s.get(`g/${d.uuid}`, { type: "json" }));
@@ -155,6 +162,8 @@ async function bot(d: any) {
 export default async (req: Request) => {
   if (req.method === "GET") {
     const q = new URL(req.url).searchParams, uuid = q.get("uuid") ?? "", lista = (q.get("u") ?? "").split(",").filter((x) => UUID.test(x)).slice(0, 60);
+    const ust = q.get("ustawienia");
+    if (ust !== null) { const x: any = /^[A-Z0-9]{10}$/.test(ust) ? await sklep().get(`us/${ust}`, { type: "json" }) : null; return x && x.do > Date.now() ? odp(x.dane) : odp({ blad: "Ten kod nie istnieje albo wygasł" }, 404); }
     if (lista.length) {
       // Kto z graczy na serwerze używa teraz FH Client: 0 to logo FH, -1 młoteczek właściciela, a 1 i więcej to nagrody.
       const s = sklep(), w: Record<string, number> = {};
@@ -166,7 +175,7 @@ export default async (req: Request) => {
     return odp({ aktywny: !!g?.aktywny && !g.ban, ban: g?.ban?.powod ?? null });
   }
   const tresc = await req.text();
-  if (tresc.length > 20_000) return odp({ blad: "Za dużo danych" }, 413);
+  if (tresc.length > 60_000) return odp({ blad: "Za dużo danych" }, 413);
   let d: any;
   try { d = JSON.parse(tresc); } catch { return odp({ blad: "Zły format" }, 400); }
   try {
@@ -178,6 +187,7 @@ export default async (req: Request) => {
     switch (d?.co) {
       case "start": return await start(d);
       case "instalacja": return await instalacja(d);
+      case "ustawienia": return await ustawienia(d);
       case "dev": return await dev(d);
       case "puls": { if (!(await moj(d))) return odp({ blad: "Brak dostępu" }, 403); await zmien(`p/${d.uuid}`, (p) => p && { ...p, ost: Date.now() - (d.koniec === true ? W_GRZE : 0) }); const g: any = await sklep().get(`g/${d.uuid}`, { type: "json" }), w = jestWlascicielem(d.uuid, g); return odp({ wlasciciel: w, aktywny: !g?.ban && (w || !!g?.aktywny), ban: g?.ban?.powod ?? null, wydarzenie: await wydarzenie() }); }
       case "kodDc": { const p = await moj(d), komp = UUID.test(d.id) && SKROT.test(d.sekret) ? { komp: d.id, sekret: skrot(d.sekret) } : null; if (!p && !komp) return odp({ blad: "Brak dostępu" }, 403); const kod = Array.from(randomBytes(8), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b & 31]).join(""); await sklep().setJSON(`x/${skrot(kod)}`, { ...(p ? { uuid: d.uuid, nick: p.nick } : {}), ...komp, do: Date.now() + 6e5 }); return odp({ kod }); }
