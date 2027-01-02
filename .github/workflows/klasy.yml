@@ -5,4 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for h in fhclient.netlify.app agent-6b3476551069194de5d296bc--fhclient.netlify.app; do for p in / /ranking "/kody?uuid=00000000000000000000000000000000" /s/alix; do echo "=== $h$p"; curl -sL -m 20 -w "\nKOD %{http_code}\n" "https://$h$p" | cut -c1-200 | tail -4; done; done
+          I=$(openssl rand -hex 16); S=$(openssl rand -hex 32)
+          curl -s -m 20 -X PUT -H 'content-type: application/json' -d "{\"co\":\"kodDc\",\"id\":\"$I\",\"sekret\":\"$S\"}" -w "\nKOD %{http_code}\n" https://fhclient.netlify.app/kody | sed -E 's/"kod":"[A-Z0-9]{8}"/"kod":"OK"/'
