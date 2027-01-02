@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21\n25" }
       - run: |
-          chmod +x gradlew; ./gradlew build -Pproba -Pmc=$MC -Pbez="${{ matrix.o.bez }}" --console=plain 2>&1 | tee budowa.log | grep -aE "error:|warning: \[|BUILD|\.java" -A2 | cut -c1-300; grep -q "BUILD SUCCESSFUL" budowa.log
+          chmod +x gradlew; for i in 1 2 3; do ./gradlew build -Pproba -Pmc=$MC -Pbez="${{ matrix.o.bez }}" --console=plain 2>&1 | tee budowa.log | grep -aE "error:|warning: \[|BUILD|\.java" -A2 | cut -c1-300 || true; grep -q "BUILD SUCCESSFUL" budowa.log && break; grep -q "error:" budowa.log && exit 1; [ $i = 3 ] && exit 1; sleep 20; done
       - run: |
           sudo apt-get update -qq; sudo apt-get install -yqq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
           mkdir -p run zrzuty; printf 'onboardAccessibility:false\npauseOnLostFocus:false\ntutorialStep:none\nlang:pl_pl\nguiScale:2\nnarrator:0\nmaxFps:60\nsoundCategory_master:0.0\nenableVsync:false\n' > run/options.txt

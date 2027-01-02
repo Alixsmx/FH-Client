@@ -4,7 +4,6 @@
 - Ustawienia dla kolegi: kod albo plik z Twoim sterowaniem, grafiką, HUD-em i wyglądem launchera. Poprzednie ustawienia zawsze można przywrócić
 - Kursor myszy nie znika już w menu ani po wyjściu z okna gry
 - Launchera można normalnie używać, gdy gra jest włączona. Wcześniej strony i okna zostawały wtedy puste
-- Zakładki Cheaty już nie ma
 
 Pobierz **FHClient-Setup-2.6.0.exe**. Jeśli masz już FH Client, zaktualizuje się sam przy następnym włączeniu.
 

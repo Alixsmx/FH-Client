@@ -6,7 +6,7 @@ const adres = n => n + KONIEC;
 
 function nazwy({ pobierz = fetch } = {}) {
   const pytaj = async (n, o = {}) => {
-    let r; try { r = await pobierz(USLUGA + encodeURIComponent(n.toLowerCase()), { ...o, signal: AbortSignal.timeout(12000) }); } catch { throw new Error('Usługa nazw nie odpowiada, sprawdź internet'); }
+    let r; for (let i = 0; !r; i++) try { r = await pobierz(USLUGA + encodeURIComponent(n.toLowerCase()), { ...o, signal: AbortSignal.timeout(12000) }); } catch { if (i > 1) throw new Error('Usługa nazw nie odpowiada, sprawdź internet'); await new Promise(r => setTimeout(r, 800)); }
     const d = await r.json().catch(() => ({})); if (r.ok) return d; const e = new Error(d.blad ?? 'Usługa nazw odpowiedziała ' + r.status); e.status = r.status; throw e;
   };
   return {

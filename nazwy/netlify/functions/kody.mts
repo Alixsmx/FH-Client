@@ -13,6 +13,8 @@ const ZNAKI = 6, W_GRZE = 25 * 60_000;
 const odp = (d: unknown, status = 200) => Response.json(d, { status, headers: { "cache-control": "no-store" } });
 const tekst = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>`]/g, " ").trim().slice(0, n) : "");
 const skrot = (s: string) => createHash("sha256").update(s).digest("hex");
+/** Adres serwera w jednej postaci: małe litery, bez kropki na końcu i bez domyślnego portu. */
+const host = (v: unknown) => { const h = tekst(v, 80).toLowerCase().replace(/:25565$/, "").replace(/\.$/, ""); return /^[a-z0-9_-]+(\.[a-z0-9_-]+)+(:\d{1,5})?$/.test(h) ? h : ""; };
 const sklep = () => getStore({ name: "kody", consistency: "strong" });
 
 /** Zmienia wpis bez gubienia zmian, które przyszły w tej samej chwili. `f` zwraca nowy wpis albo null, gdy nie ma czego zmieniać. */
@@ -114,9 +116,10 @@ async function alarm(d: any) {
   if (!UUID.test(d.uuid) || typeof d.klucz !== "string") return odp({ blad: "Zły format" }, 400);
   const g: any = await sklep().get(`g/${d.uuid}`, { type: "json" });
   const p: any = g?.klucze?.includes(skrot(d.klucz)) ? g : await moj(d); if (!p) return odp({ blad: "Brak dostępu" }, 403);
-  // O jednej osobie na jednym serwerze piszemy raz.
-  if (!(await sklep().setJSON(`z/${d.uuid}/${skrot(tekst(d.serwer, 80)).slice(0, 16)}`, 1, { onlyIfNew: true })).modified) return odp({ ok: true });
-  await zdarzenie({ typ: "alarm", uuid: d.uuid, nick: p.nick, serwer: tekst(d.serwer, 80), co: tekst(d.cheat, 50), mc: tekst(d.mc, 12) });
+  // O próbie jednej osoby na jednym serwerze piszemy raz, a o używaniu za zgodą raz dziennie.
+  const dziala = d.dziala === true, s = tekst(d.serwer, 80);
+  if (!(await sklep().setJSON(`z/${d.uuid}/${skrot(dziala ? s + dzis() : s).slice(0, 16)}`, 1, { onlyIfNew: true })).modified) return odp({ ok: true });
+  await zdarzenie({ typ: "alarm", uuid: d.uuid, nick: p.nick, serwer: s, dziala, co: tekst(d.co ?? d.cheat, 50), mc: tekst(d.mc, 12) });
   return odp({ ok: true });
 }
 
@@ -128,6 +131,10 @@ async function bot(d: any) {
       if (!SKROT.test(d.skrot)) return odp({ blad: "Zły kod" }, 400);
       return (await s.setJSON(`k/${d.skrot}`, { kiedy: Date.now(), notka: tekst(d.notka, 40), uzyl: null }, { onlyIfNew: true })).modified ? odp({ ok: true }) : odp({ blad: "Taki kod już jest" }, 409);
     case "lista": return odp({ gracze: (await wszystko("g/")).map(({ klucze, kod, ...g }) => g), kody: (await wszystko("k/")).filter((k) => !k.uzyl) });
+    // Serwery, których właściciel potwierdził bota kodem w opisie albo w DNS.
+    case "zgoda": { const h = host(d.serwer); if (!h) return odp({ blad: "Zły adres serwera" }, 400); await s.setJSON(`sv/${skrot(h)}`, { serwer: h, kiedy: Date.now() }); return odp({ ok: true }); }
+    case "zgodaUsun": { const h = host(d.serwer); if (h) await s.delete(`sv/${skrot(h)}`); return odp({ ok: true }); }
+    case "zgody": return odp({ serwery: await wszystko("sv/") });
     case "zdarzenia": return odp({ zdarzenia: await wszystko("a/") });
     case "przeczytane": await Promise.all((Array.isArray(d.id) ? d.id : []).slice(0, 200).filter((x: any) => /^\d+-[0-9a-f]{8}$/.test(x)).map((x: string) => s.delete(`a/${x}`))); return odp({ ok: true });
     case "polacz": {
@@ -164,6 +171,7 @@ export default async (req: Request) => {
     const q = new URL(req.url).searchParams, uuid = q.get("uuid") ?? "", lista = (q.get("u") ?? "").split(",").filter((x) => UUID.test(x)).slice(0, 60);
     const ust = q.get("ustawienia");
     if (ust !== null) { const x: any = /^[A-Z0-9]{10}$/.test(ust) ? await sklep().get(`us/${ust}`, { type: "json" }) : null; return x && x.do > Date.now() ? odp(x.dane) : odp({ blad: "Ten kod nie istnieje albo wygasł" }, 404); }
+    const sv = q.get("serwer"); if (sv !== null) { const h = host(sv); return odp({ zgoda: !!h && !!(await sklep().get(`sv/${skrot(h)}`)) }); }
     if (lista.length) {
       // Kto z graczy na serwerze używa teraz FH Client: 0 to logo FH, -1 młoteczek właściciela, a 1 i więcej to nagrody.
       const s = sklep(), w: Record<string, number> = {};
